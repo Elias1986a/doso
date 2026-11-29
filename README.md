@@ -1,0 +1,70 @@
+<p align="center">
+  <img src="docs/img/banner.jpg" alt="Doso, the DIY intelligent coffee bean doser" width="100%">
+</p>
+
+# Doso
+
+**A 3D-printed coffee bean doser that weighs every dose.** Fill the hopper, turn the knob to 18 g, press. Doso counts beans out one pocket at a time, weighs what has left the hopper, and stops when the dose is there.
+
+It runs on a battery, fits on a kitchen counter, and is built from nine printed parts and about ten off-the-shelf electronics modules.
+
+<p align="center">
+  <img src="docs/img/doso-on-the-desk.jpg" alt="The first Doso on the workbench" width="49%">
+  <img src="docs/img/doso-top-down.jpg" alt="Doso dosing into a jar, seen from above" width="49%">
+</p>
+
+| | |
+| --- | --- |
+| **Size** | 119 mm across, about 167 mm tall |
+| **Hopper** | about 240 cm³, roughly 100 g of beans |
+| **Dose** | set in 0.1 g steps, three presets |
+| **Power** | 1200 mAh Li-Po, charged over USB-C |
+| **Controller** | ESP32-C3 SuperMini, firmware 0.20 |
+| **Status** | working prototype (see [Status](#status)) |
+
+## How it works
+
+<p align="center">
+  <img src="docs/img/how-it-doses.jpg" alt="Section through the hopper: beans pool at the low side of a tilted disc" width="80%">
+</p>
+
+- **A tilted disc.** The disc lies on a plate tilted 45 degrees. Beans pool at its low side. Each of the 12 pockets lifts a bean out of the pool, carries it up the slope and drops it through a hole at the top, down a chute and out of the centre of the base.
+- **It weighs what is left.** The hopper, disc, motor and chute sit together on a 1 kg load cell. The shell, screen, battery and electronics do not touch them. The dose is the weight the hopper has lost.
+- **It weighs at rest.** The disc turns in bursts. After each burst the motor is switched off, the scale settles, and only then is the weight read.
+- **It learns your beans.** The firmware keeps a running figure for what one pocket delivers and sizes each burst from it, so the last burst lands close to the target.
+- **It gets itself unstuck.** If several pockets in a row deliver nothing, it backs up, shakes, and if needed doses in the other direction.
+
+<p align="center">
+  <img src="docs/img/exploded.jpg" alt="Exploded view of the printed parts" width="80%">
+</p>
+
+## Build one
+
+| Step | Where |
+| --- | --- |
+| 1. Buy the parts and print the files | [Build guide](docs/build-guide.md) |
+| 2. Wire it | [Wiring](docs/wiring.md) |
+| 3. Flash and calibrate | [Firmware](firmware/README.md) |
+
+| Folder | Contents |
+| --- | --- |
+| [`print/`](print) | STL files, already turned to their print orientation |
+| [`cad/`](cad) | The same parts as STEP, in assembled position, for editing |
+| [`firmware/`](firmware) | Arduino / PlatformIO sketch for the ESP32-C3 |
+| [`docs/`](docs) | Build guide, wiring diagram, pictures |
+
+## Status
+
+Doso is a working prototype, built once.
+
+- **Measured on the first unit:** three 18 g doses in a row read 18 g on Doso and 18.1 to 18.2 g on a separate coffee scale. A dose takes about a minute.
+- **Not yet printed in this exact form:** the base in `print/` has one change since the first unit was built (a wall around the load cell was removed because it blocked two of the screen screws). The stand and grinder adapter in `print/optional/` were drawn for an earlier, 15 mm shorter base and have not been printed.
+- **Known limits:** the scale reading drifts if the motor cable or the trim ring presses on the hopper, and Wi-Fi update mode has been compiled but had little testing on hardware.
+
+## The video
+
+Doso is the first build on the **Coffee Loop** YouTube channel: DIY builds you can print and wire yourself.
+
+<p>
+  <img src="docs/img/coffee-loop.jpg" alt="Coffee Loop" width="260">
+</p>
