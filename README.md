@@ -42,13 +42,13 @@ It runs on a battery, fits on a kitchen counter, and is built from nine printed 
 
 | Step | Where |
 | --- | --- |
-| 1. Buy the parts and print the files | [Build guide](docs/build-guide.md) |
+| 1. Buy the parts and print the files | [Build guide](docs/build-guide.md) · [Print profile on MakerWorld](https://makerworld.com/en/models/3712349-doso-diy-coffee-bean-doser-that-weighs-every-dose) |
 | 2. Wire it | [Wiring](docs/wiring.md) |
 | 3. Flash and calibrate | [Firmware](firmware/README.md) |
 
 | Folder | Contents |
 | --- | --- |
-| [`print/`](print) | STL files, already turned to their print orientation |
+| [`print/`](print) | STL files, already turned to their print orientation. Also on [MakerWorld](https://makerworld.com/en/models/3712349-doso-diy-coffee-bean-doser-that-weighs-every-dose) with a ready print profile |
 | [`cad/`](cad) | The same parts as STEP, in assembled position, for editing |
 | [`firmware/`](firmware) | Arduino / PlatformIO sketch for the ESP32-C3 |
 | [`docs/`](docs) | Build guide, wiring diagram, pictures |
