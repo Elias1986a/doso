@@ -4,7 +4,8 @@ Optional stand and grinder adapter seat for the current base, which has the
 
 The stand is a fixed frame plus two small parts you swap per jar:
   stand_locator_<jar>  drops into the plate and holds the jar under the outlet
-  stand_funnel_<jar>   sits on the shelf under the doser and reaches down to the jar
+  stand_slide_<jar>    funnel on a plate that slides in from the front, just under
+                       the doser's outlet. Pull it out and beans fall straight into a cup
 Set the JAR_* numbers and JAR_NAME, run the script, print the two small parts.
 
 Run from the repo root:   python3 cad/optional/src/refit_optional.py
@@ -39,8 +40,12 @@ LOCATOR_CLEAR = 0.8     # GUESS: diametral clearance in the jar locator (PETG)
 LOCATOR_H = 6.0         # height of the horseshoe that holds the jar
 LOCATOR_WALL = 2.5
 
-# ---------------------------------------------------------------- funnel
-FLANGE_T = 2.0          # disc that sits on the stand shelf, under the doser
+# ---------------------------------------------------------------- funnel slide
+SLIDE_HALF_W = 50.0     # plate is 100 mm wide and rides on two ledges inside the spine
+SLIDE_T = 3.0
+SLIDE_FRONT_X = 40.0    # front edge; the last few mm carry a finger tab
+SLIDE_PLAY = 0.3        # GUESS: clearance each side and above (PETG)
+LEDGE_IN = 46.0         # ledges reach in to y = +-46, so the plate bears on 4 mm each side
 FUNNEL_TOP_R = 14.0     # just over the cellar tray bore (13.5) so beans meet no ledge
 FUNNEL_TIP_ID = 18.0    # same as the carrier nozzle; beans never meet a narrower hole
 FUNNEL_WALL = 1.6
@@ -57,9 +62,9 @@ KEY_W = 6.0             # tab at the back of the locator so it can't turn
 SPINE_R_IN, SPINE_R_OUT = 56.5, 59.5
 SPINE_HALF_GAP_DEG = 75.0   # spine and top ring are open across the front (+x), +-75 deg
 RING_R_OUT = 62.2
-SHELF_T = 5.4               # ring the funnel flange and doser sit on
-LIP_H = 7.0                 # 2 mm funnel flange + 5 mm hugging the cellar tray (tray is 15 mm)
-LIP_R_IN = 59.8             # 0.3 mm radial clearance on the 59.5 mm tray and flange
+SHELF_T = 5.4               # ring the doser sits on
+LIP_H = 5.0                 # lip that hugs the cellar tray (tray is 15 mm tall)
+LIP_R_IN = 59.8             # 0.3 mm radial clearance on the 59.5 mm tray, as before
 
 def c_sector(r_in, r_out, z0, z1, half_gap_deg=SPINE_HALF_GAP_DEG):
     """Annular wall from z0 to z1, open across the front (+x) by +-half_gap_deg."""
@@ -74,8 +79,10 @@ def c_sector(r_in, r_out, z0, z1, half_gap_deg=SPINE_HALF_GAP_DEG):
              .extrude(z1 - z0 + 2))
     return ring.cut(wedge)
 
-SHELF_Z = PLATE_T + CLEAR_H          # top of the shelf: funnel flange sits here
-DOSER_Z = SHELF_Z + FLANGE_T         # doser's bottom face
+SHELF_Z = PLATE_T + CLEAR_H          # top of the shelf = doser's bottom face
+DOSER_Z = SHELF_Z
+SLIDE_TOP = SHELF_Z - SLIDE_PLAY     # slide plate runs just under the doser
+LEDGE_TOP = SLIDE_TOP - SLIDE_T - SLIDE_PLAY
 
 def key(r0, r1, z0, h, grow=0.0):
     return (cq.Workplane("XY").workplane(offset=z0)
@@ -95,7 +102,16 @@ def build_stand():
                       (SPINE_R_IN, SHELF_Z)]).close()
            .revolve(360, (0, 0, 0), (0, 1, 0)))
     top = top.intersect(c_sector(0.1, 80, -10, 400))
-    return plate.union(spine).union(top)
+    # two ledges inside the spine that the funnel slide rides on, chamfered 45 deg below
+    d = SPINE_R_IN + 0.5 - LEDGE_IN
+    prof = [(LEDGE_IN, LEDGE_TOP), (LEDGE_IN + d, LEDGE_TOP),
+            (LEDGE_IN + d, LEDGE_TOP - 3 - d), (LEDGE_IN, LEDGE_TOP - 3)]
+    bar = cq.Workplane("YZ").polyline(prof).close().extrude(60, both=True)
+    inside = cq.Workplane("XY").workplane(offset=LEDGE_TOP - 40).circle(SPINE_R_IN + 0.5).extrude(60)
+    front = cq.Workplane("XY").workplane(offset=LEDGE_TOP - 40).center(-50 + 7.5, 0).rect(115, 200).extrude(60)  # x <= 15
+    ledge = bar.intersect(inside).intersect(front)
+    ledges = ledge.union(ledge.mirror("XZ"))
+    return plate.union(spine).union(top).union(ledges)
 
 def build_locator():
     """Drops into the plate socket. Horseshoe open to the front so the jar slides in."""
@@ -110,17 +126,32 @@ def build_locator():
                     .center(50, 0).rect(100, 2 * r_in).extrude(LOCATOR_H + 2))
     return disc.union(shoe)
 
-def build_funnel():
-    """Sits on the stand shelf under the doser and carries beans down to the jar mouth."""
+def build_slide(with_funnel=True):
+    """Plate that slides in from the front on the ledges, with the funnel under it.
+    Its rear corners stop against the spine when the funnel is centred under the outlet."""
+    hw = SLIDE_HALF_W
+    rear_x = -math.sqrt((SPINE_R_IN - 0.1) ** 2 - (hw - SLIDE_PLAY) ** 2)
+    z0 = SLIDE_TOP - SLIDE_T
+    plate = (cq.Workplane("XY").workplane(offset=z0)
+             .center((rear_x + SLIDE_FRONT_X) / 2, 0).rect(SLIDE_FRONT_X - rear_x, 2 * hw - 2 * SLIDE_PLAY)
+             .extrude(SLIDE_T))
+    tab = (cq.Workplane("XY").workplane(offset=z0 - 6)
+           .center(SLIDE_FRONT_X - 1.5, 0).rect(3, 40).extrude(6))
+    body = plate.union(tab)
     tip_z = PLATE_T + JAR_H + TIP_GAP
-    drop = SHELF_Z - tip_z
+    drop = z0 - tip_z
     assert drop >= FUNNEL_CONE_L, f"jar too tall for this stand: raise CLEAR_H by {FUNNEL_CONE_L - drop:.1f} mm"
-    r_tip = FUNNEL_TIP_ID / 2
-    w = FUNNEL_WALL
-    prof = [(FUNNEL_TOP_R, DOSER_Z), (LIP_R_IN - 0.3, DOSER_Z), (LIP_R_IN - 0.3, SHELF_Z),
-            (FUNNEL_TOP_R + w, SHELF_Z), (r_tip + w, SHELF_Z - FUNNEL_CONE_L), (r_tip + w, tip_z),
-            (r_tip, tip_z), (r_tip, SHELF_Z - FUNNEL_CONE_L), (FUNNEL_TOP_R, SHELF_Z)]
-    return cq.Workplane("XZ").polyline(prof).close().revolve(360, (0, 0, 0), (0, 1, 0))
+    r_tip, w = FUNNEL_TIP_ID / 2, FUNNEL_WALL
+    outer = [(0, z0 + 0.01), (FUNNEL_TOP_R + w, z0 + 0.01), (r_tip + w, z0 - FUNNEL_CONE_L), (r_tip + w, tip_z), (0, tip_z)]
+    inner = [(0, SLIDE_TOP + 1), (FUNNEL_TOP_R, SLIDE_TOP + 1), (FUNNEL_TOP_R, z0), (r_tip, z0 - FUNNEL_CONE_L), (r_tip, tip_z - 1), (0, tip_z - 1)]
+    rev = lambda pts: cq.Workplane("XZ").polyline(pts).close().revolve(360, (0, 0, 0), (0, 1, 0))
+    return body.union(rev(outer)).cut(rev(inner))
+
+def build_blank():
+    """Flat disc that fills the plate socket when a cup stands there instead of a jar."""
+    z0 = PLATE_T - SOCKET_D
+    disc = cq.Workplane("XY").workplane(offset=z0).circle(SOCKET_R - 0.3).extrude(SOCKET_D)
+    return disc.union(key(SOCKET_R - 1.3, SOCKET_R + 4.0, z0, SOCKET_D))
 
 def build_seat():
     """Old seat plus: walls 8 -> 12 mm, orphan magnet pocket at (0, 50) filled."""
@@ -144,8 +175,9 @@ if __name__ == "__main__":
     print(f"stand: plate top z={PLATE_T}, shelf z={SHELF_Z}, doser bottom z={DOSER_Z}, "
           f"total with doser ~{DOSER_Z + 161:.0f} mm")
     print(f"{JAR_NAME}: rim z={PLATE_T + JAR_H}, funnel tip z={PLATE_T + JAR_H + TIP_GAP}, "
-          f"funnel drop below shelf {SHELF_Z - PLATE_T - JAR_H - TIP_GAP:.1f} mm")
+          f"spout length {SLIDE_TOP - SLIDE_T - PLATE_T - JAR_H - TIP_GAP:.1f} mm")
     export(build_stand(), "stand")
     export(build_locator(), f"stand_locator_{JAR_NAME}")
-    export(build_funnel(), f"stand_funnel_{JAR_NAME}", flip=True)
+    export(build_slide(), f"stand_slide_{JAR_NAME}", flip=True)
+    export(build_blank(), "stand_locator_blank")
     export(build_seat(), "grinder_adapter_seat")

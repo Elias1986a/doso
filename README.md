@@ -58,7 +58,7 @@ It runs on a battery, fits on a kitchen counter, and is built from nine printed 
 Doso is a working prototype, built once.
 
 - **Measured on the first unit:** three 18 g doses in a row read 18 g on Doso and 18.1 to 18.2 g on a separate coffee scale. A dose takes about a minute.
-- **Not yet printed in this exact form:** the base in `print/` has one change since the first unit was built (a wall around the load cell was removed because it blocked two of the screen screws). The stand and grinder adapter seat in `print/optional/` have been redrawn for the current base with its cellar tray but have not been printed; the stand takes a swappable funnel and jar locator, drawn first for Craiglyn Bean Vaults from published sizes.
+- **Not yet printed in this exact form:** the base in `print/` has one change since the first unit was built (a wall around the load cell was removed because it blocked two of the screen screws). The stand and grinder adapter seat in `print/optional/` have been redrawn for the current base with its cellar tray but have not been printed; the stand takes a slide-in funnel and a jar locator, drawn first for Craiglyn Bean Vaults from published sizes.
 - **Known limits:** the scale reading drifts if the motor cable or the trim ring presses on the hopper, and Wi-Fi update mode has been compiled but had little testing on hardware.
 
 ## The video

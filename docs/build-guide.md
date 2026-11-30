@@ -126,13 +126,14 @@ In `print/optional/`. None of these has been printed yet. The stand parts and th
 | File | What it is |
 | --- | --- |
 | `knob` | 20 mm fluted knob for the 6 mm knurled encoder shaft. The board's own knob also fits |
-| `stand` | Open-front pedestal, 319 mm tall with the doser on it. The same frame serves any jar up to about 135 mm tall |
-| `stand_funnel_bean_vault` | Funnel that lies on the stand's shelf under the doser and ends just above the jar rim. Print upside down, flange on the bed. One per jar type |
+| `stand` | Open-front pedestal, 317 mm tall with the doser on it. With nothing fitted, beans fall straight down into a cup. The same frame serves any jar up to about 130 mm tall |
+| `stand_slide_bean_vault` | Funnel on a plate that slides in from the front on two ledges, just under the doser's outlet, and stops when it is centred. Its spout ends just above the jar rim. Pull it out for a cup. Print upside down, plate on the bed. One per jar type |
 | `stand_locator_bean_vault` | Horseshoe that drops into the stand's plate and centres the jar under the funnel. Open to the front so the jar slides in. One per jar type |
+| `stand_locator_blank` | Flat disc that fills the plate socket when a cup stands there |
 | `grinder_adapter_seat` | Universal seat the doser drops into, for dosing straight into a single-dose grinder. Two 6 × 2 mm magnets go in the seat and two in the cellar tray floor; they must attract, so check polarity before gluing |
 | `grinder_adapter_neck_sample` | Sample neck with placeholder numbers (55 mm inlet, 10 degree tilt). Each grinder needs its own |
 
-For another jar, set `JAR_OD`, `JAR_H` and `JAR_NAME` at the top of the script and run it. It writes a new funnel and locator; the stand itself stays the same. The Bean Vault numbers (32.5 mm across, 125 mm tall) come from the maker's page and are not measured.
+For another jar, set `JAR_OD`, `JAR_H` and `JAR_NAME` at the top of the script and run it. It writes a new funnel slide and locator; the stand itself stays the same. The Bean Vault numbers (32.5 mm across, 125 mm tall) come from the maker's page and are not measured.
 
 ## Troubleshooting
 
