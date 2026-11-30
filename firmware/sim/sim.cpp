@@ -28,6 +28,9 @@ void uiIdle(float, float, bool) {} void uiDosing(float, float) {} void uiDone(fl
 void uiMessage(const char *, const char *, const char *) {} void uiMenu(int) {} void uiScale(float, float) {}
 void uiSleep(bool) {} void halBegin() {} void otaRun() {}
 void uiContact(int, int, bool, bool, float, float) {}
+void uiLines(const char *, const char *, const char *, const char *) {}
+float chipTempC() { return 25.0f; }
+void uiFeedback(float, float) {}
 static bool simTrace = false;
 void simBurstHook(float pockets, float rpm, int reason, float expd, float delta, float total, bool jolt) {
   if (simTrace) printf("    burst %5.1f pockets @%2.0f rpm, end %d: expected %5.2f g, got %5.2f g, total %5.2f%s  t=%.1f s\n",
@@ -166,7 +169,7 @@ int main(int argc, char **argv) {
   tick(3000);
 #ifdef SIM_HAS_FASTRPM
   if (speedTest) {                               // hold for the menu, turn to "Speed test", press, wait, press to accept
-    press(1000); tick(200); encQ = 4; tick(200); press(); tick(300);
+    press(1000); tick(200); encQ = 5; tick(200); press(); tick(300);
     while (state == SPEED_TEST && spPhase != 9 && simMs < 200000) tick(1);
     for (int i = 0; i < spI; i++) printf("speed test: %2.0f rpm  %.3f g/pocket  %.2f g/s\n", SPEED_TEST_RPM[i], spYield[i], spRate[i]);
     tick(1000); press(); tick(500);
