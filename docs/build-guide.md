@@ -54,7 +54,7 @@ Settings used for the first unit: PETG, 0.2 mm layers, 3 walls, 15 % infill. Eve
 | --- | --- | --- |
 | `01_base` | floor down, no supports | Deck with the control pod, board bays, battery brackets and load cell seat |
 | `02_shell` | upside down, no supports | Fluted outer shell. Touches nothing that is weighed |
-| `03_trim_ring` | flat top on the bed, skirt up | Twist-locks into the shell. Use at least 4 walls so the skirt is solid |
+| `03_trim_ring` | flat top on the bed, skirt up | Twist-locks into the shell. Use at least 4 walls so the skirt is solid. Clears the hopper rim by 1.25 mm at the side and 2 mm above |
 | `04_lid` | upside down | Rests on the trim ring, never on the hopper |
 | `05_carrier` | upside down | Chute, nozzle and the block that bolts to the load cell |
 | `06_dish` | upright | The hopper sits in it |
@@ -101,21 +101,25 @@ Build from the base up. The shell goes on near the end, so everything is wired i
 8. **Dish.** Screw the dish onto the carrier with three countersunk screws, heads flush or just below the floor.
 9. **Motor.** From below, tilted, shaft through the round hole in the hopper plate, plug side toward the front (the knob side). Four M3 countersunk screws from above, through the plate.
 10. **Disc.** Onto the shaft from above, hub up. Lay a strip of thin card (0.5 mm) under it, press the disc flat, tighten the grub screw on the flat of the shaft first, then the second, and pull the card out.
-11. **Motor cable.** Out through the slot low in the hopper wall, round the outside in the groove (push the wires in behind the three small fences one at a time), then down the groove in the dish. Use thin wires laid flat side by side, never a round bundle, and leave a slack loop where they pass into the base.
+11. **Motor cable.** Out through the slot low in the hopper wall, round the outside in the groove (push the wires in behind the three small fences one at a time), then down the groove in the dish. Use thin wires laid flat side by side, never a round bundle, and leave a slack loop where they pass into the base. The loop is the only thing that joins the weighed core to the rest, so make it behave the same every time:
+    - **Fix both ends.** A dab of hot glue or a strip of tape where the wires leave the dish groove, and again where they enter the base. Otherwise every burst shakes the wires a little further along and the scale reads a different weight after each one.
+    - **Let the loop hang free.** A loose U of 3 to 4 cm between the two fixed points, touching nothing: not the shell, not the base rim, not the load cell or its cable.
+    - **Softer wire helps.** 30 AWG silicone wire is better than 28 AWG; PVC-insulated wire is the worst, because it keeps creeping for minutes after it moves.
 12. **Hopper onto the dish**, key lined up. Plug the motor wires into the driver.
 
 ### Closing up
 
 13. **Shell.** Slide it down over the base, its slots over the control pod and the rear tab. Turn the unit over (hopper empty) and fit the four screws from underneath.
 14. **Cellar tray.** Lay the wires in the cellar so none is pinched, close the tray, three screws from underneath.
-15. **Knob, trim ring, lid.** Push the knob onto the encoder shaft. Drop the trim ring into the shell and twist it to lock. Lid on.
+15. **Knob, trim ring, lid.** Push the knob onto the encoder shaft. Drop the trim ring into the shell and twist it to lock. Lid on. Look round the rim: there should be an even gap between the ring and the hopper all the way round.
 
 ## First start
 
 1. Switch on. The screen shows the weight in the hopper.
 2. Hold the knob for the menu and run **Purge**. The disc must carry beans up the **back** half of the plate (away from the knob). If it carries them up the front half, set `DIR_FORWARD` to 0 in the firmware and upload again.
-3. **Calibrate** from the menu with any object whose weight you know. The first unit is calibrated with a 44 g weight; any weight from 20 to 500 g works: you dial in its value with the knob. Follow the two screens: empty hopper first, then the weight.
-4. Pour beans in, set a dose, press.
+3. **Contact check** from the menu, hopper empty and lid on. It must say OK. If not, see [Contact check](../firmware/README.md#contact-check).
+4. **Calibrate** from the menu with any object whose weight you know. The first unit is calibrated with a 44 g weight; any weight from 20 to 500 g works: you dial in its value with the knob. Follow the two screens: empty hopper first, then the weight.
+5. Pour beans in, set a dose, press.
 
 The first dose or two can be off while the firmware learns what one pocket delivers.
 
@@ -134,7 +138,7 @@ In `print/optional/`. These were drawn for the earlier base without the cellar t
 
 | Symptom | Likely cause |
 | --- | --- |
-| Weight drifts or creeps | Something is touching the weighed core: the motor cable is tight, a wire leans on the load cell, or the trim ring rubs the hopper |
+| Weight drifts or creeps | Something is touching the weighed core: the motor cable is tight, a wire leans on the load cell, or the trim ring rubs the hopper. Run **Contact check**; run it again with the trim ring and lid off to tell the ring from the cable. In **Scale test**, press lightly on the lid and the trim ring: the reading must not move |
 | Reading jumps when the motor runs | Normal. The firmware only reads the scale with the motor switched off |
 | Reading goes down when weight is added | Swap the load cell's white and green wires |
 | Loud hammering, disc not turning | The disc is jammed or the driver current is too low. Check that the disc sits flat with 0.5 mm under it and does not wobble |
