@@ -1,4 +1,4 @@
-# Doso firmware 0.20
+# Doso firmware 0.21
 
 For the ESP32-C3 SuperMini, wired as in [docs/wiring.md](../docs/wiring.md). One file: [`bean_doser/bean_doser.ino`](bean_doser/bean_doser.ino).
 
@@ -27,6 +27,7 @@ The first upload goes by cable. After that, updates can go over Wi-Fi (below), w
 | Press | Start, or stop a running dose |
 | Double press | Next of three saved presets |
 | Hold | Menu |
+| Turn, right after a dose | Enter what your own scale shows for that dose (see Feedback) |
 
 The idle screen shows the weight left in the hopper and how many doses of the current preset that is, with a battery symbol on top.
 
@@ -39,6 +40,8 @@ The idle screen shows the weight left in the hopper and how many doses of the cu
 | Zero empty hopper | Re-zeroes with the hopper empty |
 | Purge | Runs the disc to empty the hopper or check direction |
 | Scale test | Live reading with the motor off. Tap the hopper: the number must come back |
+| Contact check | With the hopper empty: six turns of the disc, a weighing after each, and one more after 10 s. Shows the largest shift and OK, BORDERLINE or TOUCHING. See below |
+| Clear feedback | Forgets the correction learned from your entries |
 | Update (Wi-Fi) | Firmware update without a cable |
 | Back | |
 
@@ -53,6 +56,14 @@ A dose is the difference between two weights taken seconds apart, so only the sc
 **Reminders.** The bottom line of the idle screen takes turns with a reminder when a check is due: after 250 doses since the last check or calibration, when the doser's chip temperature is 10 °C away from where it was at calibration, or until a failed check has been followed by a calibration.
 
 Type `?` in the serial monitor for the calibration record: the weight used, how well it agreed, doses since, the last check's result, and the running mean and spread of counted dose minus target over recent doses.
+
+## Feedback: telling it what really came out
+
+The doser counts what leaves the hopper. It cannot see a bean that drops after its last weighing or one that stays in the chute, and its scale may not agree exactly with yours. So after a dose, while the DONE screen is up (8 seconds), you can weigh the cup on your own scale, turn the knob to that number and press. Hold, or leave it for 30 seconds, to drop the entry.
+
+It keeps one number: how much more (or less) really comes out than it counts. The first two entries each move that number halfway; later ones a quarter, because doses arrive a bean at a time and a single dose scatters by about a bean. Every later dose aims that much the other way, and the screen shows the corrected weight. Asked 18.0, got 18.2 twice: the next doses are counted to about 17.85 and should land near 18.0.
+
+An entry more than 2 g from what the doser showed is taken for a slip of the knob and ignored. The correction never exceeds 1 g. **Clear feedback** in the menu sets it back to zero; do that after changing the chute or anything else between the disc and the cup. If entries keep pulling the same way by more than a few tenths, run **Check scale** first: a wrong scale factor is better fixed by calibrating.
 
 ## How it doses
 
@@ -96,3 +107,24 @@ This mode has had little testing on hardware. Keep the cable route available unt
 ## Dose report
 
 With a serial monitor open at 115200 baud, every dose ends with a block between `=== DOSE REPORT ===` and `=== END ===`: target and counted weight, time spent turning and weighing, bursts, pockets turned and grams per pocket, rescues, knocks on the scale, and what was learned. Type `?` while idle for the current status.
+
+## Contact check
+
+Anything that bridges the weighed core (hopper, disc, motor, chute) to the rest of the unit adds its own force to the reading. The motor cable always does a little; a trim ring that touches the hopper rim does a lot. Each turn of the disc shakes such a contact into a new position, so the weight at rest after a burst is off by a different amount each time, and the dose with it.
+
+Menu > **Contact check**, with the hopper empty and the lid on:
+
+1. It weighs the empty hopper (2 s).
+2. Six times: one full turn of the disc, alternating direction, motor off, 1.5 s rest, weigh.
+3. It waits 10 s and weighs once more, to catch a cable that keeps relaxing.
+
+| Result | Largest shift from the first weight | What to do |
+| --- | --- | --- |
+| OK | 0.05 g or less | Nothing |
+| BORDERLINE | 0.05 to 0.15 g | Doses will scatter by about that much. Check the cable and the trim ring |
+| TOUCHING | more than 0.15 g | Something is touching. Lift the trim ring off and run it again: if the result is now OK, it was the ring; if not, it is the cable |
+
+Over USB each weighing also prints a line `C,turn,grams off`. Press to cancel. If the hopper holds more than 4 g it refuses to start.
+
+The dose report also counts **weighings that went up**: weights at rest that came out more than 0.1 g heavier than the one before, which beans leaving cannot do. A few of those in a dose usually mean something is touching.
+

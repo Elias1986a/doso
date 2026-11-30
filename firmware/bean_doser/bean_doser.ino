@@ -1,5 +1,5 @@
 /*
-  Bean Doser firmware 0.20  -  ESP32-C3 SuperMini, 0.96" SSD1306 or 1.3" SH1106 OLED, EC11 push-knob,
+  Bean Doser firmware 0.21  -  ESP32-C3 SuperMini, 0.96" SSD1306 or 1.3" SH1106 OLED, EC11 push-knob,
   HX711 + 1 kg load cell, TMC2209 (STEP/DIR/EN), pancake NEMA 17 on a 12-pocket disc.
 
   How it doses (loss in weight): the hopper, disc and motor sit on the load cell.
@@ -16,7 +16,8 @@
   delivers resets this. While the disc turns, LIVE_CHECK may end a burst early so it can weigh, but decides nothing.
 
   Controls: turn = set dose (0.1 g), press = start / stop, double press = next preset,
-            hold = menu (Calibrate, Check scale, Zero empty hopper, Purge, Scale test, Clear feedback, Update (Wi-Fi), Back).
+            hold = menu (Calibrate, Check scale, Zero empty hopper, Purge, Scale test, Contact check,
+                   Clear feedback, Update (Wi-Fi), Back).
             After a dose: turn = enter what your own scale says, so later doses are corrected.
   It learns and remembers: grams per pocket and its spread, and the weight of a bean.
 
@@ -34,7 +35,7 @@
 // The doser becomes its own Wi-Fi access point; nothing about your home network is stored. Join it with a laptop or phone
 // and open http://192.168.4.1 to upload the .bin file (Arduino IDE: Sketch > Export Compiled Binary).
 // The same mode also shows up in the Arduino IDE as a network port called "doso". Change the password before the first upload.
-#define FW_VERSION "0.20"
+#define FW_VERSION "0.21"
 #ifndef OTA_UPDATE
 #define OTA_UPDATE 1
 #endif
@@ -53,8 +54,8 @@
 
 // Kept up here on purpose: the Arduino IDE writes its own function declarations near the top of the file,
 // and they must come after this type.
-#define MENU_N 8
-enum State { IDLE, PREP, BURST, UNJAM, REST, DONE, FAULT, MENU, PURGE, CAL_SET, CAL_MEASURE, CAL_RESULT, FEEDBACK, ZERO_WAIT, SCALE_TEST };
+#define MENU_N 9
+enum State { IDLE, PREP, BURST, UNJAM, REST, DONE, FAULT, MENU, PURGE, CAL_SET, CAL_MEASURE, CAL_RESULT, FEEDBACK, ZERO_WAIT, SCALE_TEST, CONTACT };
 
 // ------------------------------------------------------------------ pins (see build guide)
 const int PIN_SDA = 4, PIN_SCL = 5;        // OLED
@@ -120,6 +121,7 @@ const float LIVE_FRACTION   = 0.20f;        // ... and stop to weigh if less tha
 const float LIVE_SHAKE_X    = 3.0f;         // shaking: this many times rougher than the start of a burst usually is in this dose, three readings in a row
 const int   LIVE_FALSE_MAX  = 3;
 const float JOLT_NEG_G      = 0.50f;        // the hopper cannot get heavier during a burst: more than this = the scale was knocked
+const float RISE_G          = 0.10f;        // heavier by more than this but less than a knock: something touching the hopper let go or pressed (counted for the report)
 // What it does about it, one rung per time it happens in a row: back up this far (tenths of a pocket), shake this often,
 // or turn round and dose the other way. After the last rung it stops and asks for help.
 const int   RESCUE_STEPS    = 6;
@@ -168,6 +170,14 @@ const float FB_MAX_G         = 1.0f;        // the correction never grows beyond
 const float FB_GAIN_FIRST    = 0.5f;        // how much of a new entry is believed: the first two entries ...
 const float FB_GAIN          = 0.25f;       // ... and every one after (beans come one at a time, so single doses scatter)
 const uint32_t FB_TIMEOUT_MS = 30000;       // an entry left alone this long is dropped
+// Contact check (menu): with the hopper empty, turn the disc a full turn, switch the motor off, weigh, and repeat. With nothing
+// touching the weighed core every weight lands on the first one. A motor cable that is tight or rubs, or a trim ring that
+// touches the hopper, gets shaken into a new position by every turn, and the weight jumps by a different amount each time.
+const int   CONTACT_CYCLES  = 6;
+const uint32_t CONTACT_REST_MS  = 1500;    // motor off this long before each weighing
+const uint32_t CONTACT_CREEP_MS = 10000;   // after the last turn, wait this long and weigh once more: a cable that is still relaxing shows here
+const float CONTACT_OK_G    = 0.05f;       // every weight within this of the first one: nothing is touching
+const float CONTACT_BAD_G   = 0.15f;       // any weight further off than this: something is touching. In between: borderline
 
 struct Settings {
   float target; float cal; long empty; bool calibrated; float preset[3]; int active;
@@ -419,7 +429,7 @@ void uiLines(const char *title, const char *l1, const char *l2, const char *l3) 
   oled.sendBuffer();
 }
 void uiMenu(int sel) {
-  static const char *items[] = { "Calibrate", "Check scale", "Zero empty hopper", "Purge", "Scale test", "Clear feedback", "Update (Wi-Fi)", "Back" };
+  static const char *items[] = { "Calibrate", "Check scale", "Zero empty hopper", "Purge", "Scale test", "Contact check", "Clear feedback", "Update (Wi-Fi)", "Back" };
   int first = sel - 2; if (first < 0) first = 0; if (first > MENU_N - 5) first = MENU_N - 5;      // five lines fit: the list scrolls
   oled.clearBuffer();
   header("MENU");
@@ -442,6 +452,26 @@ void uiScale(float g, float noise) {
   oled.setFont(u8g2_font_6x12_tf); oled.drawStr(NUM_RIGHT + 3, 39, "g");
   if (noise < 0) line(51, "zeroing: hands off"); else { snprintf(b, sizeof b, "noise %.2f g", noise); line(51, b); }
   line(62, "press=zero  hold=exit");
+  oled.sendBuffer();
+}
+// Contact check: progress while it runs, then the largest shift and a verdict
+void uiContact(int cycle, int cycles, bool creep, bool finished, float worst, float creepG) {
+  char b[28];
+  oled.clearBuffer();
+  header("CONTACT CHECK");
+  if (!finished) {
+    if (cycle < 0)  line(30, "empty hopper, hands off");
+    else if (creep) line(30, "waiting 10 s ...");
+    else { snprintf(b, sizeof b, "turn %d of %d", cycle + 1, cycles); line(30, b); }
+    if (cycle >= 0) { snprintf(b, sizeof b, "largest shift %.2f g", worst); line(44, b); }
+    line(62, "press = cancel");
+  } else {
+    snprintf(b, sizeof b, "largest shift %.2f g", worst); line(26, b);
+    snprintf(b, sizeof b, "after 10 s    %+.2f g", creepG); line(38, b);
+    float w = worst > fabsf(creepG) ? worst : fabsf(creepG);
+    line(52, w <= CONTACT_OK_G ? "OK: nothing touching" : (w <= CONTACT_BAD_G ? "BORDERLINE: check" : "TOUCHING: cable/ring"));
+    line(63, "press = done");
+  }
   oled.sendBuffer();
 }
 void uiSleep(bool off) { oled.setPowerSave(off ? 1 : 0); }
@@ -623,7 +653,10 @@ static int    unjamQ[8], unjamN = 0, unjamI = 0;  // the moves of a rescue, in t
 static bool   unjamRest = false;
 static double restV[8]; static int restN = 0;     // readings while resting
 static int    unsteady = 0;
+static int    rises = 0;                         // weighings at rest that came out heavier than the last one by more than RISE_G
 static const char *faultText = "";
+// contact check: -1 = taking the first weight, 0..CONTACT_CYCLES-1 = turn under way, CONTACT_CYCLES = the 10 s wait for creep
+static int    ctCycle = -1, ctPhase = 0; static bool ctDone = false; static double ctRef = 0; static float ctWorst = 0, ctCreep = 0; static uint32_t ctT = 0;
 static double stTare = 0, stVal = 0; static long stMin = 0, stMax = 0, stLo = 0, stHi = 0; static int stSeen = 0; static bool stPending = false; static uint32_t tPend = 0;   // scale test
 
 static float  fmaxf2(float a, float b) { return a > b ? a : b; }
@@ -686,7 +719,7 @@ static void repDose(const char *result, uint32_t now) {
   repAdd("bursts %d: %d ran to the end, %d cut short for shaking, %d cut short for no flow, %d of those were false alarms\n", R.bursts, R.complete, R.stopShake, R.stopFlow, falseStops);
   repAdd("pockets turned %.1f, of which %.1f could carry beans: %.3f g per pocket in this dose\n", R.pockets, R.counted, R.counted > 0.5f ? dispensed / R.counted : 0.0f);
   repAdd("longest burst %.0f pockets; last burst %.1f pockets gave %.2f g\n", R.biggest, R.lastPockets, R.lastG);
-  repAdd("rescues %d, changes of direction %d, scale knocked %d, weighings that would not settle %d\n", jams, R.turns, jolts, unsteady);
+  repAdd("rescues %d, changes of direction %d, scale knocked %d, weighings that would not settle %d, weighings that went up %d\n", jams, R.turns, jolts, unsteady, rises);
   repAdd("dropped while turning forward %.2f g, backward %.2f g\n", R.gFwd, R.gBack);
   repAdd("learned: %.3f -> %.3f g per pocket, spread %.2f -> %.2f g, one bean %.2f g, memory %d -> %d of %d pockets, %d bursts used for learning\n",
          R.pg0, S.pocketG, R.sd0, sqrtf(S.pocketVar), S.beanG, R.mem0, S.learned, (int)YIELD_MEMORY, R.learnt);
@@ -817,7 +850,7 @@ static void evaluate(double value, uint32_t now) {
     // Nothing is counted for this burst and weighing carries on from the new level.
     jolt = true; jolts++; delta = 0.0f;
     w0 = value + (double)before * S.cal; d = before;
-  }
+  } else if (delta < -RISE_G) rises++;          // heavier, but not by enough to call it a knock: counted, and used as it is
   bool delivered = delta > fmaxf2(aBean(), DRY_FRACTION * expd);
   if (delivered) deadLeft = 0;                           // beans are dropping: no more pockets are known to be empty
   if (jolt) { dryPockets = 0; dryBase = d; }
@@ -1042,7 +1075,7 @@ void loop() {
       if (avgWant == 0 && now - tState >= PRESS_SETTLE_MS) avgStart(HX_SPS < 4 ? 4 : HX_SPS);
       if (avgDone()) {
         w0 = avgValue(); avgWant = 0;
-        dispensed = liveDisp = before = 0; recLevel = 0; jams = jolts = unsteady = 0; dryPockets = 0; dryBase = 0; deadLeft = 0; minNext = 0; falseStops = 0; checking = false; doseRef = 0;
+        dispensed = liveDisp = before = 0; recLevel = 0; jams = jolts = unsteady = rises = 0; dryPockets = 0; dryBase = 0; deadLeft = 0; minNext = 0; falseStops = 0; checking = false; doseRef = 0;
         tDose = now;
         memset(&R, 0, sizeof R); R.active = true; R.pg0 = S.pocketG; R.sd0 = sqrtf(S.pocketVar); R.mem0 = S.learned;
 #if TILTED_HOPPER
@@ -1147,11 +1180,12 @@ void loop() {
         else if (menuSel == 2) { avgWant = 0; go(ZERO_WAIT, now); }
         else if (menuSel == 3) { motorRun(FAST_RPM, DIR_FORWARD); go(PURGE, now); }
         else if (menuSel == 4) { stPending = true; tPend = now; stTare = stVal = emaRaw; stMin = stMax = stLo = stHi = lastRaw; stSeen = 0; avgStart(HX_SPS); go(SCALE_TEST, now); }
-        else if (menuSel == 5) {                 // Clear feedback: forget the learned correction (new chute, new cup position, ...)
+        else if (menuSel == 5) { ctCycle = -1; ctPhase = 0; ctDone = false; ctWorst = ctCreep = 0; ctT = now; avgWant = 0; go(CONTACT, now); }
+        else if (menuSel == 6) {                 // Clear feedback: forget the learned correction (new chute, new cup position, ...)
           S.fbBias = 0.0f; S.fbN = 0; storeSave(); calOfferFix = false; resTitle = "FEEDBACK";
           calResult("correction cleared", "", "", now); resTimeout = 2500;
         }
-        else if (menuSel == 6) { motorStop(); motorEnable(false); otaRun(); go(IDLE, millis()); }   // returns only if it could not start; otherwise it restarts the doser
+        else if (menuSel == 7) { motorStop(); motorEnable(false); otaRun(); go(IDLE, millis()); }   // returns only if it could not start; otherwise it restarts the doser
         else go(IDLE, now);
       }
       break;
@@ -1166,6 +1200,34 @@ void loop() {
       if (evLong) { avgWant = 0; go(IDLE, now); }
       lastInput = now;                           // keep the screen awake
       break;
+
+    case CONTACT: {                              // see CONTACT_CYCLES. Phases: 0 wait, 1 averaging, 2 turning
+      lastInput = now;                           // keep the screen awake
+      if (ctDone) { if (evClick || evLong) go(IDLE, now); break; }
+      if (evClick || evLong) { motorStop(); motorEnable(false); avgWant = 0; go(IDLE, now); break; }
+      uint32_t wait = ctCycle < 0 ? PRESS_SETTLE_MS : (ctCycle >= CONTACT_CYCLES ? CONTACT_CREEP_MS : CONTACT_REST_MS);
+      if (ctPhase == 0 && now - ctT >= wait) { avgStart(ctCycle < 0 ? HX_SPS * 2 : (HX_SPS * 3) / 2); ctPhase = 1; }
+      else if (ctPhase == 1 && avgDone()) {
+        double v = avgValue(); avgWant = 0;
+        if (ctCycle < 0) {
+          ctRef = v;
+          if (S.calibrated && gramsOf(v) > EMPTY_BELOW_G) { fault("Empty the hopper first", now); break; }
+        } else {
+          float dev = (float)((v - ctRef) / S.cal);
+          if (ctCycle >= CONTACT_CYCLES) { ctCreep = dev; ctDone = true; }
+          else if (fabsf(dev) > ctWorst) ctWorst = fabsf(dev);
+#if SERIAL_LOG && !defined(HOST_SIM)
+          if (Serial && Serial.availableForWrite() >= 32) Serial.printf("C,%d,%.3f\n", ctCycle + 1, dev);
+#endif
+        }
+        if (ctDone) break;
+        ctCycle++;
+        if (ctCycle < CONTACT_CYCLES) { motorMove((long)STEPS_PER_REV, FAST_RPM, (ctCycle & 1) ? !DIR_FORWARD : DIR_FORWARD); ctPhase = 2; }   // both ways, like a dose with rescues
+        else { ctPhase = 0; ctT = now; }
+      }
+      else if (ctPhase == 2 && !motorBusy()) { motorEnable(false); ctPhase = 0; ctT = now; }
+      break;
+    }
 
     case PURGE:
       if (evClick || now - tState > 60000) { motorStop(); motorEnable(false); go(IDLE, now); }
@@ -1215,6 +1277,7 @@ void loop() {
         case FAULT:     uiMessage("STOPPED", faultText, "press to continue"); break;
         case MENU:      uiMenu(menuSel); break;
         case PURGE:     uiMessage("PURGE", "disc running", "press to stop"); break;
+        case CONTACT:   uiContact(ctCycle, CONTACT_CYCLES, ctCycle >= CONTACT_CYCLES, ctDone, ctWorst, ctCreep); break;
         case SCALE_TEST: uiScale((float)((stVal - stTare) / S.cal), stPending ? -1.0f : fabsf((float)((stMax - stMin) / S.cal))); break;
         case CAL_SET:
           snprintf(b, sizeof b, "weight: %.1f g", S.calRef);
