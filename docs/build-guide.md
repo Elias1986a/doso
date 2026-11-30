@@ -121,14 +121,18 @@ The first dose or two can be off while the firmware learns what one pocket deliv
 
 ## Optional parts
 
-In `print/optional/`. None of these has been printed yet. The stand and seat are rebuilt for the current base with its cellar tray by [`cad/optional/src/refit_optional.py`](../cad/optional/src/refit_optional.py); edit the numbers at the top of that script (jar size, clearances) and run it to regenerate the STEP and STL files.
+In `print/optional/`. None of these has been printed yet. The stand parts and the seat are drawn for the current base with its cellar tray by [`cad/optional/src/refit_optional.py`](../cad/optional/src/refit_optional.py). Numbers marked GUESS in that script have not been checked on real parts.
 
 | File | What it is |
 | --- | --- |
 | `knob` | 20 mm fluted knob for the 6 mm knurled encoder shaft. The board's own knob also fits |
-| `stand` | Open-front pedestal with a locating ring for a single dose jar. The jar size in the script is a placeholder (40 × 100 mm) until measured. The first unit simply stands on a pour-over stand |
+| `stand` | Open-front pedestal, 319 mm tall with the doser on it. The same frame serves any jar up to about 135 mm tall |
+| `stand_funnel_bean_vault` | Funnel that lies on the stand's shelf under the doser and ends just above the jar rim. Print upside down, flange on the bed. One per jar type |
+| `stand_locator_bean_vault` | Horseshoe that drops into the stand's plate and centres the jar under the funnel. Open to the front so the jar slides in. One per jar type |
 | `grinder_adapter_seat` | Universal seat the doser drops into, for dosing straight into a single-dose grinder. Two 6 × 2 mm magnets go in the seat and two in the cellar tray floor; they must attract, so check polarity before gluing |
 | `grinder_adapter_neck_sample` | Sample neck with placeholder numbers (55 mm inlet, 10 degree tilt). Each grinder needs its own |
+
+For another jar, set `JAR_OD`, `JAR_H` and `JAR_NAME` at the top of the script and run it. It writes a new funnel and locator; the stand itself stays the same. The Bean Vault numbers (32.5 mm across, 125 mm tall) come from the maker's page and are not measured.
 
 ## Troubleshooting
 

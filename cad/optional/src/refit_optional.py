@@ -1,6 +1,11 @@
 """
-Rebuild the optional stand and grinder adapter seat for the current base,
-which has the 15 mm cellar tray (09_cellar_tray) under it.
+Optional stand and grinder adapter seat for the current base, which has the
+15 mm cellar tray (09_cellar_tray) under it.
+
+The stand is a fixed frame plus two small parts you swap per jar:
+  stand_locator_<jar>  drops into the plate and holds the jar under the outlet
+  stand_funnel_<jar>   sits on the shelf under the doser and reaches down to the jar
+Set the JAR_* numbers and JAR_NAME, run the script, print the two small parts.
 
 Run from the repo root:   python3 cad/optional/src/refit_optional.py
 Needs:                    pip install cadquery
@@ -23,32 +28,43 @@ TRAY_H = 15.0           # cellar tray height: the "15 mm" the old parts lacked
 NOZZLE_UP = 16.5        # carrier nozzle tip sits this far above the doser's bottom face
 NOZZLE_ID = 18.0        # nozzle bore; beans leave in an 18 mm stream on the centre line
 
-# ---------------------------------------------------------------- jar (stand)
-# GUESS: placeholder until Kingpin's jars are measured.
-JAR_OD = 40.0           # outside diameter of the jar body at its base
-JAR_H = 100.0           # jar height with the lid off
-JAR_MOUTH_ID = 30.0     # must be larger than NOZZLE_ID, checked below
-JAR_GAP = 4.0           # GUESS: air between jar rim and doser bottom so the jar slides out the front
-POCKET_CLEAR = 0.6      # GUESS: diametral clearance for the jar locating ring (PETG)
-POCKET_DEPTH = 6.0      # locating ring height
+# ---------------------------------------------------------------- jar
+# Defaults are Craiglyn Bean Vaults. Their page gives "a little over 32 mm" across
+# and "125 mm" tall (not clear if that includes the cap) and no mouth size.
+JAR_OD = 32.5           # GUESS: outside diameter of the jar body at its base
+JAR_H = 125.0           # GUESS: jar height with the cap off
+JAR_NAME = "bean_vault"
+TIP_GAP = 3.0           # GUESS: air between funnel tip and jar rim, so the jar slides out the front
+LOCATOR_CLEAR = 0.8     # GUESS: diametral clearance in the jar locator (PETG)
+LOCATOR_H = 6.0         # height of the horseshoe that holds the jar
+LOCATOR_WALL = 2.5
 
-# ---------------------------------------------------------------- stand layout
-# Copied from the original stand.step so the look and print behaviour stay the same.
+# ---------------------------------------------------------------- funnel
+FLANGE_T = 2.0          # disc that sits on the stand shelf, under the doser
+FUNNEL_TOP_R = 14.0     # just over the cellar tray bore (13.5) so beans meet no ledge
+FUNNEL_TIP_ID = 18.0    # same as the carrier nozzle; beans never meet a narrower hole
+FUNNEL_WALL = 1.6
+FUNNEL_CONE_L = 10.0    # cone from FUNNEL_TOP_R down to the tip bore
+
+# ---------------------------------------------------------------- stand frame
+# Layout copied from the original stand.step.
+CLEAR_H = 150.0         # GUESS: room from the plate top to the doser shelf, for jar + funnel
 PLATE_R = 62.0
 PLATE_T = 6.0
-RECESS_R_IN, RECESS_R_OUT, RECESS_FLOOR = 24.0, 50.0, 1.6   # shallow crumb recess in the plate
+SOCKET_R = 30.3         # pocket in the plate that takes a swappable jar locator
+SOCKET_D = 3.0
+KEY_W = 6.0             # tab at the back of the locator so it can't turn
 SPINE_R_IN, SPINE_R_OUT = 56.5, 59.5
 SPINE_HALF_GAP_DEG = 75.0   # spine and top ring are open across the front (+x), +-75 deg
 RING_R_OUT = 62.2
-SHELF_T = 5.4               # ring under the doser
-LIP_H = 5.0                 # lip that hugs the cellar tray (tray is 15 mm tall, so 5 mm is clear)
-LIP_R_IN = 59.8             # 0.3 mm radial clearance on the 59.5 mm tray, as before
+SHELF_T = 5.4               # ring the funnel flange and doser sit on
+LIP_H = 7.0                 # 2 mm funnel flange + 5 mm hugging the cellar tray (tray is 15 mm)
+LIP_R_IN = 59.8             # 0.3 mm radial clearance on the 59.5 mm tray and flange
 
 def c_sector(r_in, r_out, z0, z1, half_gap_deg=SPINE_HALF_GAP_DEG):
     """Annular wall from z0 to z1, open across the front (+x) by +-half_gap_deg."""
     ring = (cq.Workplane("XY").workplane(offset=z0)
             .circle(r_out).circle(r_in).extrude(z1 - z0))
-    # cut the front wedge
     L = 200
     a = math.radians(half_gap_deg)
     wedge = (cq.Workplane("XY").workplane(offset=z0 - 1)
@@ -58,37 +74,53 @@ def c_sector(r_in, r_out, z0, z1, half_gap_deg=SPINE_HALF_GAP_DEG):
              .extrude(z1 - z0 + 2))
     return ring.cut(wedge)
 
+SHELF_Z = PLATE_T + CLEAR_H          # top of the shelf: funnel flange sits here
+DOSER_Z = SHELF_Z + FLANGE_T         # doser's bottom face
+
+def key(r0, r1, z0, h, grow=0.0):
+    return (cq.Workplane("XY").workplane(offset=z0)
+            .center(-(r0 + r1) / 2, 0).rect(r1 - r0, KEY_W + grow).extrude(h))
+
 def build_stand():
-    assert JAR_MOUTH_ID > NOZZLE_ID + 4, "jar mouth too small for the 18 mm bean stream"
-    pocket_id = JAR_OD + POCKET_CLEAR
-    assert pocket_id / 2 + 3 < RECESS_R_OUT, "jar too wide for this plate; widen the plate"
+    """Fixed frame. Jar-specific parts are the locator and the funnel."""
     plate = cq.Workplane("XY").circle(PLATE_R).extrude(PLATE_T)
-    recess = (cq.Workplane("XY").workplane(offset=RECESS_FLOOR)
-              .circle(RECESS_R_OUT).circle(RECESS_R_IN).extrude(PLATE_T))
-    plate = plate.cut(recess)
-    # jar locating ring replaces the old 30 mm tube socket
-    ring = (cq.Workplane("XY").workplane(offset=RECESS_FLOOR)
-            .circle(pocket_id / 2 + 2.5).circle(pocket_id / 2)
-            .extrude(PLATE_T - RECESS_FLOOR + POCKET_DEPTH))
-    # floor under the jar is the recess floor when the jar is wider than the
-    # raised centre disc; otherwise cut the centre disc down to match
-    if pocket_id / 2 > RECESS_R_IN:
-        jar_floor = RECESS_FLOOR
-        plate = plate.cut(cq.Workplane("XY").workplane(offset=RECESS_FLOOR)
-                          .circle(pocket_id / 2).extrude(PLATE_T))
-    else:
-        jar_floor = PLATE_T
-    shelf_z = jar_floor + JAR_H + JAR_GAP
-    spine = c_sector(SPINE_R_IN, SPINE_R_OUT, PLATE_T - 0.01, shelf_z - SHELF_T + 2.5)
-    flare = (cq.Workplane("XZ")
-             .polyline([(SPINE_R_IN, shelf_z - SHELF_T - 2.5), (SPINE_R_OUT, shelf_z - SHELF_T - 2.5),
-                        (RING_R_OUT, shelf_z - SHELF_T), (RING_R_OUT, shelf_z + LIP_H),
-                        (LIP_R_IN, shelf_z + LIP_H), (LIP_R_IN, shelf_z),
-                        (SPINE_R_IN, shelf_z)]).close()
-             .revolve(360, (0, 0, 0), (0, 1, 0)))
-    flare = flare.intersect(c_sector(0.1, 80, -10, 400))
-    stand = plate.union(ring).union(spine).union(flare)
-    return stand, shelf_z, jar_floor
+    plate = plate.cut(cq.Workplane("XY").workplane(offset=PLATE_T - SOCKET_D)
+                      .circle(SOCKET_R).extrude(SOCKET_D + 1))
+    plate = plate.cut(key(SOCKET_R - 1, SOCKET_R + 4.3, PLATE_T - SOCKET_D, SOCKET_D + 1, grow=0.4))
+    spine = c_sector(SPINE_R_IN, SPINE_R_OUT, PLATE_T - 0.01, SHELF_Z - SHELF_T + 2.5)
+    top = (cq.Workplane("XZ")
+           .polyline([(SPINE_R_IN, SHELF_Z - SHELF_T - 2.5), (SPINE_R_OUT, SHELF_Z - SHELF_T - 2.5),
+                      (RING_R_OUT, SHELF_Z - SHELF_T), (RING_R_OUT, SHELF_Z + LIP_H),
+                      (LIP_R_IN, SHELF_Z + LIP_H), (LIP_R_IN, SHELF_Z),
+                      (SPINE_R_IN, SHELF_Z)]).close()
+           .revolve(360, (0, 0, 0), (0, 1, 0)))
+    top = top.intersect(c_sector(0.1, 80, -10, 400))
+    return plate.union(spine).union(top)
+
+def build_locator():
+    """Drops into the plate socket. Horseshoe open to the front so the jar slides in."""
+    z0 = PLATE_T - SOCKET_D
+    r_in = (JAR_OD + LOCATOR_CLEAR) / 2
+    assert r_in + LOCATOR_WALL < SOCKET_R, "jar too wide for the plate socket"
+    disc = cq.Workplane("XY").workplane(offset=z0).circle(SOCKET_R - 0.3).extrude(SOCKET_D)
+    disc = disc.union(key(SOCKET_R - 1.3, SOCKET_R + 4.0, z0, SOCKET_D))
+    shoe = (cq.Workplane("XY").workplane(offset=PLATE_T)
+            .circle(r_in + LOCATOR_WALL).circle(r_in).extrude(LOCATOR_H))
+    shoe = shoe.cut(cq.Workplane("XY").workplane(offset=PLATE_T - 1)
+                    .center(50, 0).rect(100, 2 * r_in).extrude(LOCATOR_H + 2))
+    return disc.union(shoe)
+
+def build_funnel():
+    """Sits on the stand shelf under the doser and carries beans down to the jar mouth."""
+    tip_z = PLATE_T + JAR_H + TIP_GAP
+    drop = SHELF_Z - tip_z
+    assert drop >= FUNNEL_CONE_L, f"jar too tall for this stand: raise CLEAR_H by {FUNNEL_CONE_L - drop:.1f} mm"
+    r_tip = FUNNEL_TIP_ID / 2
+    w = FUNNEL_WALL
+    prof = [(FUNNEL_TOP_R, DOSER_Z), (LIP_R_IN - 0.3, DOSER_Z), (LIP_R_IN - 0.3, SHELF_Z),
+            (FUNNEL_TOP_R + w, SHELF_Z), (r_tip + w, SHELF_Z - FUNNEL_CONE_L), (r_tip + w, tip_z),
+            (r_tip, tip_z), (r_tip, SHELF_Z - FUNNEL_CONE_L), (FUNNEL_TOP_R, SHELF_Z)]
+    return cq.Workplane("XZ").polyline(prof).close().revolve(360, (0, 0, 0), (0, 1, 0))
 
 def build_seat():
     """Old seat plus: walls 8 -> 12 mm, orphan magnet pocket at (0, 50) filled."""
@@ -109,9 +141,11 @@ def export(wp, name, flip=False):
     cq.exporters.export(w, str(ROOT / f"print/optional/{name}.stl"), tolerance=0.02, angularTolerance=0.1)
 
 if __name__ == "__main__":
-    stand, shelf_z, jar_floor = build_stand()
-    print(f"stand: jar floor z={jar_floor}, doser bottom z={shelf_z:.1f}, "
-          f"nozzle tip z={shelf_z + NOZZLE_UP:.1f}, total with doser ~{shelf_z + 161:.0f} mm")
-    export(stand, "stand")
-    seat = build_seat()
-    export(seat, "grinder_adapter_seat")
+    print(f"stand: plate top z={PLATE_T}, shelf z={SHELF_Z}, doser bottom z={DOSER_Z}, "
+          f"total with doser ~{DOSER_Z + 161:.0f} mm")
+    print(f"{JAR_NAME}: rim z={PLATE_T + JAR_H}, funnel tip z={PLATE_T + JAR_H + TIP_GAP}, "
+          f"funnel drop below shelf {SHELF_Z - PLATE_T - JAR_H - TIP_GAP:.1f} mm")
+    export(build_stand(), "stand")
+    export(build_locator(), f"stand_locator_{JAR_NAME}")
+    export(build_funnel(), f"stand_funnel_{JAR_NAME}", flip=True)
+    export(build_seat(), "grinder_adapter_seat")
