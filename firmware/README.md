@@ -1,4 +1,4 @@
-# Doso firmware 0.20
+# Doso firmware 0.21
 
 For the ESP32-C3 SuperMini, wired as in [docs/wiring.md](../docs/wiring.md). One file: [`bean_doser/bean_doser.ino`](bean_doser/bean_doser.ino).
 
@@ -38,6 +38,7 @@ The idle screen shows the weight left in the hopper and how many doses of the cu
 | Zero empty hopper | Re-zeroes with the hopper empty |
 | Purge | Runs the disc to empty the hopper or check direction |
 | Scale test | Live reading with the motor off. Tap the hopper: the number must come back |
+| Speed test | Put a cup under it. Runs 24 pockets at 20, 30, 40, 50 and 60 rpm, weighs each, and shows the speed that delivers the most grams per second. Press to use that speed for bursts from now on, hold to keep the old one. Uses about 15 to 20 g of beans |
 | Update (Wi-Fi) | Firmware update without a cable |
 | Back | |
 
@@ -45,8 +46,8 @@ The idle screen shows the weight left in the hopper and how many doses of the cu
 
 The hopper, disc and motor sit on the load cell, so the dose is the weight the hopper has lost.
 
-1. Weigh the hopper at rest.
-2. Turn the disc a planned number of pockets at full speed: as many as can go without passing the target, judged from what a pocket has been delivering.
+1. Weigh the hopper at rest. If the scale was steady just before you pressed, that weight is used and the disc starts at once; otherwise it waits for the press to die away and weighs.
+2. Turn the disc a planned number of pockets at full speed: as many as can go without passing the target, judged from what a pocket has been delivering. With known beans the first burst covers most of the dose in one go.
 3. Stop, switch the motor off (its drive current disturbs the load cell), wait until the scale is steady, weigh. The dose is only ever counted from these weights at rest.
 4. Repeat until the hopper has lost the dose to within half a bean.
 
@@ -73,9 +74,11 @@ This mode has had little testing on hardware. Keep the cable route available unt
 | --- | --- | --- |
 | `DIR_FORWARD` | 1 | Set to 0 if Purge carries beans up the front half of the disc |
 | `BATTERY_SENSE` | 1 | 0 hides the battery symbol when no divider is fitted |
-| `FAST_RPM` | 30 | Burst speed. Raise it if the motor has torque to spare |
+| `FAST_RPM` | 30 | Burst speed until **Speed test** has chosen one for your unit (that choice is stored and wins) |
 | `SLOW_RPM` | 20 | Speed of short and rescue moves |
-| `HX_SPS` | 10 | 80 if you set the HX711 RATE jumper |
+| `HX_SPS` | 10 | 80 if you set the HX711 RATE pin high: every weighing then takes half as long |
+| `MAX_FIRST_BURST` | 132 | Longest first burst of a dose, in pockets. 48 gives the old behaviour |
+| `LIVE_GUARD_G` | 1.5 | A long burst stops early when the running scale already shows the dose within this many grams |
 | `TILTED_HOPPER` | 1 | Leave at 1 for the hopper in this repository |
 | `BAFFLE` | 0 | Leave at 0: this hopper runs without a baffle |
 | `OTA_PASS` | `dosoupdate` | Wi-Fi update password. Change it |
@@ -83,3 +86,14 @@ This mode has had little testing on hardware. Keep the cable route available unt
 ## Dose report
 
 With a serial monitor open at 115200 baud, every dose ends with a block between `=== DOSE REPORT ===` and `=== END ===`: target and counted weight, time spent turning and weighing, bursts, pockets turned and grams per pocket, rescues, knocks on the scale, and what was learned. Type `?` while idle for the current status.
+
+## Speed, and the simulator
+
+[docs/speed.md](../docs/speed.md) explains where the time of a dose goes, what 0.21 changed, and what to measure on your unit.
+
+`sim/sim.cpp` runs the dosing logic of the sketch on a desktop computer against a made-up doser, to compare versions without hardware. Its physics are guesses: use it to compare, not to predict seconds.
+
+```
+g++ -O2 -std=c++17 -DSIM_HAS_FASTRPM -o sim firmware/sim/sim.cpp      # add -DHX_SPS=80 for the 80 SPS build
+./sim --doses 200            # also: --target 30  --yield 0.10  --rpm 45  --cold  --speedtest  -v  -t
+```
