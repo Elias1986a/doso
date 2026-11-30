@@ -15,7 +15,7 @@
   only then turn round and dose the other way, far enough for the beans to reach the hole. A burst that delivers resets this.
 
   Controls: turn = set dose (0.1 g), press = start / stop, double press = next preset,
-            hold = menu (Calibrate, Zero empty hopper, Purge, Scale test, Back).
+            hold = menu (Calibrate, Check scale, Zero empty hopper, Purge, Scale test, Update, Back).
   It learns and remembers: grams per pocket and its spread, and the weight of a bean.
 
   Libraries: U8g2 (olikraus). Board: "ESP32C3 Dev Module", USB CDC On Boot: Enabled.
@@ -51,8 +51,8 @@
 
 // Kept up here on purpose: the Arduino IDE writes its own function declarations near the top of the file,
 // and they must come after this type.
-#define MENU_N 6
-enum State { IDLE, PREP, BURST, UNJAM, REST, DONE, FAULT, MENU, PURGE, CAL_EMPTY, CAL_REF, CAL_WAIT1, CAL_WAIT2, ZERO_WAIT, SCALE_TEST };
+#define MENU_N 7
+enum State { IDLE, PREP, BURST, UNJAM, REST, DONE, FAULT, MENU, PURGE, CAL_SET, CAL_MEASURE, CAL_RESULT, ZERO_WAIT, SCALE_TEST };
 
 // ------------------------------------------------------------------ pins (see build guide)
 const int PIN_SDA = 4, PIN_SCL = 5;        // OLED
@@ -144,14 +144,38 @@ const float EMPTY_BELOW_G   = 4.0f;         // with less than this in the hopper
 const float DOSE_MIN_G = 1.0f, DOSE_MAX_G = 60.0f;
 const float DEFAULT_COUNTS_PER_G = 2100.0f; // rough value for a 1 kg, 1 mV/V cell; calibrate once
 const uint32_t DISPLAY_SLEEP_MS = 120000;
+// ---- calibration and scale check with a reference weight (menu: Calibrate, Check scale)
+// The dose is a difference between two weights taken seconds apart, so only the scale factor (counts per gram) decides
+// how accurate it is; where zero sits does not matter. Both routines therefore work with beans in the hopper, take every
+// number as a steady average with the weight off before and after it (so slow creep cancels), and notice by themselves
+// when the weight goes on and comes off. A press does the same as noticing, for a weight too light to be seen.
+const float CAL_REF_DEFAULT  = 100.0f;      // the reference weight offered first (grams); the last one used is remembered
+const float CAL_STEADY_G     = 0.03f;       // steady = two one-second averages in a row within this of each other
+const uint32_t CAL_STEADY_MAX_MS = 20000;   // give up if the scale will not settle for this long
+const float CAL_AGREE_G      = 0.10f;       // calibration: two placements of the weight must agree this closely, or it takes a third
+const float CHECK_TOL_PCT    = 0.20f;       // check: the weight must read within this share of its value (0.2% = 100 g reads 99.8 to 100.2)
+const float CHECK_BASE_G     = 0.15f;       // check: the empty-of-weight reading before and after must agree this closely
+const int   CHECK_EVERY_DOSES = 250;        // idle screen suggests a check after this many doses since the last check or calibration
+const float CHECK_TEMP_C     = 10.0f;       // ... or when the chip temperature is this far from where it was at calibration
+const float ERR_EMA          = 0.1f;        // dose error statistics follow roughly the last ten doses
 
 struct Settings {
   float target; float cal; long empty; bool calibrated; float preset[3]; int active;
   float beanG;                      // weight of one bean (learned from single-pocket moves)
   float pocketG, pocketVar;         // grams one pocket delivers on average, and the variance of that
   int   learned;                    // pockets of evidence behind pocketG (up to YIELD_MEMORY)
+  // calibration record
+  float calRef;                     // reference weight last used (grams)
+  float calRep;                     // how closely the placements agreed at the last calibration (grams on the reference)
+  float calTemp;                    // chip temperature at the last calibration (NAN if unknown)
+  long  doses;                      // doses completed, ever
+  long  calDoses, chkDoses;         // the dose count at the last calibration, and at the last check or calibration
+  float chkPct;                     // result of the last check: error in percent of the reference
+  bool  chkFail;                    // the last check was outside CHECK_TOL_PCT and no calibration has followed
+  float errMean, errSq;             // finished doses: running mean of (counted - target) and of its square
 };
-static Settings S = { 18.0f, DEFAULT_COUNTS_PER_G, 0, false, { 18.0f, 15.0f, 30.0f }, 0, 0.14f, 0.14f, 0.01f, 0 };
+static Settings S = { 18.0f, DEFAULT_COUNTS_PER_G, 0, false, { 18.0f, 15.0f, 30.0f }, 0, 0.14f, 0.14f, 0.01f, 0,
+                      CAL_REF_DEFAULT, 0.0f, NAN, 0, 0, 0, 0.0f, false, 0.0f, 0.0f };
 static int dirNow = DIR_FORWARD;            // the way the disc is dosing right now
 static int jams = 0;                        // rescues in the current dose (shown on the done screen)
 static int jolts = 0;                       // times the scale was knocked in the current dose (shown on the done screen)
@@ -248,6 +272,16 @@ void storeLoad() {
   S.learned = prefs.getInt("lrn", 0); if (S.learned < 0 || S.learned > YIELD_MEMORY) S.learned = 0;
   S.pocketG    = okf(prefs.getFloat("pkg", S.pocketG), 0.03f, 1.5f, 0.14f);
   S.pocketVar  = okf(prefs.getFloat("pkv", S.pocketVar), 0.0005f, 0.5f, 0.01f);
+  S.calRef     = okf(prefs.getFloat("calref", S.calRef), 20.0f, 500.0f, CAL_REF_DEFAULT);
+  S.calRep     = prefs.getFloat("calrep", 0.0f);
+  S.calTemp    = prefs.getFloat("calT", NAN);
+  S.doses      = prefs.getLong("doses", 0);
+  S.calDoses   = prefs.getLong("cald", 0);
+  S.chkDoses   = prefs.getLong("chkd", 0);
+  S.chkPct     = prefs.getFloat("chkpct", 0.0f);
+  S.chkFail    = prefs.getBool("chkfail", false);
+  S.errMean    = okf(prefs.getFloat("errm", 0.0f), -5.0f, 5.0f, 0.0f);
+  S.errSq      = okf(prefs.getFloat("errs", 0.0f), 0.0f, 25.0f, 0.0f);
   S.target = S.preset[S.active];
   prefs.end();
 }
@@ -258,8 +292,15 @@ void storeSave() {
   prefs.putFloat("p0", S.preset[0]); prefs.putFloat("p1", S.preset[1]); prefs.putFloat("p2", S.preset[2]); prefs.putInt("act", S.active);
   prefs.putFloat("bean", S.beanG); prefs.putInt("lrn", S.learned);
   prefs.putFloat("pkg", S.pocketG); prefs.putFloat("pkv", S.pocketVar);
+  prefs.putFloat("calref", S.calRef); prefs.putFloat("calrep", S.calRep); prefs.putFloat("calT", S.calTemp);
+  prefs.putLong("doses", S.doses); prefs.putLong("cald", S.calDoses); prefs.putLong("chkd", S.chkDoses);
+  prefs.putFloat("chkpct", S.chkPct); prefs.putBool("chkfail", S.chkFail);
+  prefs.putFloat("errm", S.errMean); prefs.putFloat("errs", S.errSq);
   prefs.end();
 }
+// Chip temperature, read only while idle. It runs a few degrees above the room, but it follows the room, which is all
+// that is needed to notice that the doser now sits somewhere warmer or colder than where it was calibrated.
+float chipTempC() { return temperatureRead(); }
 
 // ---- display
 // coffee bean outline, 20 x 26 pixels. It stays in one place; the weight is right-aligned so nothing shifts
@@ -307,6 +348,7 @@ static void bar(float f) {
   if (f < 0) f = 0; if (f > 1) f = 1;
   oled.drawFrame(4, 55, 120, 7); oled.drawBox(6, 57, (int)(116 * f + 0.5f), 3);
 }
+const char *calDue();
 void uiIdle(float target, float hopper, bool calibrated) {
   char b[28];
   battSample();
@@ -315,7 +357,9 @@ void uiIdle(float target, float hopper, bool calibrated) {
   bigNumber(target, 45);
   if (hopper < 0) hopper = 0;
   int left = (int)(hopper / target);
+  const char *due = calibrated ? calDue() : nullptr;
   if (!calibrated)            snprintf(b, sizeof b, "hold knob: calibrate");
+  else if (due && (millis() / 3000) % 2) snprintf(b, sizeof b, "%s", due);     // a reminder takes turns with the hopper line
   else if (left < 1)          snprintf(b, sizeof b, "%.1f g left  REFILL", hopper);
   else                        snprintf(b, sizeof b, "%.1f g left %d dose%s", hopper, left, left == 1 ? "" : "s");
   line(63, b);
@@ -345,8 +389,13 @@ void uiMessage(const char *title, const char *l1, const char *l2) {
   header(title); line(32, l1); line(48, l2);
   oled.sendBuffer();
 }
+void uiLines(const char *title, const char *l1, const char *l2, const char *l3) {
+  oled.clearBuffer();
+  header(title); line(26, l1); line(40, l2); line(62, l3);
+  oled.sendBuffer();
+}
 void uiMenu(int sel) {
-  static const char *items[] = { "Calibrate", "Zero empty hopper", "Purge", "Scale test", "Update (Wi-Fi)", "Back" };
+  static const char *items[] = { "Calibrate", "Check scale", "Zero empty hopper", "Purge", "Scale test", "Update (Wi-Fi)", "Back" };
   int first = sel - 2; if (first < 0) first = 0; if (first > MENU_N - 5) first = MENU_N - 5;      // five lines fit: the list scrolls
   oled.clearBuffer();
   header("MENU");
@@ -525,7 +574,7 @@ static float  before = 0;             // "dispensed" when the current burst star
 static uint32_t tState = 0, tDraw = 0, tDose = 0;
 static int    recLevel = 0, menuSel = 0;
 static uint32_t tRest = 0;
-static float  stepErr = 0, calRef = 100.0f;
+static float  stepErr = 0;
 static bool   aborted = false, clickPending = false;
 static uint32_t tClick = 0;
 // the burst under way
@@ -577,12 +626,23 @@ static void repLearned() {
   repAdd("settings: tilted %d, baffle %d, forward %d, fast %.0f rpm, slow %.0f rpm, scale %.1f counts/g%s\n", (int)TILTED_HOPPER, (int)BAFFLE, (int)DIR_FORWARD,
          (float)FAST_RPM, (float)SLOW_RPM, S.cal, S.calibrated ? "" : " (NOT calibrated)");
 }
+static float chipT = NAN;                       // chip temperature, sampled while idle
+static void repCal() {
+  if (!S.calibrated) { repAdd("calibration: none yet\n"); return; }
+  repAdd("calibration: with %.1f g, placements agreed to %.3f g, %ld doses ago, chip %.1f C then, %.1f C now\n",
+         S.calRef, S.calRep, S.doses - S.calDoses, S.calTemp, chipT);
+  repAdd("last check: %ld doses ago, %+.3f%% (%+.3f g at a %.1f g dose)%s\n", S.doses - S.chkDoses, S.chkPct,
+         S.chkPct / 100.0f * S.target, S.target, S.chkFail ? "  OUTSIDE TOLERANCE" : "");
+  repAdd("doses: %ld in all; recent counted minus target: mean %+.3f g, spread %.3f g\n", S.doses, S.errMean,
+         sqrtf(fmaxf(0.0f, S.errSq - S.errMean * S.errMean)));
+}
 static void repStatus() {                       // answer to "?"
   repLen = repPos = 0;
   repAdd("=== DOSO STATUS  fw " FW_VERSION " ===\n");
   repAdd("learned: %.3f g per pocket, spread %.2f g, one bean %.2f g, from %d of %d pockets\n", S.pocketG, sqrtf(S.pocketVar), S.beanG, S.learned, (int)YIELD_MEMORY);
   repAdd("target %.1f g, hopper now %.1f g\n", S.target, gramsOf(lastRaw));
   repLearned();
+  repCal();
   repAdd("=== END ===\n");
 }
 static void repDose(const char *result, uint32_t now) {
@@ -703,6 +763,14 @@ static bool rescue(uint32_t now) {
 static void finish(uint32_t now) {
   motorStop(); motorEnable(false);
   if (dispensed < 0) dispensed = 0;
+  if (!aborted) {
+    S.doses++;
+    if (jolts == 0) {                              // how far the counted dose lands from the target, over recent doses
+      float e = dispensed - S.target;
+      S.errMean += ERR_EMA * (e - S.errMean);
+      S.errSq   += ERR_EMA * (e * e - S.errSq);
+    }
+  }
   storeSave(); go(DONE, now);
   repDose(aborted ? "stopped by a press" : "done", now);
 }
@@ -763,6 +831,116 @@ static void evaluate(double value, uint32_t now) {
   startBurst(missing, now);
 }
 
+// ---- calibration and scale check
+// The steps, in order: weight off, on, off, on, off (and on, off once more if the two placements disagree).
+// The check stops after the first off, on, off. Each step waits for the weight to go on or come off (or a press), then for
+// two steady one-second averages in a row.
+static bool   calCheck = false;                 // true: Check scale, false: Calibrate
+static int    calStep = 0;                      // even = weight off, odd = weight on
+static double calV[8];                          // the steady reading of each step (raw counts)
+static bool   calWaitChange = false, calManual = false, calHavePrev = false;
+static double calPrevWin = 0;
+static uint32_t tCalPress = 0, tCalStart = 0;
+static const char *calMsg[3] = { "", "", "" };  // the result screen
+static char   calTxt[3][24];
+static bool   calOfferFix = false;              // result screen of a failed check: a press continues into a calibration
+static float  calSpan(int r) { return (float)((calV[2 * r + 1] - 0.5 * (calV[2 * r] + calV[2 * r + 2])) / S.calRef); }   // counts per gram from placement r
+static void   calStepBegin(uint32_t now) {
+  calWaitChange = calStep > 0; calManual = false; calHavePrev = false; avgWant = 0; tCalStart = now;
+  tCalPress = (calStep == 0) ? now : 0;          // the first step follows a press: let it die away
+}
+static void   calStart(bool check, uint32_t now) {
+  calCheck = check; calStep = 0; calOfferFix = false;
+  calStepBegin(now); go(CAL_MEASURE, now);
+}
+static void   calResult(const char *a, const char *b, const char *c, uint32_t now) {
+  calMsg[0] = a; calMsg[1] = b; calMsg[2] = c; avgWant = 0; go(CAL_RESULT, now);
+}
+static void   calFail(const char *why, uint32_t now) {
+  repLen = repPos = 0; repAdd("=== %s FAILED: %s ===\n", calCheck ? "CHECK" : "CALIBRATION", why);
+  calOfferFix = false; calResult(why, "nothing was changed", "press to continue", now);
+}
+static void   calFinish(uint32_t now) {
+  int rounds = (calStep - 1) / 2;                 // 2 or 3 placements
+  float a = calSpan(0), b = calSpan(1), c;
+  float diff = fabsf(a - b) / fmaxf(1.0f, fabsf(0.5f * (a + b))) * S.calRef;   // disagreement, in grams on the reference
+  if (rounds == 2) {
+    if (diff > CAL_AGREE_G) { calStepBegin(now); return; }                     // a third placement settles it
+    c = 0.5f * (a + b);
+  } else {
+    float s3 = calSpan(2), m = fabsf(0.5f * (a + b));
+    float dAC = fabsf(a - s3) / fmaxf(1.0f, m) * S.calRef, dBC = fabsf(b - s3) / fmaxf(1.0f, m) * S.calRef;
+    if (diff <= dAC && diff <= dBC) c = 0.5f * (a + b);
+    else if (dAC <= dBC) { c = 0.5f * (a + s3); diff = dAC; }
+    else { c = 0.5f * (b + s3); diff = dBC; }
+    if (diff > CAL_AGREE_G) { calFail("readings disagree", now); return; }
+  }
+  if (c > -50 && c < 50) { calFail("weight not seen", now); return; }
+  float change = S.calibrated ? (c - S.cal) / S.cal * 100.0f : 0.0f;
+  bool first = !S.calibrated;
+  if (first) S.empty = (long)calV[0];            // the first calibration starts with the hopper empty: that is zero too
+  S.cal = c; S.calibrated = true; S.calRep = diff; S.calTemp = chipT;
+  S.calDoses = S.chkDoses = S.doses; S.chkFail = false; S.chkPct = 0.0f;
+  storeSave();
+  repLen = repPos = 0;
+  repAdd("=== CALIBRATION  fw " FW_VERSION " ===\n%.1f counts/g from %d placements of %.1f g, agreeing to %.3f g; %s%+.3f%%\n",
+         c, rounds, S.calRef, diff, first ? "first calibration " : "change from before ", change);
+  repAdd("=== END ===\n");
+  snprintf(calTxt[0], sizeof calTxt[0], "agreed to %.2f g", diff);
+  if (first) snprintf(calTxt[1], sizeof calTxt[1], "first calibration");
+  else       snprintf(calTxt[1], sizeof calTxt[1], "%+.2f%% vs before", change);
+  calOfferFix = false;
+  calResult(calTxt[0], calTxt[1], "press to continue", now);
+}
+static void   checkFinish(uint32_t now) {
+  float g = (float)((calV[1] - 0.5 * (calV[0] + calV[2])) / S.cal);
+  float pct = (g - S.calRef) / S.calRef * 100.0f;
+  float baseMove = fabsf((float)((calV[2] - calV[0]) / S.cal));
+  bool ok = fabsf(pct) <= CHECK_TOL_PCT && baseMove <= CHECK_BASE_G;
+  S.chkPct = pct; S.chkFail = !ok; S.chkDoses = S.doses; storeSave();
+  repLen = repPos = 0;
+  repAdd("=== SCALE CHECK  fw " FW_VERSION " ===\n%.1f g reads %.3f g: %+.3f%%, %+.3f g at a %.1f g dose; zero moved %.3f g; %s\n",
+         S.calRef, g, pct, pct / 100.0f * S.target, S.target, baseMove, ok ? "OK" : "OUTSIDE TOLERANCE");
+  repAdd("=== END ===\n");
+  snprintf(calTxt[0], sizeof calTxt[0], "%.2f g (%+.2f%%)", g, pct);
+  if (baseMove > CHECK_BASE_G) snprintf(calTxt[1], sizeof calTxt[1], "zero moved %.2f g", baseMove);
+  else                         snprintf(calTxt[1], sizeof calTxt[1], "%+.3f g at %.0f g dose", pct / 100.0f * S.target, S.target);
+  calOfferFix = !ok && baseMove <= CHECK_BASE_G;  // a moving zero is a mechanical problem: calibrating would only hide it
+  calResult(calTxt[0], calTxt[1], ok ? "OK  press to continue" : (calOfferFix ? "press=recalibrate" : "check nothing touches"), now);
+}
+static void   calStepDone(uint32_t now) {
+  calStep++;
+  if (calCheck && calStep == 3) { checkFinish(now); return; }
+  if (!calCheck && (calStep == 5 || calStep == 7)) { calFinish(now); return; }
+  calStepBegin(now);
+}
+static void   calTick(uint32_t now) {
+  if (evClick) { calWaitChange = false; calManual = true; calHavePrev = false; avgWant = 0; tCalPress = now; tCalStart = now; }
+  double thr = 0.5 * S.calRef * fabs(S.cal);     // "on" or "off" = moved by at least half the reference since the last step
+  if (calWaitChange) {
+    if (fabs((double)emaRaw - calV[calStep - 1]) < thr) { tCalStart = now; return; }   // waiting for the weight: no time limit
+    calWaitChange = false; calHavePrev = false; avgWant = 0; tCalStart = now;
+  }
+  if (tCalPress && now - tCalPress < PRESS_SETTLE_MS) return;
+  if (avgWant == 0) avgStart(HX_SPS);
+  if (!avgDone()) return;
+  double m = avgValue(); avgStart(HX_SPS);
+  if (calHavePrev && fabs(m - calPrevWin) <= CAL_STEADY_G * fabs(S.cal)) {
+    double v = 0.5 * (m + calPrevWin);
+    if (calStep > 0 && !calManual && fabs(v - calV[calStep - 1]) < thr) { calWaitChange = true; calHavePrev = false; avgWant = 0; return; }   // settled back where it was: a knock, not the weight
+    avgWant = 0; calV[calStep] = v; calStepDone(now); return;
+  }
+  calPrevWin = m; calHavePrev = true;
+  if (now - tCalStart > CAL_STEADY_MAX_MS) calFail("scale not steady", now);
+}
+// What the idle screen reminds of, or nullptr
+const char *calDue() {
+  if (S.chkFail) return "scale off: calibrate";
+  if (S.doses - S.chkDoses >= CHECK_EVERY_DOSES) return "time to check scale";
+  if (!isnan(chipT) && !isnan(S.calTemp) && fabsf(chipT - S.calTemp) >= CHECK_TEMP_C) return "temp changed: check";
+  return nullptr;
+}
+
 void setup() {
   halBegin();
   storeLoad();
@@ -776,6 +954,14 @@ void loop() {
 
   switch (state) {
     case IDLE:
+      {                                                         // chip temperature, every 10 s while idle
+        static uint32_t tTemp = 0;
+        if (tTemp == 0 || now - tTemp >= 10000) {
+          tTemp = now | 1;
+          float t = chipTempC();
+          if (!isnan(t)) chipT = isnan(chipT) ? t : chipT + 0.2f * (t - chipT);
+        }
+      }
       if (evTurn) {
         float stepG = (now - lastTurn < 40) ? 0.5f : 0.1f;      // spin fast for bigger steps
         lastTurn = now;
@@ -889,11 +1075,12 @@ void loop() {
       if (evTurn) menuSel = (menuSel + evTurn % MENU_N + MENU_N) % MENU_N;
       if (evLong) go(IDLE, now);
       if (evClick) {
-        if (menuSel == 0) go(CAL_EMPTY, now);
-        else if (menuSel == 1) { avgWant = 0; go(ZERO_WAIT, now); }
-        else if (menuSel == 2) { motorRun(FAST_RPM, DIR_FORWARD); go(PURGE, now); }
-        else if (menuSel == 3) { stPending = true; tPend = now; stTare = stVal = emaRaw; stMin = stMax = stLo = stHi = lastRaw; stSeen = 0; avgStart(HX_SPS); go(SCALE_TEST, now); }
-        else if (menuSel == 4) { motorStop(); motorEnable(false); otaRun(); go(IDLE, millis()); }   // returns only if it could not start; otherwise it restarts the doser
+        if (menuSel == 0 || (menuSel == 1 && !S.calibrated)) { calCheck = false; go(CAL_SET, now); }   // nothing to check before a first calibration
+        else if (menuSel == 1) { calCheck = true; go(CAL_SET, now); }
+        else if (menuSel == 2) { avgWant = 0; go(ZERO_WAIT, now); }
+        else if (menuSel == 3) { motorRun(FAST_RPM, DIR_FORWARD); go(PURGE, now); }
+        else if (menuSel == 4) { stPending = true; tPend = now; stTare = stVal = emaRaw; stMin = stMax = stLo = stHi = lastRaw; stSeen = 0; avgStart(HX_SPS); go(SCALE_TEST, now); }
+        else if (menuSel == 5) { motorStop(); motorEnable(false); otaRun(); go(IDLE, millis()); }   // returns only if it could not start; otherwise it restarts the doser
         else go(IDLE, now);
       }
       break;
@@ -918,30 +1105,27 @@ void loop() {
       if (avgDone()) { S.empty = (long)avgValue(); avgWant = 0; storeSave(); go(IDLE, now); }
       break;
 
-    case CAL_EMPTY:                              // step 1: hopper empty, press
-      if (evLong) go(IDLE, now);
-      if (evClick) { avgWant = 0; go(CAL_WAIT1, now); }
-      break;
-    case CAL_WAIT1:
-      if (avgWant == 0 && now - tState >= PRESS_SETTLE_MS) avgStart(HX_SPS * 2);
-      if (avgDone()) { S.empty = (long)avgValue(); avgWant = 0; go(CAL_REF, now); }
-      break;
-    case CAL_REF:                                // step 2: known weight in the hopper, set its value, press
+    case CAL_SET:                                // the reference weight: set its value, take it off the hopper, press
       if (evTurn) {                              // 0.1 g steps, 1 g steps when spun quickly
-        calRef += evTurn * ((now - lastTurn < 40) ? 1.0f : 0.1f); lastTurn = now;
-        if (calRef < 20) calRef = 20;
-        if (calRef > 500) calRef = 500;
-        calRef = (float)((long)(calRef * 10 + 0.5f)) / 10.0f;
+        S.calRef += evTurn * ((now - lastTurn < 40) ? 1.0f : 0.1f); lastTurn = now;
+        if (S.calRef < 20) S.calRef = 20;
+        if (S.calRef > 500) S.calRef = 500;
+        S.calRef = (float)((long)(S.calRef * 10 + 0.5f)) / 10.0f;
       }
       if (evLong) go(IDLE, now);
-      if (evClick) { avgWant = 0; go(CAL_WAIT2, now); }
+      if (evClick) calStart(calCheck, now);
       break;
-    case CAL_WAIT2:
-      if (avgWant == 0 && now - tState >= PRESS_SETTLE_MS) avgStart(HX_SPS * 2);
-      if (avgDone()) {
-        float c = (float)((avgValue() - S.empty) / calRef); avgWant = 0;
-        if (c > -50 && c < 50) { fault("Calibration failed", now); break; }
-        S.cal = c; S.calibrated = true; storeSave(); go(IDLE, now);
+    case CAL_MEASURE:                            // hold = give up, nothing is changed
+      if (evLong) { avgWant = 0; go(IDLE, now); break; }
+      calTick(now);
+      lastInput = now;                           // keep the screen awake
+      break;
+    case CAL_RESULT:
+      if (evLong) { go(IDLE, now); break; }
+      if (evClick) {
+        if (calOfferFix) {                       // the check was the first placement of a calibration: carry on from there
+          calCheck = false; calOfferFix = false; calStep = 3; calStepBegin(now); go(CAL_MEASURE, now);
+        } else go(IDLE, now);
       }
       break;
   }
@@ -960,8 +1144,20 @@ void loop() {
         case MENU:      uiMenu(menuSel); break;
         case PURGE:     uiMessage("PURGE", "disc running", "press to stop"); break;
         case SCALE_TEST: uiScale((float)((stVal - stTare) / S.cal), stPending ? -1.0f : fabsf((float)((stMax - stMin) / S.cal))); break;
-        case CAL_EMPTY: uiMessage("CALIBRATE 1/2", "empty the hopper", "then press"); break;
-        case CAL_REF:   snprintf(b, sizeof b, "in hopper: %.1f g", calRef); uiMessage("CALIBRATE 2/2", b, "turn to set, press"); break;
+        case CAL_SET:
+          snprintf(b, sizeof b, "weight: %.1f g", S.calRef);
+          uiLines(calCheck ? "CHECK SCALE" : "CALIBRATE", b, S.calibrated ? "weight off, press" : "EMPTY hopper, press", "turn = set weight");
+          break;
+        case CAL_MEASURE: {
+          char t[24], l1[24];
+          int steps = calCheck ? 3 : (calStep >= 5 ? 7 : 5);
+          snprintf(t, sizeof t, "%s %d/%d", calCheck ? "CHECK" : "CALIBRATE", calStep + 1, steps);
+          if (calWaitChange) snprintf(l1, sizeof l1, (calStep % 2) ? "put %.0f g in hopper" : "take the weight out", S.calRef);
+          else               snprintf(l1, sizeof l1, "measuring...");
+          uiLines(t, l1, calWaitChange ? "then hands off" : "hands off", "hold = cancel");
+          break;
+        }
+        case CAL_RESULT: uiLines(calCheck ? "SCALE CHECK" : (calMsg[0] == calTxt[0] ? "CALIBRATED" : "CALIBRATION"), calMsg[0], calMsg[1], calMsg[2]); break;
         default:        uiMessage("", "measuring...", "hands off"); break;
       }
     }
