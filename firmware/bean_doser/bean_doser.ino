@@ -1,5 +1,5 @@
 /*
-  Bean Doser firmware 0.21  -  ESP32-C3 SuperMini, 0.96" SSD1306 or 1.3" SH1106 OLED, EC11 push-knob,
+  Bean Doser firmware 0.22  -  ESP32-C3 SuperMini, 0.96" SSD1306 or 1.3" SH1106 OLED, EC11 push-knob,
   HX711 + 1 kg load cell, TMC2209 (STEP/DIR/EN), pancake NEMA 17 on a 12-pocket disc.
 
   How it doses (loss in weight): the hopper, disc and motor sit on the load cell.
@@ -35,7 +35,7 @@
 // The doser becomes its own Wi-Fi access point; nothing about your home network is stored. Join it with a laptop or phone
 // and open http://192.168.4.1 to upload the .bin file (Arduino IDE: Sketch > Export Compiled Binary).
 // The same mode also shows up in the Arduino IDE as a network port called "doso". Change the password before the first upload.
-#define FW_VERSION "0.21"
+#define FW_VERSION "0.22"
 #ifndef OTA_UPDATE
 #define OTA_UPDATE 1
 #endif
@@ -54,8 +54,8 @@
 
 // Kept up here on purpose: the Arduino IDE writes its own function declarations near the top of the file,
 // and they must come after this type.
-#define MENU_N 9
-enum State { IDLE, PREP, BURST, UNJAM, REST, DONE, FAULT, MENU, PURGE, CAL_SET, CAL_MEASURE, CAL_RESULT, FEEDBACK, ZERO_WAIT, SCALE_TEST, CONTACT };
+#define MENU_N 10
+enum State { IDLE, PREP, BURST, UNJAM, REST, DONE, FAULT, MENU, PURGE, CAL_SET, CAL_MEASURE, CAL_RESULT, FEEDBACK, ZERO_WAIT, SCALE_TEST, SPEED_TEST, CONTACT };
 
 // ------------------------------------------------------------------ pins (see build guide)
 const int PIN_SDA = 4, PIN_SCL = 5;        // OLED
@@ -79,10 +79,13 @@ const int   POCKETS         = 12;
 #endif
 const int   DIR_FORWARD     = 1;            // Tilted hopper: Purge must carry the beans up the BACK half of the disc (the drop hole's side).
                                             // If Purge carries them up the front half, set this to 0. Flat hopper: either way works.
-const int   HX_SPS          = 10;           // 10 as delivered; 80 if you set the HX711 RATE jumper
+#ifndef HX_SPS
+#define HX_SPS 10                           // 10 as delivered; 80 if you set the HX711 RATE pin high (faster weighing)
+#endif
 
 // ------------------------------------------------------------------ tuning
-const float FAST_RPM        = 30.0f;        // speed of a burst: about 6 pockets per second
+const float FAST_RPM        = 30.0f;        // speed of a burst: about 6 pockets per second. Menu > Speed test measures a better one
+                                            // for your unit and keeps it; this is only the starting value
 const float SLOW_RPM        = 20.0f;        // speed of one- and two-pocket moves and of rescue moves
 const float RAMP_START_RPM  = 8.0f;         // every move starts this slow and speeds up, so a loaded disc does not stall at the start
 const float RAMP_RPM_PER_S  = 200.0f;
@@ -92,20 +95,29 @@ const uint32_t DOUBLE_MS    = 350;          // two presses within this time = ne
 const float HALF_BEAN_G     = 0.07f;        // finish when closer than this to the target (before a bean weight is learned)
 // ---- bursts
 const int   MAX_BURST_POCKETS = 48;         // longest burst: four turns of the disc, eight seconds
+const int   MAX_FIRST_BURST = 132;          // the first burst of a dose with known beans may go this far (11 turns): most of the dose
+                                            // in one go instead of three bursts with a weighing between each
 const int   PROBE_POCKETS   = 6;            // first burst of a dose while the yield is still unknown: short, to see what a pocket delivers
 const int   KNOWN_AFTER     = 60;           // once this many pockets have been learned from, a dose starts with a full-size burst
 const float PLAN_SIGMAS     = 2.0f;         // a burst is sized to stay this many standard deviations short of the target
 const float PLAN_SYSTEMATIC = 0.15f;        // and to allow for the learned yield being this far off
+const float PLAN_SYSTEMATIC_DOSE = 0.06f;   // once this dose has shown what a pocket gives today (DOSE_KNOWN_AFTER pockets), allow only this
+const int   DOSE_KNOWN_AFTER = 24;
+const float LIVE_GUARD_G    = 1.5f;         // during a burst, stop early if the scale (rough, motor running) already shows the dose within this
 const int   YIELD_MEMORY    = 150;          // grams per pocket is the average over about this many recent pockets (roughly one dose)
 // ---- weighing at rest
 const uint32_t REST_MIN_MS  = 200;          // after the motor stops, ignore the scale for this long
 const uint32_t REST_MAX_MS  = 2500;         // give up waiting for a steady scale after this long and take the middle reading
 const float STABLE_SPREAD_G = 0.20f;        // "steady" = this many readings in a row within this spread
-const int   REST_N          = 4;            // readings averaged for a weight at rest
-const int   REST_N_COARSE   = 3;            // while more than COARSE_ABOVE_G is still missing: fewer readings, shorter pause
+// Weights at rest are judged on short block averages: one reading (100 ms) at 10 SPS, four readings (50 ms) at 80 SPS.
+// So at 80 SPS every weighing takes half as long, from three times as many readings.
+const int   BLOCK_N         = HX_SPS >= 40 ? HX_SPS / 20 : 1;   // readings in one block
+const int   REST_BLOCKS     = 4;            // blocks averaged for a weight at rest
+const int   REST_BLOCKS_COARSE = 3;         // while more than COARSE_ABOVE_G is still missing: fewer, shorter pause
 const float COARSE_ABOVE_G  = 2.0f;
-const int   REST_N_FINE     = 6;            // and when the dose is nearly complete
-const float FINE_BELOW_G    = 0.6f;
+const int   REST_BLOCKS_FINE = 6;           // and for the weighing that may end the dose: closer than FINE_MARGIN_G to stopping
+const float FINE_MARGIN_G   = 0.10f;
+const int   PRE_BLOCKS      = 8;            // a dose starts from the weight the hopper had just before the press, if it was steady this long
 // ---- stalls. One rule: over at least this many pockets (not counting pockets known to be empty), less than DRY_FRACTION of
 // what they should have delivered has left the hopper. Judged from the weight at the start of the stretch to the weight now,
 // so the wobble of single readings neither adds up nor hides a stall.
@@ -195,9 +207,10 @@ struct Settings {
   float errMean, errSq;             // finished doses: running mean of (counted - aimed for) and of its square
   float fbBias;                     // learned from feedback: grams that really come out beyond what is counted
   int   fbN;                        // feedback entries behind it
+  float fastRpm;                    // burst speed (FAST_RPM until a speed test chooses another)
 };
 static Settings S = { 18.0f, DEFAULT_COUNTS_PER_G, 0, false, { 18.0f, 15.0f, 30.0f }, 0, 0.14f, 0.14f, 0.01f, 0,
-                      CAL_REF_DEFAULT, 0.0f, NAN, 0, 0, 0, 0.0f, false, 0.0f, 0.0f, 0.0f, 0 };
+                      CAL_REF_DEFAULT, 0.0f, NAN, 0, 0, 0, 0.0f, false, 0.0f, 0.0f, 0.0f, 0, FAST_RPM };
 static int dirNow = DIR_FORWARD;            // the way the disc is dosing right now
 static int jams = 0;                        // rescues in the current dose (shown on the done screen)
 static int jolts = 0;                       // times the scale was knocked in the current dose (shown on the done screen)
@@ -294,6 +307,7 @@ void storeLoad() {
   S.learned = prefs.getInt("lrn", 0); if (S.learned < 0 || S.learned > YIELD_MEMORY) S.learned = 0;
   S.pocketG    = okf(prefs.getFloat("pkg", S.pocketG), 0.03f, 1.5f, 0.14f);
   S.pocketVar  = okf(prefs.getFloat("pkv", S.pocketVar), 0.0005f, 0.5f, 0.01f);
+  S.fastRpm    = okf(prefs.getFloat("frpm", FAST_RPM), 10.0f, 120.0f, FAST_RPM);
   S.calRef     = okf(prefs.getFloat("calref", S.calRef), 20.0f, 500.0f, CAL_REF_DEFAULT);
   S.calRep     = prefs.getFloat("calrep", 0.0f);
   S.calTemp    = prefs.getFloat("calT", NAN);
@@ -321,6 +335,7 @@ void storeSave() {
   prefs.putFloat("chkpct", S.chkPct); prefs.putBool("chkfail", S.chkFail);
   prefs.putFloat("errm", S.errMean); prefs.putFloat("errs", S.errSq);
   prefs.putFloat("fbb", S.fbBias); prefs.putInt("fbn", S.fbN);
+  prefs.putFloat("frpm", S.fastRpm);
   prefs.end();
 }
 // Chip temperature, read only while idle. It runs a few degrees above the room, but it follows the room, which is all
@@ -429,7 +444,7 @@ void uiLines(const char *title, const char *l1, const char *l2, const char *l3) 
   oled.sendBuffer();
 }
 void uiMenu(int sel) {
-  static const char *items[] = { "Calibrate", "Check scale", "Zero empty hopper", "Purge", "Scale test", "Contact check", "Clear feedback", "Update (Wi-Fi)", "Back" };
+  static const char *items[] = { "Calibrate", "Check scale", "Zero empty hopper", "Purge", "Scale test", "Speed test", "Contact check", "Clear feedback", "Update (Wi-Fi)", "Back" };
   int first = sel - 2; if (first < 0) first = 0; if (first > MENU_N - 5) first = MENU_N - 5;      // five lines fit: the list scrolls
   oled.clearBuffer();
   header("MENU");
@@ -638,7 +653,7 @@ static uint32_t tClick = 0;
 // the burst under way
 static long   burstTotal = 0;
 static float  burstRpm = 0, pocketsDone = 0;
-static int    burstReason = 0;                    // why it ended: 0 complete, 1 shaking, 2 weight was not leaving, 4 stop pressed
+static int    burstReason = 0;                    // why it ended: 0 complete, 1 shaking, 2 weight was not leaving, 3 nearly there already, 4 stop pressed
 static int    probeNext = 0;                      // > 0: the next burst is at most this many pockets
 static bool   checking = false;                   // the burst under way is the short one that follows an early stop
 static int    minNext = 0;                        // > 0: the next burst is at least this many pockets (after a rescue: far enough for beans to reach the hole)
@@ -651,7 +666,21 @@ static float  roughE = 0, refSum = 0; static int refN = 0, shakeHits = 0, burstS
 static float  medG[RING_N]; static int medN = 0, liveHits = 0;   // the middle of each five in a row: the trend, without the jitter
 static int    unjamQ[8], unjamN = 0, unjamI = 0;  // the moves of a rescue, in tenths of a pocket: + the dosing direction, - against it
 static bool   unjamRest = false;
-static double restV[8]; static int restN = 0;     // readings while resting
+static const int REST_BUF = 8 * BLOCK_N;          // room for eight blocks (32 readings at 80 SPS)
+static double restV[64]; static int restN = 0;    // readings while resting, newest last
+static double idleV[64]; static int idleN = 0;    // readings while idle and untouched, newest last: the weight before a press
+static bool   idleHeld = false, preOk = false; static double preW0 = 0;
+static bool   firstBurst = false;                 // the burst about to start is the first of the dose
+static float  doseP = 0, doseGot = 0;             // pockets and grams of this dose's clean bursts: what a pocket gives today
+static float  liveEst = 0;                        // trend of the scale during a burst (motor running: rough), grams dispensed
+static double liveAcc = 0; static int liveAccN = 0;   // readings gathered into 100 ms blocks during a burst
+static const int LIVE_HZ = 10;                    // the live checks work on 100 ms averages whatever the HX711 rate
+static const int LIVE_N = HX_SPS >= 20 ? HX_SPS / 10 : 1;
+// speed test
+static const float SPEED_TEST_RPM[] = { 20, 30, 40, 50, 60 };
+static const int   SPEED_TEST_N = 5, SPEED_TEST_POCKETS = 24;
+static int    spI = 0, spPhase = 0, spBest = -1; static double spA = 0;
+static float  spYield[SPEED_TEST_N], spRate[SPEED_TEST_N];
 static int    unsteady = 0;
 static int    rises = 0;                         // weighings at rest that came out heavier than the last one by more than RISE_G
 static const char *faultText = "";
@@ -673,7 +702,7 @@ static long   pocketSteps(int pockets) {          // 133.33 steps per pocket: ca
 static long   tenthSteps(int tenths) { return (long)((MICROSTEPS * 200L * tenths) / (10L * POCKETS)); }
 // ---- the report printed over USB at the end of every dose (and whenever "?" is sent): what happened and what was learned
 struct DoseRep {
-  bool active; int bursts, complete, stopShake, stopFlow, turns, learnt; float pockets, counted, biggest, lastPockets, lastG, gFwd, gBack;
+  bool active, pre; int bursts, complete, stopShake, stopFlow, stopNear, turns, learnt; float pockets, counted, biggest, lastPockets, lastG, gFwd, gBack;
   uint32_t moveMs, restMs; float pg0, sd0; int mem0;
 };
 static DoseRep R;
@@ -684,8 +713,8 @@ static void repAdd(const char *fmt, ...) {
   va_end(ap);
 }
 static void repLearned() {
-  repAdd("settings: tilted %d, baffle %d, forward %d, fast %.0f rpm, slow %.0f rpm, scale %.1f counts/g%s\n", (int)TILTED_HOPPER, (int)BAFFLE, (int)DIR_FORWARD,
-         (float)FAST_RPM, (float)SLOW_RPM, S.cal, S.calibrated ? "" : " (NOT calibrated)");
+  repAdd("settings: tilted %d, baffle %d, forward %d, fast %.0f rpm, slow %.0f rpm, HX711 %d SPS, scale %.1f counts/g%s\n", (int)TILTED_HOPPER, (int)BAFFLE, (int)DIR_FORWARD,
+         S.fastRpm, (float)SLOW_RPM, (int)HX_SPS, S.cal, S.calibrated ? "" : " (NOT calibrated)");
 }
 static float chipT = NAN;                       // chip temperature, sampled while idle
 static void repCal() {
@@ -716,7 +745,8 @@ static void repDose(const char *result, uint32_t now) {
   repAdd("result: %s\n", result);
   repAdd("target %.1f g, feedback correction %+.2f g, aimed for %.2f g, counted %.2f g, difference %+.2f g\n", S.target, S.fbBias, aim, dispensed, dispensed - aim);
   repAdd("time %.1f s: turning %.1f s, weighing %.1f s\n", total, mv, rs);
-  repAdd("bursts %d: %d ran to the end, %d cut short for shaking, %d cut short for no flow, %d of those were false alarms\n", R.bursts, R.complete, R.stopShake, R.stopFlow, falseStops);
+  repAdd("start: %s\n", R.pre ? "weight from before the press (no wait)" : "weighed after the press (scale was not steady before it)");
+  repAdd("bursts %d: %d ran to the end, %d cut short for shaking, %d cut short for no flow, %d of those were false alarms, %d stopped early as nearly there\n", R.bursts, R.complete, R.stopShake, R.stopFlow, falseStops, R.stopNear);
   repAdd("pockets turned %.1f, of which %.1f could carry beans: %.3f g per pocket in this dose\n", R.pockets, R.counted, R.counted > 0.5f ? dispensed / R.counted : 0.0f);
   repAdd("longest burst %.0f pockets; last burst %.1f pockets gave %.2f g\n", R.biggest, R.lastPockets, R.lastG);
   repAdd("rescues %d, changes of direction %d, scale knocked %d, weighings that would not settle %d, weighings that went up %d\n", jams, R.turns, jolts, unsteady, rises);
@@ -729,6 +759,7 @@ static void repDose(const char *result, uint32_t now) {
 static void   go(State s, uint32_t now) {
   if (state == BURST || state == UNJAM) R.moveMs += now - tState; else if (state == REST) R.restMs += now - tState;
   state = s; tState = now;
+  if (s == IDLE) { idleN = 0; idleHeld = false; }
 }
 static void   fault(const char *msg, uint32_t now) {
   motorStop(); motorEnable(false); faultText = msg;
@@ -742,23 +773,54 @@ static float  median5(const float *a, int n) {    // median of the last n (up to
   return m ? t[m / 2] : 0.0f;
 }
 
+static void   pushV(double *v, int &n, long x) {    // keep the last REST_BUF readings, newest last
+  for (int i = 0; i < REST_BUF - 1; i++) v[i] = v[i + 1];
+  v[REST_BUF - 1] = (double)x; if (n < REST_BUF) n++;
+}
+// Steady over the last nb blocks in v (newest last)? Small spread between block averages and not still creeping
+// one way. Gives the average over those blocks.
+static bool   steadyBlocks(const double *v, int nb, double *mean) {
+  double b[8], lo = 0, hi = 0, sum = 0;
+  int first = REST_BUF - nb * BLOCK_N;
+  for (int i = 0; i < nb; i++) {
+    double t = 0;
+    for (int j = 0; j < BLOCK_N; j++) t += v[first + i * BLOCK_N + j];
+    sum += t; b[i] = t / BLOCK_N;
+    if (i == 0 || b[i] < lo) lo = b[i];
+    if (i == 0 || b[i] > hi) hi = b[i];
+  }
+  *mean = sum / (nb * BLOCK_N);
+  int half = nb / 2; double early = 0, late = 0;
+  for (int i = 0; i < half; i++) early += b[i];
+  for (int i = nb - half; i < nb; i++) late += b[i];
+  double creep = (late - early) / half; if (creep < 0) creep = -creep;
+  double lim = STABLE_SPREAD_G * fabsf(S.cal);
+  return (hi - lo) <= lim && creep <= 0.5 * lim;
+}
+
 // How many pockets to send: the most that still leaves the expected delivery, plus its uncertainty, short of the target.
+// Once this dose has shown what a pocket gives today, that is used, with a smaller allowance for being off.
 static int planPockets(float missing, int cap) {
+  bool today = doseP >= DOSE_KNOWN_AFTER;
+  float g = today ? doseGot / doseP : S.pocketG, sys = today ? PLAN_SYSTEMATIC_DOSE : PLAN_SYSTEMATIC;
+  if (g < 0.03f) g = 0.03f;
   int n = 0;
   for (int k = 1; k <= cap; k++) {
-    float worst = k * S.pocketG * (1.0f + PLAN_SYSTEMATIC) + PLAN_SIGMAS * sqrtf(k * S.pocketVar) + 0.5f * S.beanG;
+    float worst = k * g * (1.0f + sys) + PLAN_SIGMAS * sqrtf(k * S.pocketVar) + 0.5f * S.beanG;
     if (worst <= missing) n = k; else break;
   }
   return n < 1 ? 1 : n;
 }
 static void startBurst(float missing, uint32_t now) {
-  int cap = jams ? MAX_BURST_POCKETS / 2 : MAX_BURST_POCKETS;      // once it has stalled in this dose: shorter bursts, so a stall is noticed sooner
+  int cap = jams ? MAX_BURST_POCKETS / 2 : (firstBurst ? MAX_FIRST_BURST : MAX_BURST_POCKETS);   // once it has stalled in this dose: shorter bursts, so a stall is noticed sooner
+  firstBurst = false;
   if (probeNext > 0 && probeNext < cap) cap = probeNext;
   int n = planPockets(missing, cap);
   if (minNext > n) n = minNext;                  // after a rescue: turn far enough for beans to reach the hole, whatever the plan says
   probeNext = 0; minNext = 0;
   burstTotal = pocketSteps(n);
-  burstRpm = (n <= 2) ? SLOW_RPM : FAST_RPM;     // one or two pockets: gently
+  burstRpm = (n <= 2) ? SLOW_RPM : S.fastRpm;    // one or two pockets: gently
+  liveAcc = 0; liveAccN = 0; liveEst = dispensed;
   before = liveDisp = dispensed; burstReason = 0; pocketsDone = 0; rawN = medN = liveHits = 0; roughE = refSum = 0; refN = shakeHits = burstSamples = 0;
   motorMove(burstTotal, burstRpm, dirNow);
   go(BURST, now);
@@ -778,22 +840,23 @@ static void endBurst(int reason, uint32_t now) {
   go(REST, now);
 }
 // One scale reading during a burst: keep the trend (the middle of the last five) for the screen and for the live check.
-static void burstSample() {
-  float g = (float)((w0 - lastRaw) / S.cal);
+static void burstSample(double raw) {
+  float g = (float)((w0 - raw) / S.cal);
   for (int i = 0; i < 4; i++) rawG[i] = rawG[i + 1];
   rawG[4] = g; if (rawN < 5) rawN++;
   burstSamples++;
   if (rawN >= 3 && burstSamples > 3) {            // roughness: how far a reading is off the line through its two neighbours
     float r = fabsf(rawG[4] - 2.0f * rawG[3] + rawG[2]);
     roughE = (burstSamples == 4) ? r : roughE + 0.4f * (r - roughE);
-    if (burstSamples <= HX_SPS + 4) { refSum += r; refN++; }                      // the first second of each burst is measured ...
-    float ref = doseRef > 0.0f ? doseRef : ((burstSamples > HX_SPS + 4 && refN >= 6) ? refSum / refN : 0.0f);   // ... and their usual level in this dose is the yardstick
+    if (burstSamples <= LIVE_HZ + 4) { refSum += r; refN++; }                     // the first second of each burst is measured ...
+    float ref = doseRef > 0.0f ? doseRef : ((burstSamples > LIVE_HZ + 4 && refN >= 6) ? refSum / refN : 0.0f);   // ... and their usual level in this dose is the yardstick
     if (ref > 0.0f && roughE > fmaxf2(LIVE_SHAKE_X * ref, ref + 0.4f)) shakeHits++; else shakeHits = 0;
   }
   if (rawN >= 5) {
     float e = median5(rawG, 5);
     for (int i = 0; i < RING_N - 1; i++) medG[i] = medG[i + 1];
     medG[RING_N - 1] = e; if (medN < RING_N) medN++;
+    liveEst = e;
     if (e > aim) e = aim;
     if (e > liveDisp) liveDisp = e;
   }
@@ -862,7 +925,7 @@ static void evaluate(double value, uint32_t now) {
     if (got > 2.5f * S.beanG && got >= 0.6f * should) recLevel = 0;                                                              // and the rescue ladder starts over
   }
   // learn what a pocket delivers, from bursts that ran as planned over pockets that could be full
-  if (!jolt && burstReason == 0 && deadUsed <= 0.0f && pocketsDone >= 1.0f && !stalled && (pocketsDone < DRY_LIMIT || delta >= 0.5f * expd)) {   // not from a burst that came up far short: that one stalled part-way
+  if (!jolt && (burstReason == 0 || burstReason == 3) && deadUsed <= 0.0f && pocketsDone >= 1.0f && !stalled && (pocketsDone < DRY_LIMIT || delta >= 0.5f * expd)) {   // not from a burst that came up far short: that one stalled part-way
     float n = pocketsDone, a = n / (S.learned + n), err = delta - n * S.pocketG;   // a running average: every pocket counts the same
     S.learned += (int)(n + 0.5f); if (S.learned > YIELD_MEMORY) S.learned = YIELD_MEMORY;
     S.pocketVar += (a < 0.2f ? a : 0.2f) * (err * err / n - S.pocketVar);
@@ -872,11 +935,12 @@ static void evaluate(double value, uint32_t now) {
     if (S.pocketG < 0.03f) S.pocketG = 0.03f;
     if (S.pocketG > 1.5f) S.pocketG = 1.5f;
     if (n < 1.5f && delta > 0.05f && delta < 0.40f) S.beanG += 0.2f * (delta - S.beanG);
+    doseP += n; doseGot += delta;                        // and what a pocket gives in this dose
     R.learnt++;
   }
   if (pocketsDone > 0.0f) {                              // for the report
     R.bursts++; R.pockets += pocketsDone; R.counted += eff;
-    if (burstReason == 0) R.complete++; else if (burstReason == 1) R.stopShake++; else if (burstReason == 2) R.stopFlow++;
+    if (burstReason == 0) R.complete++; else if (burstReason == 1) R.stopShake++; else if (burstReason == 2) R.stopFlow++; else if (burstReason == 3) R.stopNear++;
     if (pocketsDone > R.biggest) R.biggest = pocketsDone;
     R.lastPockets = pocketsDone; R.lastG = delta;
     if (dirNow == DIR_FORWARD) R.gFwd += delta; else R.gBack += delta;
@@ -891,6 +955,31 @@ static void evaluate(double value, uint32_t now) {
   checking = (burstReason == 1 || burstReason == 2);
   if (checking) probeNext = (int)DRY_LIMIT;              // stopped early on suspicion: a short burst next settles whether it is stuck
   startBurst(missing, now);
+}
+
+// The hopper's weight before the dose is known (w0): set everything up and send the first burst.
+static void startDose(bool pre, uint32_t now) {
+  dispensed = liveDisp = before = 0; recLevel = 0; jams = jolts = unsteady = rises = 0; dryPockets = 0; dryBase = 0; deadLeft = 0; minNext = 0; falseStops = 0; checking = false; doseRef = 0;
+  doseP = doseGot = 0; firstBurst = true;
+  tDose = now;
+  memset(&R, 0, sizeof R); R.active = true; R.pre = pre; R.pg0 = S.pocketG; R.sd0 = sqrtf(S.pocketVar); R.mem0 = S.learned;
+#if TILTED_HOPPER
+  dirNow = DIR_FORWARD;                    // every dose starts the short way to the drop hole
+#endif
+  probeNext = (S.learned >= KNOWN_AFTER) ? 0 : PROBE_POCKETS;
+  aim = S.target - S.fbBias; if (aim < 0.5f) aim = 0.5f;
+  startBurst(aim, now);
+}
+// Speed test: 24 pockets at each speed in SPEED_TEST_RPM, weighed at rest before and after, then offers the fastest.
+static void speedTestFinish() {
+  spBest = -1;
+  for (int i = 0; i < spI; i++) if (spRate[i] > 0.0f && (spBest < 0 || spRate[i] > spRate[spBest])) spBest = i;
+  repLen = repPos = 0;
+  repAdd("=== SPEED TEST  fw " FW_VERSION " ===\nrpm, g per pocket, g per second while turning\n");
+  for (int i = 0; i < spI; i++) repAdd("%.0f, %.3f, %.2f\n", SPEED_TEST_RPM[i], spYield[i], spRate[i]);
+  if (spBest >= 0) repAdd("fastest: %.0f rpm (now using %.0f rpm)\n", SPEED_TEST_RPM[spBest], S.fastRpm);
+  repAdd("=== END ===\n");
+  spPhase = 9;
 }
 
 // ---- calibration and scale check
@@ -1040,6 +1129,10 @@ void loop() {
 
   switch (state) {
     case IDLE:
+      if (newSample) {                            // remember the last steady stretch before a press: the dose can start from it
+        if (buttonDown() || btnPrev || clickPending) idleHeld = true;
+        else { if (idleHeld) { idleN = 0; idleHeld = false; } pushV(idleV, idleN, lastRaw); }
+      }
       {                                                         // chip temperature, every 10 s while idle
         static uint32_t tTemp = 0;
         if (tTemp == 0 || now - tTemp >= 10000) {
@@ -1066,42 +1159,36 @@ void loop() {
       }
       else if (clickPending && now - tClick >= DOUBLE_MS) {       // single press: start
         clickPending = false;
+        preOk = idleN >= PRE_BLOCKS * BLOCK_N && steadyBlocks(idleV, PRE_BLOCKS, &preW0);
         aborted = false; motorEnable(false); avgWant = 0; go(PREP, now);
       }
       break;
 
     case PREP:                                   // let the press die away, then weigh the hopper with the motor off
+      if (preOk) { w0 = preW0; preOk = false; startDose(true, now); break; }      // the hopper was steady just before the press: no need to wait
       if (evClick && now - tState > 400) { avgWant = 0; go(IDLE, now); break; }   // pressed again: cancel
       if (avgWant == 0 && now - tState >= PRESS_SETTLE_MS) avgStart(HX_SPS < 4 ? 4 : HX_SPS);
-      if (avgDone()) {
-        w0 = avgValue(); avgWant = 0;
-        dispensed = liveDisp = before = 0; recLevel = 0; jams = jolts = unsteady = rises = 0; dryPockets = 0; dryBase = 0; deadLeft = 0; minNext = 0; falseStops = 0; checking = false; doseRef = 0;
-        tDose = now;
-        memset(&R, 0, sizeof R); R.active = true; R.pg0 = S.pocketG; R.sd0 = sqrtf(S.pocketVar); R.mem0 = S.learned;
-#if TILTED_HOPPER
-        dirNow = DIR_FORWARD;                    // every dose starts the short way to the drop hole
-#endif
-        probeNext = (S.learned >= KNOWN_AFTER) ? 0 : PROBE_POCKETS;
-        aim = S.target - S.fbBias; if (aim < 0.5f) aim = 0.5f;
-        startBurst(aim, now);
-      }
+      if (avgDone()) { w0 = avgValue(); avgWant = 0; startDose(false, now); }
       break;
 
     case BURST:                                  // turning. Nothing is decided here: the weight is taken at rest
       if (evClick) { aborted = true; endBurst(4, now); break; }
       if (!motorBusy()) { endBurst(0, now); break; }
-      if (newSample) {
-        burstSample();
+      if (newSample) { liveAcc += lastRaw; liveAccN++; }
+      if (liveAccN >= LIVE_N) {                    // 100 ms of readings are complete
+        burstSample(liveAcc / liveAccN); liveAcc = 0; liveAccN = 0;
+        // already nearly there (more beans than planned): stop and weigh rather than overshoot. Only ever shortens a burst.
+        if (medN > 0 && aim - before > 2.0f * LIVE_GUARD_G && liveEst > aim - LIVE_GUARD_G && motorStepsLeft() > (long)(STEPS_PER_REV / POCKETS)) { endBurst(3, now); break; }
         if (LIVE_CHECK && falseStops < LIVE_FALSE_MAX) {
           if (shakeHits >= 3) { endBurst(1, now); break; }                     // shaking much harder than at the start of this burst
           // over a stretch that should have delivered LIVE_MIN_G, did anything like that leave?
           float perS = burstRpm * POCKETS / 60.0f;                              // pockets per second
-          int w = (int)(LIVE_MIN_G / (perS * S.pocketG) * HX_SPS + 0.999f);
-          if (w < (HX_SPS * 4) / 5) w = (HX_SPS * 4) / 5;
+          int w = (int)(LIVE_MIN_G / (perS * S.pocketG) * LIVE_HZ + 0.999f);
+          if (w < (LIVE_HZ * 4) / 5) w = (LIVE_HZ * 4) / 5;
           float past = (burstTotal - motorStepsLeft()) * (float)POCKETS / STEPS_PER_REV - deadLeft;   // pockets turned that could have been full
-          if (w < RING_N && medN > w && past > perS * ((float)w / HX_SPS + 0.3f)) {
+          if (w < RING_N && medN > w && past > perS * ((float)w / LIVE_HZ + 0.3f)) {
             float got = medG[RING_N - 1] - medG[RING_N - 1 - w];
-            if (got < LIVE_FRACTION * perS * S.pocketG * w / HX_SPS) liveHits++; else liveHits = 0;
+            if (got < LIVE_FRACTION * perS * S.pocketG * w / LIVE_HZ) liveHits++; else liveHits = 0;
             if (liveHits >= 2) { endBurst(2, now); break; }
           }
         }
@@ -1126,25 +1213,19 @@ void loop() {
       if (evClick) aborted = true;               // stop pressed between bursts: finish after this weighing
       if (now - tState < REST_MIN_MS) { restN = 0; break; }
       if (newSample) {
-        for (int i = 0; i < 7; i++) restV[i] = restV[i + 1];
-        restV[7] = (double)lastRaw; if (restN < 8) restN++;
+        pushV(restV, restN, lastRaw);
         float left = aim - (float)((w0 - lastRaw) / S.cal);
-        int need = left < FINE_BELOW_G ? REST_N_FINE : (left > COARSE_ABOVE_G ? REST_N_COARSE : REST_N);
-        if (restN >= need) {
-          double lo = restV[7], hi = restV[7], sum = 0;
-          for (int i = 8 - need; i < 8; i++) { if (restV[i] < lo) lo = restV[i]; if (restV[i] > hi) hi = restV[i]; sum += restV[i]; }
-          double early = 0, late = 0;                                        // steady = small spread and not still creeping one way
-          int half = need / 2;
-          for (int i = 8 - need; i < 8 - need + half; i++) early += restV[i];
-          for (int i = 8 - half; i < 8; i++) late += restV[i];
-          double creep = (late - early) / half;
-          if (creep < 0) creep = -creep;
-          if ((hi - lo) <= STABLE_SPREAD_G * fabsf(S.cal) && creep <= 0.5 * STABLE_SPREAD_G * fabsf(S.cal)) { evaluate(sum / need, now); break; }
-        }
+        int nb = left < stopWithin() + FINE_MARGIN_G ? REST_BLOCKS_FINE : (left > COARSE_ABOVE_G ? REST_BLOCKS_COARSE : REST_BLOCKS);
+        double m;
+        if (restN >= nb * BLOCK_N && steadyBlocks(restV, nb, &m)) { evaluate(m, now); break; }
       }
-      if (now - tState > REST_MAX_MS) {          // never steady: take the middle of the last readings
-        float t[5]; int m = restN > 5 ? 5 : restN;
-        for (int i = 0; i < m; i++) t[i] = (float)(restV[8 - m + i] - w0);
+      if (now - tState > REST_MAX_MS) {          // never steady: take the middle of the last few blocks
+        float t[5]; int m = restN / BLOCK_N; if (m > 5) m = 5;
+        for (int i = 0; i < m; i++) {
+          double b = 0;
+          for (int j = 0; j < BLOCK_N; j++) b += restV[REST_BUF - (m - i) * BLOCK_N + j];
+          t[i] = (float)(b / BLOCK_N - w0);
+        }
         unsteady++;
         evaluate(m ? w0 + (double)median5(t, m) : (double)lastRaw, now);
       }
@@ -1180,12 +1261,13 @@ void loop() {
         else if (menuSel == 2) { avgWant = 0; go(ZERO_WAIT, now); }
         else if (menuSel == 3) { motorRun(FAST_RPM, DIR_FORWARD); go(PURGE, now); }
         else if (menuSel == 4) { stPending = true; tPend = now; stTare = stVal = emaRaw; stMin = stMax = stLo = stHi = lastRaw; stSeen = 0; avgStart(HX_SPS); go(SCALE_TEST, now); }
-        else if (menuSel == 5) { ctCycle = -1; ctPhase = 0; ctDone = false; ctWorst = ctCreep = 0; ctT = now; avgWant = 0; go(CONTACT, now); }
-        else if (menuSel == 6) {                 // Clear feedback: forget the learned correction (new chute, new cup position, ...)
+        else if (menuSel == 5) { spI = 0; spPhase = 0; spBest = -1; avgWant = 0; motorEnable(false); go(SPEED_TEST, now); }
+        else if (menuSel == 6) { ctCycle = -1; ctPhase = 0; ctDone = false; ctWorst = ctCreep = 0; ctT = now; avgWant = 0; go(CONTACT, now); }
+        else if (menuSel == 7) {                 // Clear feedback: forget the learned correction (new chute, new cup position, ...)
           S.fbBias = 0.0f; S.fbN = 0; storeSave(); calOfferFix = false; resTitle = "FEEDBACK";
           calResult("correction cleared", "", "", now); resTimeout = 2500;
         }
-        else if (menuSel == 7) { motorStop(); motorEnable(false); otaRun(); go(IDLE, millis()); }   // returns only if it could not start; otherwise it restarts the doser
+        else if (menuSel == 8) { motorStop(); motorEnable(false); otaRun(); go(IDLE, millis()); }   // returns only if it could not start; otherwise it restarts the doser
         else go(IDLE, now);
       }
       break;
@@ -1201,6 +1283,35 @@ void loop() {
       lastInput = now;                           // keep the screen awake
       break;
 
+    case SPEED_TEST:                             // 0 settle, 1 turn, 2 turning, 3 settle and weigh, 9 results
+      if (spPhase == 9) {
+        if (evClick && spBest >= 0) {            // use the fastest speed, and start learning the beans afresh at it
+          S.fastRpm = SPEED_TEST_RPM[spBest];
+          if (spYield[spBest] >= 0.03f && spYield[spBest] <= 1.5f) S.pocketG = spYield[spBest];
+          if (S.learned > DOSE_KNOWN_AFTER) S.learned = DOSE_KNOWN_AFTER;
+          storeSave(); go(IDLE, now);
+        } else if (evClick || evLong) go(IDLE, now);
+        break;
+      }
+      if (evClick || evLong) { motorStop(); motorEnable(false); avgWant = 0; speedTestFinish(); break; }   // stop early: show what it has
+      lastInput = now;
+      if (spPhase == 0 || spPhase == 3) {
+        if (avgWant == 0 && now - tState >= 600) avgStart(HX_SPS);           // let it settle, then a one-second average
+        if (avgDone()) {
+          double v = avgValue(); avgWant = 0;
+          if (spPhase == 3) {
+            float g = (float)((spA - v) / S.cal);
+            spYield[spI] = g / SPEED_TEST_POCKETS;
+            spRate[spI] = spYield[spI] * SPEED_TEST_RPM[spI] * POCKETS / 60.0f;   // grams per second while turning
+            spI++;
+          }
+          spA = v;
+          if (spI >= SPEED_TEST_N || (S.calibrated && gramsOf(v) < EMPTY_BELOW_G + 4.0f)) { speedTestFinish(); break; }
+          motorMove(pocketSteps(SPEED_TEST_POCKETS), SPEED_TEST_RPM[spI], DIR_FORWARD);
+          spPhase = 2; tState = now;
+        }
+      } else if (spPhase == 2 && !motorBusy()) { motorEnable(false); spPhase = 3; tState = now; }
+      break;
     case CONTACT: {                              // see CONTACT_CYCLES. Phases: 0 wait, 1 averaging, 2 turning
       lastInput = now;                           // keep the screen awake
       if (ctDone) { if (evClick || evLong) go(IDLE, now); break; }
@@ -1277,6 +1388,11 @@ void loop() {
         case FAULT:     uiMessage("STOPPED", faultText, "press to continue"); break;
         case MENU:      uiMenu(menuSel); break;
         case PURGE:     uiMessage("PURGE", "disc running", "press to stop"); break;
+        case SPEED_TEST:
+          if (spPhase != 9) { snprintf(b, sizeof b, "%.0f rpm  (%d of %d)", SPEED_TEST_RPM[spI < SPEED_TEST_N ? spI : SPEED_TEST_N - 1], spI + 1, SPEED_TEST_N); uiMessage("SPEED TEST", b, "cup under! press=stop"); }
+          else if (spBest < 0) uiMessage("SPEED TEST", "no result", "press to go back");
+          else { snprintf(b, sizeof b, "best %.0f rpm %.2f g/s", SPEED_TEST_RPM[spBest], spRate[spBest]); uiMessage("SPEED TEST", b, "press=use  hold=keep"); }
+          break;
         case CONTACT:   uiContact(ctCycle, CONTACT_CYCLES, ctCycle >= CONTACT_CYCLES, ctDone, ctWorst, ctCreep); break;
         case SCALE_TEST: uiScale((float)((stVal - stTare) / S.cal), stPending ? -1.0f : fabsf((float)((stMax - stMin) / S.cal))); break;
         case CAL_SET:
@@ -1331,6 +1447,8 @@ static void logBurst(float expd, float delta, bool jolt) {
   if (Serial && Serial.availableForWrite() >= 96)
     Serial.printf("B,%.1f,%.0f,%d,%d,%.2f,%.2f,%.1f,%d,%d,%.3f,%.2f,%d\n", pocketsDone, burstRpm, dirNow, burstReason, expd, delta,
                   dryPockets, recLevel, jolt ? 1 : 0, S.pocketG, before + delta, unsteady);
+#elif defined(HOST_SIM)
+  simBurstHook(pocketsDone, burstRpm, burstReason, expd, delta, before + delta, jolt);
 #else
   (void)expd; (void)delta; (void)jolt;
 #endif
