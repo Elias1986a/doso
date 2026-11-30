@@ -63,7 +63,7 @@ The hopper, disc and motor sit on the load cell, so the dose is the weight the h
 3. Stop, switch the motor off (its drive current disturbs the load cell), wait until the scale is steady, weigh. The dose is only ever counted from these weights at rest.
 4. Repeat until the hopper has lost the dose to within half a bean.
 
-**Stalls.** Nothing is judged while the disc turns. Only when four pockets in a row have delivered under a quarter of what they should does it act: back up a pocket and a half and carry on; if that keeps failing, back up further with a few shakes; only then turn round and dose the other way. A burst that delivers resets this. After six rescues in a row with nothing delivered it stops and asks for help.
+**Stalls.** Only weights at rest decide. Only when four pockets in a row have delivered under a quarter of what they should does it act: back up a pocket and a half and carry on; if that keeps failing, back up further with a few shakes; only then turn round and dose the other way. A burst that delivers resets this. After six rescues in a row with nothing delivered it stops and asks for help. While the disc turns it may end a burst early to weigh, if weight stops leaving or the scale shakes hard, but that decides nothing on its own (`LIVE_CHECK`).
 
 **Learning.** Grams per pocket, its spread and the weight of a bean are learned and kept across power cycles. New beans take a dose or two to settle.
 
