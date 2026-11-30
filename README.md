@@ -19,7 +19,7 @@ It runs on a battery, fits on a kitchen counter, and is built from nine printed 
 | **Hopper** | about 240 cm³, roughly 100 g of beans |
 | **Dose** | set in 0.1 g steps, three presets |
 | **Power** | 1200 mAh Li-Po, charged over USB-C |
-| **Controller** | ESP32-C3 SuperMini, firmware 0.20 |
+| **Controller** | ESP32-C3 SuperMini, firmware 0.22 |
 | **Status** | working prototype (see [Status](#status)) |
 
 ## How it works
@@ -59,7 +59,8 @@ Doso is a working prototype, built once.
 
 - **Measured on the first unit:** three 18 g doses in a row read 18 g on Doso and 18.1 to 18.2 g on a separate coffee scale. A dose takes about a minute.
 - **Not yet printed in this exact form:** the base in `print/` has one change since the first unit was built (a wall around the load cell was removed because it blocked two of the screen screws). The stand and grinder adapter in `print/optional/` were drawn for an earlier, 15 mm shorter base and have not been printed.
-- **Known limits:** the scale reading drifts if the motor cable or the trim ring presses on the hopper, and Wi-Fi update mode has been compiled but had little testing on hardware.
+- **Trim ring revised, not yet printed:** the first ring cleared the hopper rim by only 0.45 mm at the side and 1 mm above it, and touched the hopper, which made the scale drift. The ring in `print/` now clears it by 1.25 mm at the side and 2 mm above, and has lost the thin inner lip that hung inside the rim.
+- **Known limits:** the scale reading drifts if the motor cable or the trim ring presses on the hopper. Menu > **Contact check** measures this (see [firmware/README.md](firmware/README.md#contact-check)). Wi-Fi update mode has been compiled but had little testing on hardware.
 
 ## The video
 

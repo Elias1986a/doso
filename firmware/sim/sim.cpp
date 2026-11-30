@@ -27,6 +27,7 @@ void storeLoad(); void storeSave();
 void uiIdle(float, float, bool) {} void uiDosing(float, float) {} void uiDone(float, float) {}
 void uiMessage(const char *, const char *, const char *) {} void uiMenu(int) {} void uiScale(float, float) {}
 void uiSleep(bool) {} void halBegin() {} void otaRun() {}
+void uiContact(int, int, bool, bool, float, float) {}
 static bool simTrace = false;
 void simBurstHook(float pockets, float rpm, int reason, float expd, float delta, float total, bool jolt) {
   if (simTrace) printf("    burst %5.1f pockets @%2.0f rpm, end %d: expected %5.2f g, got %5.2f g, total %5.2f%s  t=%.1f s\n",
