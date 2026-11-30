@@ -101,10 +101,7 @@ Build from the base up. The shell goes on near the end, so everything is wired i
 8. **Dish.** Screw the dish onto the carrier with three countersunk screws, heads flush or just below the floor.
 9. **Motor.** From below, tilted, shaft through the round hole in the hopper plate, plug side toward the front (the knob side). Four M3 countersunk screws from above, through the plate.
 10. **Disc.** Onto the shaft from above, hub up. Lay a strip of thin card (0.5 mm) under it, press the disc flat, tighten the grub screw on the flat of the shaft first, then the second, and pull the card out.
-11. **Motor cable.** Out through the slot low in the hopper wall, round the outside in the groove (push the wires in behind the three small fences one at a time), then down the groove in the dish. Use thin wires laid flat side by side, never a round bundle, and leave a slack loop where they pass into the base. The loop is the only thing that joins the weighed core to the rest, so make it behave the same every time:
-    - **Fix both ends.** A dab of hot glue or a strip of tape where the wires leave the dish groove, and again where they enter the base. Otherwise every burst shakes the wires a little further along and the scale reads a different weight after each one.
-    - **Let the loop hang free.** A loose U of 3 to 4 cm between the two fixed points, touching nothing: not the shell, not the base rim, not the load cell or its cable.
-    - **Softer wire helps.** 30 AWG silicone wire is better than 28 AWG; PVC-insulated wire is the worst, because it keeps creeping for minutes after it moves.
+11. **Motor cable.** Out through the slot low in the hopper wall, round the outside in the groove (push the wires in behind the three small fences one at a time), then down the groove in the dish. Use thin wires laid flat side by side, never a round bundle, and leave a slack loop where they pass into the base. Tape or glue the wires at both ends of that loop and let it hang free, touching nothing: it is the only thing that joins the weighed core to the rest.
 12. **Hopper onto the dish**, key lined up. Plug the motor wires into the driver.
 
 ### Closing up
