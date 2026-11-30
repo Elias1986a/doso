@@ -10,12 +10,13 @@
      The dose is only ever counted from these weights at rest.
   4. Repeat until the hopper has lost the dose to within half a bean.
 
-  Stalls: nothing is judged while the disc turns. Only when DRY_LIMIT pockets in a row have delivered nothing at all does
-  it act: back up a pocket and a half and carry on the same way; if that keeps failing, back up further with a few shakes;
-  only then turn round and dose the other way, far enough for the beans to reach the hole. A burst that delivers resets this.
+  Stalls: only weights at rest decide. Only when DRY_LIMIT pockets in a row have delivered less than DRY_FRACTION of what
+  they should does it act: back up a pocket and a half and carry on the same way; if that keeps failing, back up further
+  with a few shakes; only then turn round and dose the other way, far enough for the beans to reach the hole. A burst that
+  delivers resets this. While the disc turns, LIVE_CHECK may end a burst early so it can weigh, but decides nothing.
 
   Controls: turn = set dose (0.1 g), press = start / stop, double press = next preset,
-            hold = menu (Calibrate, Zero empty hopper, Purge, Scale test, Contact check, Update, Back).
+            hold = menu (Calibrate, Zero empty hopper, Purge, Scale test, Contact check, Update (Wi-Fi), Back).
   It learns and remembers: grams per pocket and its spread, and the weight of a bean.
 
   Libraries: U8g2 (olikraus). Board: "ESP32C3 Dev Module", USB CDC On Boot: Enabled.
