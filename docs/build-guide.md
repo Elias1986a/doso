@@ -42,7 +42,7 @@ Screws and small hardware:
 | Shell to base | M3 × 10 countersunk, into the shell's lugs (or heat-set inserts, 4.6 mm OD × 5.7 mm) | 4 |
 | Cellar tray to base | M3 × 10 or 12 | 3 |
 | Disc hub | M3 grub screws | 2 |
-| Grinder adapter (optional) | 6 × 2 mm disc magnets | 6 |
+| Grinder adapter (optional) | 6 × 2 mm disc magnets | 4 |
 
 ## Printed parts
 
@@ -121,13 +121,13 @@ The first dose or two can be off while the firmware learns what one pocket deliv
 
 ## Optional parts
 
-In `print/optional/`. These were drawn for the earlier base without the cellar tray and have not been printed yet; check the fit in CAD before printing.
+In `print/optional/`. None of these has been printed yet. The stand and seat are rebuilt for the current base with its cellar tray by [`cad/optional/src/refit_optional.py`](../cad/optional/src/refit_optional.py); edit the numbers at the top of that script (jar size, clearances) and run it to regenerate the STEP and STL files.
 
 | File | What it is |
 | --- | --- |
 | `knob` | 20 mm fluted knob for the 6 mm knurled encoder shaft. The board's own knob also fits |
-| `stand` | Open-front pedestal with a socket for 30 mm dose tubes. The first unit simply stands on a pour-over stand |
-| `grinder_adapter_seat` | Universal seat the doser drops into, for dosing straight into a single-dose grinder |
+| `stand` | Open-front pedestal with a locating ring for a single dose jar. The jar size in the script is a placeholder (40 × 100 mm) until measured. The first unit simply stands on a pour-over stand |
+| `grinder_adapter_seat` | Universal seat the doser drops into, for dosing straight into a single-dose grinder. Two 6 × 2 mm magnets go in the seat and two in the cellar tray floor; they must attract, so check polarity before gluing |
 | `grinder_adapter_neck_sample` | Sample neck with placeholder numbers (55 mm inlet, 10 degree tilt). Each grinder needs its own |
 
 ## Troubleshooting
