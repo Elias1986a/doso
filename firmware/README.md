@@ -27,6 +27,7 @@ The first upload goes by cable. After that, updates can go over Wi-Fi (below), w
 | Press | Start, or stop a running dose |
 | Double press | Next of three saved presets |
 | Hold | Menu |
+| Turn, right after a dose | Enter what your own scale shows for that dose (see Feedback) |
 
 The idle screen shows the weight left in the hopper and how many doses of the current preset that is, with a battery symbol on top.
 
@@ -34,13 +35,35 @@ The idle screen shows the weight left in the hopper and how many doses of the cu
 
 | Entry | Does |
 | --- | --- |
-| Calibrate | Two steps: empty hopper, then a known weight (20 to 500 g, dial in its value). Hands off while it measures |
+| Calibrate | Sets the scale with a known weight (100 g by default, 20 to 500 g). See below |
+| Check scale | Weighs the known weight and tells you how far off the scale is, with beans left in. Offers to recalibrate if it is off |
 | Zero empty hopper | Re-zeroes with the hopper empty |
 | Purge | Runs the disc to empty the hopper or check direction |
 | Scale test | Live reading with the motor off. Tap the hopper: the number must come back |
 | Contact check | With the hopper empty: six turns of the disc, a weighing after each, and one more after 10 s. Shows the largest shift and OK, BORDERLINE or TOUCHING. See below |
+| Clear feedback | Forgets the correction learned from your entries |
 | Update (Wi-Fi) | Firmware update without a cable |
 | Back | |
+
+## Calibration and checking
+
+A dose is the difference between two weights taken seconds apart, so only the scale factor (counts per gram) decides how accurate it is. Where zero sits does not matter for the dose, only for the "g left" line. That is why both routines below work with beans left in the hopper, except the very first calibration, which also sets zero and so wants the hopper empty.
+
+**Calibrate.** Dial in the value of your weight and press with the weight out. Then follow the screen: put it in, take it out, put it in, take it out. Each move is noticed by itself; after each, keep your hands off for a couple of seconds while it waits for two steady one-second averages in a row. Every reading with the weight in is compared with the readings just before and after it without the weight, so slow creep cancels. If the two placements disagree by more than 0.1 g it asks for a third and keeps the two that agree. The result screen shows how closely they agreed and how much the scale factor changed from the last calibration. A press during any step takes the reading right away (for a weight too light to be noticed); a hold cancels and changes nothing.
+
+**Check scale.** The same, once: out, in, out. It shows what the weight read, the error in percent, and what that error means for the current dose. Within 0.2% is OK (a 100 g weight reading 99.8 to 100.2 g, or about ±0.04 g on an 18 g dose). Outside that, a press goes straight on into a calibration that reuses the check as its first placement. If the reading without the weight did not come back to where it was, it says "zero moved" instead: that is something touching the scale, and calibrating would only hide it.
+
+**Reminders.** The bottom line of the idle screen takes turns with a reminder when a check is due: after 250 doses since the last check or calibration, when the doser's chip temperature is 10 °C away from where it was at calibration, or until a failed check has been followed by a calibration.
+
+Type `?` in the serial monitor for the calibration record: the weight used, how well it agreed, doses since, the last check's result, and the running mean and spread of counted dose minus target over recent doses.
+
+## Feedback: telling it what really came out
+
+The doser counts what leaves the hopper. It cannot see a bean that drops after its last weighing or one that stays in the chute, and its scale may not agree exactly with yours. So after a dose, while the DONE screen is up (8 seconds), you can weigh the cup on your own scale, turn the knob to that number and press. Hold, or leave it for 30 seconds, to drop the entry.
+
+It keeps one number: how much more (or less) really comes out than it counts. The first two entries each move that number halfway; later ones a quarter, because doses arrive a bean at a time and a single dose scatters by about a bean. Every later dose aims that much the other way, and the screen shows the corrected weight. Asked 18.0, got 18.2 twice: the next doses are counted to about 17.85 and should land near 18.0.
+
+An entry more than 2 g from what the doser showed is taken for a slip of the knob and ignored. The correction never exceeds 1 g. **Clear feedback** in the menu sets it back to zero; do that after changing the chute or anything else between the disc and the cup. If entries keep pulling the same way by more than a few tenths, run **Check scale** first: a wrong scale factor is better fixed by calibrating.
 
 ## How it doses
 

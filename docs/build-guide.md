@@ -115,7 +115,7 @@ Build from the base up. The shell goes on near the end, so everything is wired i
 1. Switch on. The screen shows the weight in the hopper.
 2. Hold the knob for the menu and run **Purge**. The disc must carry beans up the **back** half of the plate (away from the knob). If it carries them up the front half, set `DIR_FORWARD` to 0 in the firmware and upload again.
 3. **Contact check** from the menu, hopper empty and lid on. It must say OK. If not, see [Contact check](../firmware/README.md#contact-check).
-4. **Calibrate** from the menu with any object whose weight you know. The first unit is calibrated with a 44 g weight; any weight from 20 to 500 g works: you dial in its value with the knob. Follow the two screens: empty hopper first, then the weight.
+4. **Calibrate** from the menu with an empty hopper and any object whose weight you know well. A calibration weight (100 g is the default) is best; any weight from 20 to 500 g works, you dial in its value with the knob. The doser then asks you to put the weight in, take it out, put it in and take it out again, and notices each move by itself. See the [firmware README](../firmware/README.md#calibration-and-checking).
 5. Pour beans in, set a dose, press.
 
 The first dose or two can be off while the firmware learns what one pocket delivers.
@@ -140,4 +140,5 @@ In `print/optional/`. These were drawn for the earlier base without the cellar t
 | Reading goes down when weight is added | Swap the load cell's white and green wires |
 | Loud hammering, disc not turning | The disc is jammed or the driver current is too low. Check that the disc sits flat with 0.5 mm under it and does not wobble |
 | Disc turns but nothing comes out | Wrong direction (see First start), or a few beans left that the pockets cannot reach |
-| Dose lands short or long by a gram or more | Recalibrate, and check for crumbs under the load cell. A bean fragment under the scale threw the first unit off |
+| Dose lands short or long by a gram or more | Run **Check scale**, recalibrate if it says so, and check for crumbs under the load cell. A bean fragment under the scale threw the first unit off |
+| Check scale says "zero moved" | The reading did not come back after the weight was taken out: something is touching the weighed core (see "Weight drifts or creeps") |
