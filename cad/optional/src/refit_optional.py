@@ -6,7 +6,7 @@ The stand is a fixed frame plus two small parts you swap per jar:
   stand_locator_<jar>  drops into the plate and holds the jar under the outlet
   stand_slide_<jar>    funnel on a plate that slides in from the front, just under
                        the doser's outlet. Pull it out and beans fall straight into a cup
-Set the JAR_* numbers and JAR_NAME, run the script, print the two small parts.
+Add your container to CONTAINERS, run the script, print the small parts.
 
 Run from the repo root:   python3 cad/optional/src/refit_optional.py
 Needs:                    pip install cadquery
@@ -29,13 +29,21 @@ TRAY_H = 15.0           # cellar tray height: the "15 mm" the old parts lacked
 NOZZLE_UP = 16.5        # carrier nozzle tip sits this far above the doser's bottom face
 NOZZLE_ID = 18.0        # nozzle bore; beans leave in an 18 mm stream on the centre line
 
-# ---------------------------------------------------------------- jar
-# Defaults are Craiglyn Bean Vaults. Their page gives "a little over 32 mm" across
-# and "125 mm" tall (not clear if that includes the cap) and no mouth size.
-JAR_OD = 32.5           # GUESS: outside diameter of the jar body at its base
-JAR_H = 125.0           # GUESS: jar height with the cap off
-JAR_NAME = "bean_vault"
-TIP_GAP = 3.0           # GUESS: air between funnel tip and jar rim, so the jar slides out the front
+# ---------------------------------------------------------------- containers
+# One funnel slide is written per entry: stand_slide_<name>. Its spout is cut to
+# length so it ends TIP_GAP above a container `h` mm tall standing on the plate.
+# Give `od` as well to get a matching jar locator, stand_locator_<name>.
+# Add your own container here and rerun.
+CONTAINERS = [
+    # Craiglyn Bean Vault. GUESS: their page says "a little over 32 mm" across and
+    # "125 mm" tall (not clear if that includes the cap) and gives no mouth size.
+    dict(name="bean_vault", h=125.0, od=32.5),
+    # Generic lengths for cups and jars of about this height, no locator.
+    dict(name="h100", h=100.0),
+    dict(name="h080", h=80.0),
+    dict(name="h060", h=60.0),
+]
+TIP_GAP = 3.0           # GUESS: air between funnel tip and container rim, so it slides out the front
 LOCATOR_CLEAR = 0.8     # GUESS: diametral clearance in the jar locator (PETG)
 LOCATOR_H = 6.0         # height of the horseshoe that holds the jar
 LOCATOR_WALL = 2.5
@@ -113,10 +121,10 @@ def build_stand():
     ledges = ledge.union(ledge.mirror("XZ"))
     return plate.union(spine).union(top).union(ledges)
 
-def build_locator():
+def build_locator(od):
     """Drops into the plate socket. Horseshoe open to the front so the jar slides in."""
     z0 = PLATE_T - SOCKET_D
-    r_in = (JAR_OD + LOCATOR_CLEAR) / 2
+    r_in = (od + LOCATOR_CLEAR) / 2
     assert r_in + LOCATOR_WALL < SOCKET_R, "jar too wide for the plate socket"
     disc = cq.Workplane("XY").workplane(offset=z0).circle(SOCKET_R - 0.3).extrude(SOCKET_D)
     disc = disc.union(key(SOCKET_R - 1.3, SOCKET_R + 4.0, z0, SOCKET_D))
@@ -126,7 +134,7 @@ def build_locator():
                     .center(50, 0).rect(100, 2 * r_in).extrude(LOCATOR_H + 2))
     return disc.union(shoe)
 
-def build_slide(with_funnel=True):
+def build_slide(h):
     """Plate that slides in from the front on the ledges, with the funnel under it.
     Its rear corners stop against the spine when the funnel is centred under the outlet."""
     hw = SLIDE_HALF_W
@@ -138,9 +146,9 @@ def build_slide(with_funnel=True):
     tab = (cq.Workplane("XY").workplane(offset=z0 - 6)
            .center(SLIDE_FRONT_X - 1.5, 0).rect(3, 40).extrude(6))
     body = plate.union(tab)
-    tip_z = PLATE_T + JAR_H + TIP_GAP
+    tip_z = PLATE_T + h + TIP_GAP
     drop = z0 - tip_z
-    assert drop >= FUNNEL_CONE_L, f"jar too tall for this stand: raise CLEAR_H by {FUNNEL_CONE_L - drop:.1f} mm"
+    assert drop >= FUNNEL_CONE_L, f"container too tall for this stand: raise CLEAR_H by {FUNNEL_CONE_L - drop:.1f} mm"
     r_tip, w = FUNNEL_TIP_ID / 2, FUNNEL_WALL
     outer = [(0, z0 + 0.01), (FUNNEL_TOP_R + w, z0 + 0.01), (r_tip + w, z0 - FUNNEL_CONE_L), (r_tip + w, tip_z), (0, tip_z)]
     inner = [(0, SLIDE_TOP + 1), (FUNNEL_TOP_R, SLIDE_TOP + 1), (FUNNEL_TOP_R, z0), (r_tip, z0 - FUNNEL_CONE_L), (r_tip, tip_z - 1), (0, tip_z - 1)]
@@ -174,10 +182,12 @@ def export(wp, name, flip=False):
 if __name__ == "__main__":
     print(f"stand: plate top z={PLATE_T}, shelf z={SHELF_Z}, doser bottom z={DOSER_Z}, "
           f"total with doser ~{DOSER_Z + 161:.0f} mm")
-    print(f"{JAR_NAME}: rim z={PLATE_T + JAR_H}, funnel tip z={PLATE_T + JAR_H + TIP_GAP}, "
-          f"spout length {SLIDE_TOP - SLIDE_T - PLATE_T - JAR_H - TIP_GAP:.1f} mm")
     export(build_stand(), "stand")
-    export(build_locator(), f"stand_locator_{JAR_NAME}")
-    export(build_slide(), f"stand_slide_{JAR_NAME}", flip=True)
+    for c in CONTAINERS:
+        spout = SLIDE_TOP - SLIDE_T - PLATE_T - c["h"] - TIP_GAP
+        print(f"{c['name']}: rim z={PLATE_T + c['h']}, spout {spout:.1f} mm below the slide plate")
+        export(build_slide(c["h"]), f"stand_slide_{c['name']}", flip=True)
+        if c.get("od"):
+            export(build_locator(c["od"]), f"stand_locator_{c['name']}")
     export(build_blank(), "stand_locator_blank")
     export(build_seat(), "grinder_adapter_seat")
