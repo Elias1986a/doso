@@ -190,6 +190,34 @@ VALUES = {
     'BAT_SENSE': ['2 x 100k divider from VBAT, 100nF at GPIO1'],
 }
 
+# KiCad 9.0.9 stock library names (looked up on 2026-12-01). None = must be drawn for this project.
+KICAD = {
+    'U1': dict(symbol='RF_Module:ESP32-S3-MINI-1', footprint='RF_Module:ESP32-S2-MINI-1',
+               note='symbol default footprint is the S2-MINI-1; compare with the S3-MINI-1 land pattern before use'),
+    'U2': dict(symbol='Driver_Motor:TMC2209-LA',
+               footprint='Package_DFN_QFN:VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias'),
+    'U3': dict(symbol='Analog_ADC:ADS1232IPW', footprint='Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm'),
+    'U4': dict(symbol='Battery_Management:BQ24074RGT',
+               footprint='Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm_ThermalVias'),
+    'U5': dict(symbol=None, footprint='Package_DFN_QFN:Texas_RTE_WQFN-16-1EP_3x3mm_P0.5mm_EP1.2x0.8mm',
+               note='custom symbol; check the pad size against the TPS55340 RTE drawing'),
+    'U6': dict(symbol=None, footprint=None, note='custom symbol and custom VSON-HR-10 3x2 mm footprint (DLA)'),
+    'U7': dict(symbol='Regulator_Linear:LP5907MFX-3.3', footprint='Package_TO_SOT_SMD:SOT-23-5',
+               note='use the 3.0 V variant of the symbol'),
+    'U8': dict(symbol='Power_Protection:USBLC6-2SC6', footprint='Package_TO_SOT_SMD:SOT-23-6'),
+    'J1': dict(symbol='Connector:USB_C_Receptacle_USB2.0_16P',
+               footprint='Connector_USB:USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal'),
+    'J2': dict(symbol='Connector_Generic:Conn_01x04', footprint='Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical'),
+    'J3': dict(symbol='Connector_Generic:Conn_01x04', footprint='Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical'),
+    'J4': dict(symbol='Connector_Generic:Conn_01x04', footprint='Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical'),
+    'J5': dict(symbol='Connector_Generic:Conn_01x07',
+               footprint='Connector_Molex:Molex_PicoBlade_53047-0710_1x07_P1.25mm_Vertical'),
+    'BT1': dict(symbol='Device:Battery_Cell', footprint='Battery:BatteryHolder_Keystone_1042_1x18650',
+                note='only the 1042 (SMD) has a stock footprint, so BT1 is the Keystone 1042'),
+    'SW1': dict(symbol='Device:RotaryEncoder_Switch', footprint=None,
+                note='no PEC11R footprint; PEC12R-3x17F-Sxxxx is a different series, check against the PEC11R drawing or draw one'),
+}
+
 OPEN = [
     'TMC2209 sense resistor value (datasheet chapter 8) and VS/thermal limits (chapters 19-21): not read yet',
     'ESP32-S3-MINI-1 EN circuit and antenna keep-out: read from the peripheral schematic and design guidelines',
