@@ -593,7 +593,7 @@ def main():
             n = int(0.65 / G)
             for ix, iy, _ in r.vias: r.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
         if stage in ('resume', 'patch'):         # finish what another router left open, joining existing copper
-            r.escapes({'U2', 'U4', 'U5', 'U6'}, length=0.5, only=set(R['power_nets']))
+            if stage == 'resume': r.escapes({'U2', 'U4', 'U5', 'U6'}, length=0.5, only=set(R['power_nets']))
             todo = first + rest
             if '--only-drc' in sys.argv:         # only the nets KiCad's DRC still lists as unconnected
                 d = json.load(open(sys.argv[sys.argv.index('--only-drc') + 1]))
@@ -604,6 +604,8 @@ def main():
                     if n in R['power_nets']: NET_WIDTHS[n] = tuple(NET_WIDTHS.get(n, WIDTHS[True])) + (0.2,)
             if '--nets' in sys.argv:             # these nets, in this order
                 todo = sys.argv[sys.argv.index('--nets') + 1].split(',')
+            if '--reverse' in sys.argv:          # search from the other end (a boxed-in pad is the better start)
+                for n in todo: r.pads[n].reverse()
             for n in todo: r.route_net(n, resume=True)
         if stage == 'planes-first':
             # before anything is routed: a via beside every ground and 3.3 V pad, so the inner planes carry

@@ -26,7 +26,11 @@ BOARD = dict(w=80.0, h=90.0, thickness=1.6, layers=int(_os.environ.get('DOSO_LAY
 DECISIONS = dict(
     assembly='PCBWay turnkey, bare chips, nothing to solder',
     motors=1, power_button='press-and-hold on the knob (deep sleep, wake on ENC_SW)',
-    battery='18650 in a holder on the rear', screen='Waveshare 2.42in OLED, SSD1309, 128x64, I2C, 7-pin cable',
+    battery='18650 in a holder on the rear',
+    screen='Waveshare 2.42in OLED, SSD1309, 128x64, 7-pin cable; 4-wire SPI, the mode the module ships in '
+           '(2026-12-01: I2C would need two resistors moved on the module with a soldering iron)',
+    motor='StepperOnline 17HS08-1004S, NEMA 17, 20 mm long, 1.0 A per phase (Kingpin 2026-12-01); bought outside',
+    load_cell='SparkFun SEN-14728 (TAL221, 500 g mini straight bar), picked 2026-12-01; bought through the BOM',
     scale='load cell in the base under the jar; two inputs on the board',
 )
 
@@ -39,11 +43,12 @@ DECISIONS = dict(
 #   lower row (GPIO35 to 42, pads face down):    load cell ADC along the bottom of the board; 35 to 37 unused
 GPIO = {
     'BAT_SENSE': 1,    # ADC1, battery through a 2:1 divider
-    'I2C_SDA': 2, 'I2C_SCL': 4,
+    'OLED_MOSI': 2, 'OLED_SCK': 4,   # screen, 4-wire SPI (were I2C_SDA / I2C_SCL; same pins, same tracks)
     'CHG_STAT': 5,     # charger /CHG, open drain, pull-up to 3V3
     'USB_PGOOD': 6,    # charger /PGOOD: USB power present
     'CHG_EN1': 7, 'CHG_EN2': 8,   # charger input-current select (BQ24074 Table 7-2); not strapping pins
     'OLED_RST': 9,
+    'OLED_DC': 47,     # screen data/command select; spare pin on the right column, not a strapping pin
     'BOOST_EN': 10,    # 12 V motor supply on only while dosing; pull-down keeps it off at reset
     'DIR': 11, 'STEP': 12, 'DRV_UART_TX': 13, 'DRV_UART_RX': 14, 'DRV_DIAG': 15,
     'DRV_EN': 16,      # 10k pull-up at the driver: motor off while the pin floats at reset
@@ -101,7 +106,8 @@ NETS = {
     'LC1_P': ['J3.A+', 'RC filter', 'U3.AINP1'], 'LC1_N': ['J3.A-', 'RC filter', 'U3.AINN1'],
     'LC2_P': ['J4.A+', 'RC filter', 'U3.AINP2'], 'LC2_N': ['J4.A-', 'RC filter', 'U3.AINN2'],
     # screen and knob
-    'I2C_SDA': ['U1.GPIO2', 'J5.DIN/SDA', '4.7k pull-up'], 'I2C_SCL': ['U1.GPIO4', 'J5.CLK/SCL', '4.7k pull-up'],
+    'OLED_MOSI': ['U1.GPIO2', 'J5.DIN', '4.7k pull-up footprint, not fitted'], 'OLED_SCK': ['U1.GPIO4', 'J5.CLK', '4.7k pull-up footprint, not fitted'],
+    'OLED_DC': ['U1.GPIO47', 'J5.DC'],
     'OLED_RST': ['U1.GPIO9', 'J5.RST'],
     'ENC_A': ['SW1.A', 'U1.GPIO17', 'RC'], 'ENC_B': ['SW1.B', 'U1.GPIO18', 'RC'], 'ENC_SW': ['SW1.SW', 'U1.GPIO21', 'RC'],
     'BAT_SENSE': ['divider mid', 'U1.GPIO1', '100nF'],
@@ -194,7 +200,7 @@ VALUES = {
            'OUT = 4.4 V typ on USB, battery voltage otherwise. IN works to 10.2 V, survives 28 V.'],
     'U5': ['12 V: R_top 86.6k, R_bottom 10k (Vref 1.229 V; gives 11.87 V CALC)',
            'FREQ 78.7k: 600 kHz',
-           'SS 47nF; COMP 3.16k + 120nF in series, 120pF in parallel (CALC for 12 V out, arithmetic in COMPONENTS)',
+           'SS 47nF; COMP 3.16k + 100nF in series, 120pF in parallel (CALC for 12 V out, arithmetic in COMPONENTS)',
            'L 10uH, Isat above 5.25 A (Bourns SRP1038A-100M; the datasheet example is Wurth 74437368100)',
            'D Schottky 40 V, 3 A minimum',
            'C_out 3 x 4.7uF 50V X7R 1210 (the 100uF at U2 adds to it); C_in 10uF + 100nF',
@@ -243,12 +249,14 @@ KICAD = {
                      'cannot be used: its pads span 86.9 mm, wider than the 80 mm board'),
     'U9': dict(symbol='Battery_Management:DW01A', footprint='Package_TO_SOT_SMD:SOT-23-6'),
     'Q1': dict(symbol='doso:FS8205A', footprint='Package_SO:TSSOP-8_4.4x3mm_P0.65mm',
-               note='project symbol (gen_lib.py); the datasheet names the package TSSOP-8 but its outline '
-                    'drawing could not be read, so the 4.4 x 3 mm body is the usual TSSOP-8, RECHECK'),
+               note='project symbol (gen_lib.py). Confirmed 2026-12-01 from Fortune FS8205A-DS-12_EN rev 1.2: p. 3 pin '
+                    'assignment 1, 8 = D12, 2, 3 = S1, 4 = G1, 5 = G2, 6, 7 = S2; p. 6 outline D 2.93, E1 4.40, E 6.40, '
+                    'e 0.65 (JEDEC MO-153 AA), i.e. this footprint'),
     'PFET': dict(symbol='doso:DMP2021UFDF', footprint='Package_DFN_QFN:Diodes_UDFN2020-6_Type-F',
                  note='project symbol (gen_lib.py); pins from the Diodes datasheet DS37195 rev 4-2 p. 1: 1, 2, 5, 6 and '
-                      'the large pad = drain, 3 = gate, 4 and the small pad = source. The datasheet calls the '
-                      'package U-DFN2020-6 without a type letter; the Type F land pattern is assumed, RECHECK'),
+                      'the large pad = drain, 3 = gate, 4 and the small pad = source. Confirmed 2026-12-01: p. 7 names '
+                      'the package U-DFN2020-6 (Type F); its suggested pad layout (0.40 x 0.425 pins at 0.65 pitch, '
+                      '0.95 x 1.15 drain pad, 0.48 x 0.80 source pad, 2.30 overall) matches the KiCad footprint pad for pad'),
     'NFET': dict(symbol='Transistor_FET:BSS138', footprint='Package_TO_SOT_SMD:SOT-23',
                  note='pins 1 gate, 2 source, 3 drain (onsemi BSS138 datasheet p. 1) = KiCad symbol'),
     'L1': dict(symbol='Device:L', footprint='doso:L_Bourns_SRP4020TA'),
@@ -258,7 +266,8 @@ KICAD = {
                 note='checked against the PEC11R drawing: pins identical; lug slots 2.0 x 3.1 cover the 1.8 x 2.6 lugs with no margin on the outer edge'),
 }
 
-# TPS63802 DLA0010A land pattern, TI drawing 4223750/D (datasheet page 36). mm from the package centre,
+# TPS63802 DLA0010A land pattern, TI drawing 4223750/D (datasheet page 36); read again 2026-12-01, every
+# number below matches the drawing. mm from the package centre,
 # top view, y up. Pin 1 top-left; 1-5 down the left side, 6-10 up the right side. Corners R0.05.
 FOOTPRINT_DLA0010A = {
     1: dict(x=-0.9, y=1.0, w=0.6, h=0.25), 2: dict(x=-0.9, y=0.5, w=0.6, h=0.25),
@@ -311,9 +320,9 @@ OPEN = [
     'Holder, knob, screen header, USB ESD: in stock at Newark/Arrow/Avnet (PCBWay buys there too); check Digi-Key/Mouser pages directly',
     'Inductors: Wurth 74437368100 at Digi-Key 2693 / Mouser 1125; Coilcraft XFL4015-471MEC only 17 at Mouser, pick another 0.47uH',
     'KiCad 9 not installable in the cloud sandbox yet',
-    'Generic passives, D3, D4, C18: MPNs not assigned (specs are in COMPONENTS desc)',
+    'C24, C27, C28 (100 nF C0G 0805): no part in stock at Mouser found, see PASSIVES',
     'J3/J4 pin order (E+, A+, A-, E-) and the load cell input filter values are choices, see COMPONENTS',
-    'FS8205A package outline not read; mounting holes are not in the schematic (board outline step)',
+    'Mounting holes are not in the schematic (board outline step)',
 ]
 
 
@@ -348,6 +357,7 @@ EP_PIN = {'U2': '29', 'U4': '17', 'U5': '17'}
 _MAIN = {p['ref']: p for p in PARTS}
 
 COMPONENTS = []
+DNP = set()
 def P(ref, value, sym, fp, nets, group, nc=(), mpn='', mfr='', desc='', note='', bom=True):
     assert all(r['ref'] != ref for r in COMPONENTS), ref
     COMPONENTS.append(dict(ref=ref, value=value, sym=sym, fp=fp, nets={str(k): v for k, v in nets.items()},
@@ -394,8 +404,8 @@ P('F1', 'PTC 2A', 'Device:Polyfuse', 'Fuse:Fuse_1812_4532Metric', {1: 'VBUS_IN',
   mpn='MF-MSMF200/16X-2', mfr='Bourns', desc='Resettable fuse 2.0 A hold, 3.5 A trip, 16 V, 0.020 to 0.070 ohm, 1812',
   note='Bourns MF-MSMF datasheet p. 1. CHOICE: 2 A hold leaves room above the 1.3 A input limit when warm. Mouser stock 2026-12-01: 10,208')
 P('D1', 'SMAJ5.0A', 'Device:D_Zener', 'Diode_SMD:D_SMA', {1: 'VBUS', 2: 'GND'}, G,
-  mpn='SMAJ5.0A', mfr='Bourns', desc='TVS 5.0 V standoff, unidirectional, 6.40 to 7.00 V breakdown, 9.2 V clamp at 43.5 A, SMA',
-  note='Bourns SMAJ datasheet table. Cathode (pin 1) to VBUS. Mouser stock 2026-12-01: 176 only (SMAJ5.0A-Q: 8,126)')
+  mpn='SMAJ5.0A-TR', mfr='STMicroelectronics', desc='TVS 5.0 V standoff, unidirectional, 6.40 to 7.00 V breakdown, 9.2 V clamp at 43.5 A, SMA',
+  note='Cathode (pin 1) to VBUS. Values in desc are from the Bourns SMAJ table; the ST part (400 W, 5.0 V, unidirectional, SMA) replaces it for stock and its own datasheet was NOT read. Mouser stock 2026-12-01: 195,494 (Bourns SMAJ5.0A: 176)')
 P('U8', 'USBLC6-2SC6', KICAD['U8']['symbol'], KICAD['U8']['footprint'],
   {1: 'USB_DM', 6: 'USB_DM', 3: 'USB_DP', 4: 'USB_DP', 2: 'GND', 5: 'VBUS'}, G,
   mpn='USBLC6-2SC6', mfr='STMicroelectronics', desc='USB ESD protection',
@@ -424,9 +434,11 @@ R('R7', '10k', '+3V3', 'CHG_STAT', G); R('R8', '10k', '+3V3', 'USB_PGOOD', G)
 R('R9', '1k', '+3V3', 'LED_CHG_A', G, note='CHOICE: about 1 mA through the LED')
 R('R10', '1k', '+3V3', 'LED_PWR_A', G, note='CHOICE: about 1 mA through the LED')
 P('D3', 'LED amber', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', {2: 'LED_CHG_A', 1: 'CHG_STAT'}, G,
-  desc='LED 0603, charging', note='CHOICE: colour and package; lit while /CHG is low')
+  mpn='LTST-C191KFKT', mfr='Lite-On', desc='LED 0603 orange 605 nm, charging', note='Mouser stock 2026-12-01: 90,238. '
+  'CHOICE: colour and package; lit while /CHG is low')
 P('D4', 'LED green', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', {2: 'LED_PWR_A', 1: 'USB_PGOOD'}, G,
-  desc='LED 0603, USB power present', note='CHOICE: colour and package; lit while /PGOOD is low')
+  mpn='LTST-C191KGKT', mfr='Lite-On', desc='LED 0603 green 571 nm, USB power present', note='Mouser stock 2026-12-01: 2,293,926. '
+  'CHOICE: colour and package; lit while /PGOOD is low')
 C('C1', '1u', 'VBUS', 'GND', G, 'Cap 1uF 25V X5R 0603', fp=C0603, note='IN cap; 25 V rating is a CHOICE')
 C('C2', '4.7u', 'VSYS', 'GND', G, 'Cap 4.7uF 10V X5R 0603', fp=C0603,
   note='OUT cap. No extra bulk cap on VSYS: C2 + C6 total 14.7 uF, plus C10 + C11 (10.1 uF) behind the load '
@@ -539,24 +551,27 @@ R('R19', '78.7k', 'BOOST_FREQ', 'GND', G, note='600 kHz')
 # Compensation for 12 V out (TPS55340 SLVSBD4E section 8.2.1.2.8, equations 27 to 39, pages 19 and 20).
 # Design point: VIN 3.3 V (lowest), IOUT 0.6 A (all the battery path can feed, see RISKS), so ROUT = 20 ohm.
 # L 10 uH, fSW 600 kHz, RSENSE 15 mOhm, Gea 360 uS, R1 86.6k, R2 10k.
-# COUT is taken as 110 uF: C18 100 uF (ESR ASSUMED 0.3 ohm, no part chosen yet) + about 10 uF effective from
-# C15 to C17 under 12 V bias (ASSUMED, the datasheet example derates its ceramics the same way).
+# COUT is taken as 110 uF: C18 100 uF (Panasonic EEE-FK1E101XP, ESR 0.34 ohm per Mouser's product page) +
+# about 10 uF effective from C15 to C17 under 12 V bias (ASSUMED, the datasheet example derates its ceramics
+# the same way).
 #   fOUT  = 2 / (2 pi x 20 x 110u)                      = 145 Hz          (27)
 #   fRHPZ = 20 / (2 pi x 10u) x (3.3 / 12)^2            = 24.1 kHz        (28)
-#   bandwidth: lower of fSW/5 = 120 kHz and fRHPZ/3 = 8.0 kHz (32, 33); 4 kHz chosen so that it also
+#   fESR  = 1 / (2 pi x 0.34 x 100u)                    = 4.7 kHz
+#   bandwidth: lower of fSW/5 = 120 kHz and fRHPZ/3 = 8.0 kHz (32, 33); about 4 kHz chosen so that it also
 #     holds at the IC's own limit of 1.18 A, where fRHPZ/3 is 4.1 kHz
 #   power stage gain at DC = VIN x ROUT / (2 x VOUT x RSENSE) = 3.3 x 20 / (2 x 12 x 0.015) = 183  (from 29)
-#   at 4 kHz: 183 x 1.25 (ESR zero at 5.3 kHz) x 1.01 (RHPZ) / 27.6 (pole at 145 Hz) = 8.4 (18.5 dB)
-#   R3 = 1 / (Gea x R2/(R1+R2) x 8.4) = 1 / (360u x 0.1035 x 8.4) = 3.19k -> 3.16k               (38)
-#   C4 = 1 / (2 pi x R3 x fBW/10) = 1 / (2 pi x 3160 x 400) = 126 nF -> 120 nF                   (39)
+#   at 4 kHz: 183 x 1.31 (ESR zero at 4.7 kHz) x 1.01 (RHPZ) / 27.6 (pole at 145 Hz) = 8.8 (18.9 dB)
+#   R3 = 1 / (Gea x R2/(R1+R2) x 8.8) = 1 / (360u x 0.1035 x 8.8) = 3.05k; 3.16k kept (crossover 4.15 kHz) (38)
+#   C4 = 1 / (2 pi x R3 x fBW/10) = 126 nF. 120 nF in 0402 X7R was not in stock at Mouser on 2026-12-01, so
+#     100 nF is fitted: the zero moves from 420 Hz to 504 Hz, still eight times below the crossover     (39)
 #   C5 = 1 / (2 pi x R3 x 100 x fBW) = 126 pF -> 120 pF  (pole at 100 x the bandwidth, as in the example; 34)
-# R20 = R3, C13 = C4, C14 = C5. RECHECK once C18 is a real part: its ESR moves the 5.3 kHz zero.
-R('R20', '3.16k', 'BOOST_COMP', 'BOOST_COMP_RC', G, note='CALC for 12 V out, see the comment above; RECHECK with the ESR of C18')
+# R20 = R3, C13 = C4, C14 = C5. Checked 2026-12-01 against the chosen C18; not measured on a board.
+R('R20', '3.16k', 'BOOST_COMP', 'BOOST_COMP_RC', G, note='CALC for 12 V out, see the comment above; holds with the 0.34 ohm ESR of C18')
 R('R21', '100k', 'BOOST_EN', 'GND', G, note='12 V off at boot and in sleep')
 C('C10', '10u', 'VBOOST_IN', 'GND', G, 'Cap 10uF 10V X5R 0603', fp=C0603, note='boost input cap, behind Q4')
 C('C11', '100n', 'VBOOST_IN', 'GND', G, 'Cap 100nF 16V X7R 0402')
 C('C12', '47n', 'BOOST_SS', 'GND', G, 'Cap 47nF 16V X7R 0402')
-C('C13', '120n', 'BOOST_COMP_RC', 'GND', G, 'Cap 120nF 16V X7R 0402', note='CALC, with R20')
+C('C13', '100n', 'BOOST_COMP_RC', 'GND', G, 'Cap 100nF 16V X7R 0402', note='CALC 126 nF; 100 nF fitted (stock), see the comment above')
 C('C14', '120p', 'BOOST_COMP', 'GND', G, 'Cap 120pF 50V C0G 0402', note='CALC, with R20')
 for _r in ('C15', 'C16', 'C17'):
     C(_r, '4.7u', '+12V', 'GND', G, 'Cap 4.7uF 50V X7R 1210', fp=C1210)
@@ -577,7 +592,8 @@ R('R23', '0R22', 'DRV_BRB', 'GND', G, desc='Resistor 0.22 ohm 1% 1206 0.5 W, low
 R('R24', '1k', 'DRV_UART_TX', 'DRV_UART_RX', G, note='TMC2209 figure 4.1, p. 20')
 R('R25', '10k', '+3V3', 'DRV_EN', G)
 P('C18', '100u', 'Device:C_Polarized', 'Capacitor_SMD:CP_Elec_6.3x7.7', {1: '+12V', 2: 'GND'}, G,
-  desc='Cap 100uF 25V aluminium electrolytic, 6.3 x 7.7 mm', note='CHOICE: type, 25 V rating and can size')
+  mpn='EEE-FK1E101XP', mfr='Panasonic', desc='Cap 100uF 25V aluminium electrolytic, 6.3 x 7.7 mm, ESR 0.34 ohm',
+  note='CHOICE: type, 25 V rating and can size. Mouser stock 2026-12-01: 47,580 (EEE-FK1E101P is the 8 x 6.2 mm can: wrong footprint)')
 C('C19', '100n', '+12V', 'GND', G, 'Cap 100nF 50V X7R 0603', fp=C0603)
 C('C20', '100n', 'DRV_VCP', '+12V', G, 'Cap 100nF 16V X7R 0402')
 C('C21', '22n', 'DRV_CPO', 'DRV_CPI', G, 'Cap 22nF 50V X7R 0402')
@@ -623,7 +639,9 @@ R('R33', '10k', '+3V3', 'EN', G, note='ESP32-S3-MINI-1 datasheet p. 41')
 C('C29', '1u', 'EN', 'GND', G, 'Cap 1uF 10V X7R 0603', fp=C0603, note='ESP32-S3-MINI-1 datasheet p. 41')
 C('C30', '22u', '+3V3', 'GND', G, 'Cap 22uF 6.3V X5R 0805', fp=C0805)
 C('C31', '100n', '+3V3', 'GND', G, 'Cap 100nF 16V X7R 0402')
-R('R34', '4.7k', '+3V3', 'I2C_SDA', G); R('R35', '4.7k', '+3V3', 'I2C_SCL', G)
+# Left over from the I2C plan: the footprints stay (no routing moved) but the parts are not fitted in SPI mode.
+R('R34', '4.7k', '+3V3', 'OLED_MOSI', G, note='DNP: only for I2C mode'); R('R35', '4.7k', '+3V3', 'OLED_SCK', G, note='DNP: only for I2C mode')
+DNP = {'R34', 'R35'}
 for _r, _v, _n in (('TP1', 'EN', 'EN'), ('TP2', 'GND', 'GND'), ('TP3', 'BOOT', 'BOOT'), ('TP4', 'GND', 'GND')):
     P(_r, _v, 'Connector:TestPoint', TP15, {1: _n}, G, desc='test pad 1.5 mm', bom=False,
       note='reset pads = TP1 + TP2, boot pads = TP3 + TP4 (short each pair with tweezers)')
@@ -638,9 +656,9 @@ for _r, _v, _n in (('TP1', 'EN', 'EN'), ('TP2', 'GND', 'GND'), ('TP3', 'BOOT', '
 # and the cable that mates with it are not confirmed.
 G = 'Screen and knob'
 P('J5', 'OLED', KICAD['J5']['symbol'], KICAD['J5']['footprint'],
-  {1: '+3V3', 2: 'GND', 3: 'I2C_SDA', 4: 'I2C_SCL', 5: 'GND', 6: 'GND', 7: 'OLED_RST'}, G,
+  {1: '+3V3', 2: 'GND', 3: 'OLED_MOSI', 4: 'OLED_SCK', 5: 'GND', 6: 'OLED_DC', 7: 'OLED_RST'}, G,
   mpn=_MAIN['J5']['mpn'], mfr='Molex', desc='screen cable, 7 pin',
-  note='1 VCC, 2 GND, 3 DIN/SDA, 4 CLK/SCL, 5 CS (to GND, CHOICE: wiki says NC), 6 DC (GND = address 0x3C), 7 RST. Pin 1 end OPEN')
+  note='4-wire SPI, the mode the module ships in: 1 VCC, 2 GND, 3 DIN (MOSI), 4 CLK (SCK), 5 CS (to GND: the only device on the bus), 6 DC, 7 RES. Waveshare lists the connector as MX1.25 7Pin. Pin 1 end OPEN')
 P('SW1', 'PEC11R-4215F-S0024', KICAD['SW1']['symbol'], KICAD['SW1']['footprint'],
   {'A': 'ENC_A_RAW', 'B': 'ENC_B_RAW', 'C': 'GND', 'S1': 'ENC_SW_RAW', 'S2': 'GND'}, G,
   mpn=_MAIN['SW1']['mpn'], mfr='Bourns', desc='rotary encoder with push switch')
@@ -650,6 +668,69 @@ for _i, _n in enumerate(('ENC_A', 'ENC_B', 'ENC_SW')):
     R('R%d' % (36 + _i), '10k', '+3V3', _n + '_RAW', G)
     R('R%d' % (39 + _i), '10k', _n + '_RAW', _n, G)
     C('C%d' % (32 + _i), '10n', _n, 'GND', G, 'Cap 10nF 16V X7R 0402')
+
+# Manufacturer part numbers for the passives, by description (2026-12-01). stock = Mouser, read that day
+# from the product or search page; Digi-Key cannot be read by script. Where the part differs from the
+# description (a higher voltage, another tolerance) the description is replaced by `desc`.
+_Y = 'RC0402FR-07%sL'
+PASSIVES = {
+    'Resistor 10k 1% 0402': ('Yageo', _Y % '10K', 18302646), 'Resistor 100k 1% 0402': ('Yageo', _Y % '100K', 14990708),
+    'Resistor 1k 1% 0402': ('Yageo', _Y % '1K', 7884543), 'Resistor 1.24k 1% 0402': ('Yageo', _Y % '1K24', 16125),
+    'Resistor 1.2M 1% 0402': ('Yageo', _Y % '1M2', 1757094), 'Resistor 1.78k 1% 0402': ('Yageo', _Y % '1K78', 402182),
+    'Resistor 100R 1% 0402': ('Yageo', _Y % '100R', 10449752), 'Resistor 150k 1% 0402': ('Yageo', _Y % '150K', 459519),
+    'Resistor 3.16k 1% 0402': ('Yageo', _Y % '3K16', 449202), 'Resistor 4.7M 1% 0402': ('Yageo', _Y % '4M7', 116516),
+    'Resistor 4.7k 1% 0402': ('Yageo', _Y % '4K7', 4152807), 'Resistor 5.1k 1% 0402': ('Yageo', _Y % '5K1', 1709264),
+    'Resistor 511k 1% 0402': ('Yageo', _Y % '511K', 188996), 'Resistor 68k 1% 0402': ('Yageo', _Y % '68K', 455952),
+    'Resistor 86.6k 1% 0402': ('Yageo', _Y % '86K6', 607556), 'Resistor 91k 1% 0402': ('Yageo', _Y % '91K', 204343),
+    'Resistor 78.7k 1% 0402': ('Walsin', 'WR04X7872FTL', 167710),      # Yageo RC0402FR-0778K7L showed no stock
+    'Resistor 0.22 ohm 1% 1206 0.5 W, low inductance': ('Panasonic', 'ERJ-8BQFR22V', 68384, 'Resistor 0.22 ohm 1% 1206 0.5 W, current sense'),
+    'Cap 100nF 16V X7R 0402': ('Murata', 'GRM155R71C104KA88D', 2615669),
+    'Cap 100nF 50V X7R 0603': ('Murata', 'GCM188R71H104KA57D', 1240000),
+    'Cap 10nF 16V X7R 0402': ('Murata', 'GRM155R71H103KA88D', 58824, 'Cap 10nF 50V X7R 0402'),
+    'Cap 10uF 10V X5R 0603': ('Murata', 'GRM188R61C106MA73D', 1302908, 'Cap 10uF 16V X5R 0603 20%'),
+    'Cap 120pF 50V C0G 0402': ('Murata', 'GRM1555C1H121JA01D', 246513),
+    'Cap 1uF 10V X7R 0603': ('Murata', 'GCJ188R71E105KA01D', 294089, 'Cap 1uF 25V X7R 0603'),
+    'Cap 1uF 25V X5R 0603': ('Murata', 'GCJ188R71E105KA01D', 294089, 'Cap 1uF 25V X7R 0603'),
+    'Cap 2.2uF 10V X5R 0603': ('Murata', 'GRM188R61H225KE11D', 156588, 'Cap 2.2uF 50V X5R 0603'),
+    'Cap 22nF 50V X7R 0402': ('Murata', 'GRM155R71H223KA12J', 15547),
+    'Cap 22uF 6.3V X5R 0805': ('Samsung', 'CL21A226KQCLRNC', 47502),
+    'Cap 4.7uF 10V X5R 0603': ('Taiyo Yuden', 'LMK107BJ475KAHT', 122857),
+    'Cap 4.7uF 50V X7R 1210': ('Murata', 'GRM32ER71H475KA88K', 24448),
+    'Cap 47nF 16V X7R 0402': ('Murata', 'GRM155R71C473KA01J', 227919),
+    # NOT settled: no 100 nF C0G in 0805 was in stock at Mouser on 2026-12-01 (0 means "not confirmed"). In
+    # stock there: the same value in 1206 (Murata GRM31C5C1H104JA01K, 11,804), which needs the three footprints
+    # changed. An X7R part would fit but adds noise on the load cell inputs.
+    'Cap 100nF 25V C0G 0805': ('TDK', 'C2012C0G1E104J125AC', 0),
+}
+for _c in COMPONENTS:
+    if not _c['mpn'] and _c['desc'] in PASSIVES:
+        _p = PASSIVES[_c['desc']]
+        _c['mfr'], _c['mpn'] = _p[0], _p[1]
+        _c['note'] = (_c['note'] + '. ' if _c['note'] else '') + ('Mouser stock 2026-12-01: %s' % format(_p[2], ',') if _p[2] else 'stock NOT confirmed')
+        if len(_p) > 3: _c['desc'] = _p[3]
+    _c['dnp'] = _c['ref'] in DNP
+assert all(c['mpn'] or not c['bom'] for c in COMPONENTS), [c['ref'] for c in COMPONENTS if c['bom'] and not c['mpn']]
+
+# Parts that are not soldered to the board. 'bom' = PCBWay buys it with the rest and ships it loose (or
+# fits it, see the note); 'outside' = bought by hand.
+EXTERNAL = [
+    dict(item='Load cell', mpn='SEN-14728', mfr='SparkFun', how='bom', qty=1,
+         desc='TAL221 mini straight bar load cell, 500 g, four flying leads',
+         note='Mouser stock 2026-12-01: 69. Wire colours and the 1 kg sibling were NOT confirmed from a datasheet '
+              '(the usual bar-cell colours are red E+, black E-, white A-, green A+: check before wiring). '
+              'J3 is a JST PH 4-pin header (1 E+, 2 A+, 3 A-, 4 E-); this board has no snap-off adapter, so the '
+              'leads need a PH plug crimped on (JST PHR-4 housing, SPH-002T-P0.5S contacts) or a small adapter board'),
+    dict(item='Screen cable', mpn='15134-0701', mfr='Molex', how='outside', qty=1,
+         desc='PicoBlade 7-circuit cable assembly, socket to socket, 100 mm',
+         note='Mouser stock 2026-12-01: 2,294 (150 mm 15134-0702: 1,981). Whether it wires pin 1 to pin 1 or reversed '
+              'must be checked against the module in hand before boards are ordered'),
+    dict(item='Screen', mpn='2.42inch OLED Module', mfr='Waveshare', how='outside', qty=1,
+         desc='2.42 in OLED, SSD1309, 128 x 64, used in 4-wire SPI mode as shipped', note='not in hand yet (2026-12-01)'),
+    dict(item='Motor', mpn='17HS08-1004S', mfr='StepperOnline', how='outside', qty=1,
+         desc='NEMA 17 stepper, 20 mm long, 1.0 A per phase', note='confirmed by Kingpin 2026-12-01; needs a JST XH 4 plug for J2'),
+    dict(item='Battery', mpn='18650 Li-ion cell, unprotected flat or button top', mfr='any', how='outside', qty=1,
+         desc='one cell for the Keystone 1043 holder; plus end to the marked end', note='not chosen'),
+]
 
 # Nets that need a PWR_FLAG in the schematic: fed through a connector, a fuse, a diode or a resistor.
 # VBAT needs none: the KiCad symbol types U4.BAT as a power output.

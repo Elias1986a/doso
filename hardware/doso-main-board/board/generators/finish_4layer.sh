@@ -18,3 +18,13 @@ step --rip DRV_BRA,DRV_BRB --rip-locked --nets DRV_BRA,DRV_BRB
 step --rip VBUS_IN --rip-locked --nets VBUS_IN
 # Tried and dropped: USB pair re-laid on the front layer (--rip USB_DP,USB_DM --rip-locked --nets
 # USB_DP,USB_DM --usb-front) left three USB connections open.
+
+# ---- pre-order review, 2026-12-01: screen to 4-wire SPI, part numbers, silkscreen ----------------------
+# design.py changed (OLED_MOSI / OLED_SCK renamed from the I2C nets, new net OLED_DC on GPIO47, R34 / R35 not
+# fitted, C13 100 nF). The routed board follows without a rebuild:
+#   ./build_sch.sh                                  schematic and ERC
+#   kicad-cli sch export netlist ... (as in build_pcb.sh), then
+"$KPY" eco.py 2>&1 | grep -v 'wxApp\|Debug'        # pad nets, renamed nets, values, DNP flags, silkscreen labels
+# 5. the one new net; searched from the module pin, which is the boxed-in end
+step --nets OLED_DC --reverse
+#   then KiCad DRC (0 errors, 0 unconnected, 6 warnings) and ./export_order.sh for the quote package

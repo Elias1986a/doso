@@ -215,7 +215,7 @@ def build():
         pins = ' '.join(f'(pin "{esc(q["num"])}" (uuid "{uid(c["ref"] + ":pin:" + q["num"] + ":" + str(i))}"))'
                         for i, q in enumerate(use(c['sym'])[1]))
         out.append(f'(symbol (lib_id "{c["sym"]}") (at {sx} {sy} 0) (unit 1) (exclude_from_sim no) (in_bom {"yes" if c["bom"] else "no"}) '
-                   f'(on_board yes) (dnp no) (uuid "{D.sym_uuid(c["ref"])}") {" ".join(props)} {pins} '
+                   f'(on_board yes) (dnp {"yes" if c.get("dnp") else "no"}) (uuid "{D.sym_uuid(c["ref"])}") {" ".join(props)} {pins} '
                    f'(instances (project "{D.NAME}" (path "/{D.ROOT_UUID}" (reference "{c["ref"]}") (unit 1)))))')
         for i, s in enumerate(p.stubs):
             px, py = round(sx + s['x'], 2), round(sy + s['y'], 2)
