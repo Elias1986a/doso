@@ -28,7 +28,9 @@ RULES = dict(track=0.15, clearance=0.15, min_track=0.127, min_clearance=0.127,
              hole_clearance=0.25, hole_to_hole=0.3, edge_clearance=0.3,
              power_track=0.5, power_nets=['VBUS', 'VBUS_IN', 'VBAT', 'BAT_P', 'BAT_N', 'VSYS', 'VBOOST_IN',
                                           'BOOST_SW', '+12V', '+3V3', '+3V0A', 'BB_L1', 'BB_L2', 'PROT_D',
-                                          'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'DRV_BRA', 'DRV_BRB'])
+                                          'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'DRV_BRA', 'DRV_BRB'],
+             # the TMC2209's motor and sense pins are neighbours at 0.5 mm pitch: these nets leave it at 0.3 mm
+             neck_track=0.3, neck_nets=['MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'DRV_BRA', 'DRV_BRB'])
 # Stackup: front signal / ground plane / power plane (+3V3) / rear signal and parts.
 LAYERS = [(pcbnew.F_Cu, 'F.Cu', pcbnew.LT_SIGNAL), (pcbnew.In1_Cu, 'In1.Cu', pcbnew.LT_POWER),
           (pcbnew.In2_Cu, 'In2.Cu', pcbnew.LT_POWER), (pcbnew.B_Cu, 'B.Cu', pcbnew.LT_SIGNAL)]
@@ -109,6 +111,7 @@ def build(out_path):
     ds.m_ViasMinAnnularWidth = FromMM(R['min_annular'])
     ds.m_CopperEdgeClearance = FromMM(R['edge_clearance']); ds.m_HoleClearance = FromMM(R['hole_clearance'])
     ds.m_HoleToHoleMin = FromMM(R['hole_to_hole'])
+    ds.m_MinResolvedSpokes = 1          # a through-hole ground pin squeezed between tracks may keep a single thermal spoke
     ns = ds.m_NetSettings
     dnc = ns.GetDefaultNetclass()
     dnc.SetClearance(FromMM(R['clearance'])); dnc.SetTrackWidth(FromMM(R['track']))
@@ -117,7 +120,11 @@ def build(out_path):
     pnc.SetClearance(FromMM(R['clearance'])); pnc.SetTrackWidth(FromMM(R['power_track']))
     pnc.SetViaDiameter(FromMM(R['via_dia'])); pnc.SetViaDrill(FromMM(R['via_drill']))
     ns.SetNetclass('Power', pnc)
-    for n in R['power_nets']: ns.SetNetclassPatternAssignment(n, 'Power')
+    mnc = pcbnew.NETCLASS('Motor')
+    mnc.SetClearance(FromMM(R['clearance'])); mnc.SetTrackWidth(FromMM(R['neck_track']))
+    mnc.SetViaDiameter(FromMM(R['via_dia'])); mnc.SetViaDrill(FromMM(R['via_drill']))
+    ns.SetNetclass('Motor', mnc)
+    for n in R['power_nets']: ns.SetNetclassPatternAssignment(n, 'Motor' if n in R['neck_nets'] else 'Power')
 
     nets = {}
     for n in D.all_nets():

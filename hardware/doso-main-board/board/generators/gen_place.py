@@ -19,7 +19,7 @@ SHARE = next(p for p in (os.environ.get('KICAD_SHARE', ''), '/Applications/KiCad
 GAP = 0.3            # extra space between two courtyards, so tracks can pass between parts
 # Routing room kept free around the fine-pitch chips (mm beyond their courtyard): their pins must be able
 # to fan out. Without it the charger's battery pins ended up walled in by its own decoupling.
-MOAT = {'U4': 1.3, 'U5': 1.1, 'U6': 1.1, 'U2': 1.3, 'U3': 0.9, 'U1': 1.2, 'U8': 0.6, 'U9': 0.6, 'Q1': 0.7, 'Q2': 0.6, 'Q4': 0.6}
+MOAT = {'U4': 1.3, 'U5': 1.9, 'U6': 1.1, 'U2': 2.0, 'U3': 1.0, 'U1': 1.2, 'U8': 0.6, 'U9': 0.8, 'Q1': 0.7, 'Q2': 0.6, 'Q4': 0.8}
 STEP = 0.25          # search grid
 EDGE = 0.6           # courtyard to board edge
 W, H = D.BOARD['w'], D.BOARD['h']

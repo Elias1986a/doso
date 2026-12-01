@@ -66,6 +66,7 @@ class Router:
         self.b = board
         self.own = np.zeros((2, NY, NX), dtype=np.int32)       # 0 free, net code, -1 fixed obstacle
         self.novia = np.zeros((NY, NX), dtype=bool)            # no via centre here
+        self.link = np.zeros((NY, NX), dtype=bool)             # front and rear copper are joined here (via or through-hole pad)
         self.vias = []                                         # (ix, iy, net)
         self.codes = {n: board.GetNetcodeFromNetname(n) for n in D.all_nets()}
         self.names = {v: k for k, v in self.codes.items()}
@@ -108,6 +109,8 @@ class Router:
                 routable = code > 0 and not net.startswith('unconnected-')
                 bare = p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH      # no annulus: the hole clearance rule applies
                 self.box(layers, x0, y0, x1, y1, code if routable else -1, G / 2 + (R['hole_clearance'] - CLR if bare else 0))
+                if hole and routable:
+                    a, b = cell(x0, y0); c, d = cell(x1, y1); self.link[max(b, 0):d + 1, max(a, 0):c + 1] = True
                 a, b = cell(x0 - 0.35, y0 - 0.35); c, d = cell(x1 + 0.35, y1 + 0.35)
                 self.novia[max(b, 0):d + 1, max(a, 0):c + 1] = True
                 if routable:
@@ -129,6 +132,7 @@ class Router:
                 ix, iy = cell(ToMM(t.GetPosition().x), ToMM(t.GetPosition().y))
                 self.stamp(net, (0, 1), ix, iy, VIA_R)
                 n = int(0.65 / G); self.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
+                k = int(VIA_R / G); self.link[max(iy - k, 0):iy + k + 1, max(ix - k, 0):ix + k + 1] = True
             else:
                 l = 0 if t.GetLayer() == pcbnew.F_Cu else 1
                 a = cell(ToMM(t.GetStart().x), ToMM(t.GetStart().y)); b = cell(ToMM(t.GetEnd().x), ToMM(t.GetEnd().y))
@@ -156,6 +160,7 @@ class Router:
         except TypeError: v.SetWidth(FromMM(R['via_dia']))
         v.SetDrill(FromMM(VIA_DRILL)); v.SetNetCode(self.codes[net]); v.SetLocked(self.lock); self.b.Add(v)
         self.vias.append((ix, iy, net)); self.stats['vias'] += 1
+        k = int(VIA_R / G); self.link[max(iy - k, 0):iy + k + 1, max(ix - k, 0):ix + k + 1] = True
         self.stamp(net, (0, 1), ix, iy, VIA_R)
         n = int(0.65 / G); self.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
     def stamp(self, net, layers, ix, iy, r_mm, tree=None):
@@ -261,7 +266,22 @@ class Router:
         m = int(margin_mm / G)
         return (min(min(xs), int(tx.min())) - m, min(min(ys), int(ty.min())) - m, max(max(xs), int(tx.max())) + m, max(max(ys), int(ty.max())) + m)
 
-    def route_net(self, net):
+    def grow(self, net, tree, seeds):
+        """Add to tree all copper of the net that is already joined to the seed cells."""
+        code = self.codes[net]; own = self.own; link = self.link
+        stack = [s for s in seeds if own[s[0], s[2], s[1]] == code and not tree[s[0], s[2], s[1]]]
+        for l, x, y in stack: tree[l, y, x] = 1
+        while stack:
+            l, x, y = stack.pop()
+            for dx in (-1, 0, 1):
+                for dy in (-1, 0, 1):
+                    xx, yy = x + dx, y + dy
+                    if 0 <= xx < NX and 0 <= yy < NY and not tree[l, yy, xx] and own[l, yy, xx] == code:
+                        tree[l, yy, xx] = 1; stack.append((l, xx, yy))
+            if link[y, x] and not tree[1 - l, y, x] and own[1 - l, y, x] == code:
+                tree[1 - l, y, x] = 1; stack.append((1 - l, x, y))
+
+    def route_net(self, net, resume=False):
         pads = self.pads.get(net, [])
         if len(pads) < 2: return
         power = net in R['power_nets']
@@ -271,6 +291,8 @@ class Router:
             a, b, c, d = self.pad_cells(p)
             for l in p['layers']: tree[l, b:d + 1, a:c + 1] = 1
             for l, x, y in p.get('extra', []): tree[l, y, x] = 1
+            if resume:                   # copper already on the board that hangs on this pad comes along
+                self.grow(net, tree, [(l, x, y) for l in p['layers'] for y in range(b, d + 1) for x in range(a, c + 1)])
         todo = list(pads)
         first = min(todo, key=lambda p: sum(math.hypot(p['c'][0] - q['c'][0], p['c'][1] - q['c'][1]) for q in pads))
         todo.remove(first); join(first); done = [first]; retried = set()
@@ -279,7 +301,7 @@ class Router:
             todo.remove(p)
             a, b, c, d = self.pad_cells(p)
             src = [(l, x, y) for l in p['layers'] for y in range(b, d + 1) for x in range(a, c + 1)] + p.get('extra', [])
-            if any(tree[l, y, x] for l, x, y in src):              # already touching (stacked pads)
+            if any(tree[l, y, x] for l, x, y in src):              # already joined (stacked pads, or routed earlier)
                 join(p); done.append(p); continue
             path = None
             for layers in (((1,), (0, 1)) if net in REAR_ONLY else ((0, 1),)):
@@ -315,7 +337,7 @@ class Router:
                 self.lay(net, path, width); self.add_via(net, path[-1][1], path[-1][2]); return True
         self.stats['failed'].append(f"{net} fan-out: {pad['ref']}.{pad['num']}"); return False
 
-    def escapes(self, refs, length=0.7):
+    def escapes(self, refs, length=0.7, only=None):
         """Give every signal pad of the fine-pitch parts a short straight stub pointing away from the part,
         before anything else is routed, so that a neighbour's track can never wall a pin in."""
         for f in self.b.GetFootprints():
@@ -325,7 +347,7 @@ class Router:
             xs = [ToMM(p.GetPosition().x) for p in f.Pads()]; ys = [ToMM(p.GetPosition().y) for p in f.Pads()]
             fx, fy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
             for net, pads in self.pads.items():
-                if net in PLANE: continue
+                if net in PLANE or (only is not None and net not in only): continue
                 for p in pads:
                     if p['ref'] != ref or p['hole']: continue
                     x0, y0, x1, y1 = p['box']; cx, cy = p['c']
@@ -348,6 +370,53 @@ class Router:
                     self.add_track(net, l, cells[0][1:], cells[-1][1:], sw)
                     for _, ix, iy in cells: self.stamp(net, (l,), ix, iy, sw / 2)
                     p.setdefault('extra', []).append(cells[-1])
+
+    def plane_join(self, net, skip=()):
+        """Make every surface-mount pad of a plane net reach its plane: either its copper already hangs on a
+        via or through-hole pad of the net, or it gets its own via, or a track to copper that has one."""
+        code = self.codes[net]
+        tree = np.zeros((2, NY, NX), dtype=np.uint8)
+        ys, xs = np.nonzero(self.link & ((self.own[0] == code) | (self.own[1] == code)))
+        self.grow(net, tree, [(l, int(x), int(y)) for x, y in zip(xs, ys) for l in (0, 1)])
+        joined = vias = tracks = 0
+        for p in self.pads.get(net, []):
+            if p['hole'] or p['ref'] in skip: continue
+            a, b, c, d = self.pad_cells(p)
+            src = [(l, x, y) for l in p['layers'] for y in range(b, d + 1) for x in range(a, c + 1)]
+            probe = np.zeros((2, NY, NX), dtype=np.uint8) if False else None
+            # does copper already on this pad lead to the plane?
+            before = int(tree.sum())
+            if any(tree[l, y, x] for l, x, y in src): joined += 1; continue
+            local = np.zeros_like(tree); self.grow(net, local, src)
+            if (local & tree).any(): tree |= local; joined += 1; continue
+            n_fail = len(self.stats['failed'])
+            if self.fanout(net, p):
+                vx, vy = self.vias[-1][0], self.vias[-1][1]
+                self.grow(net, tree, [(0, vx, vy), (1, vx, vy)]); vias += 1; continue
+            del self.stats['failed'][n_fail:]
+            path = None
+            for width in (0.3, 0.15):
+                for margin, limit in ((4.0, 300000), (12.0, 800000)):
+                    path = self.search(net, src, tree, width, self.window_of(src, tree, margin), limit=limit)
+                    if path: break
+                if path: break
+            if path is None:
+                self.stats['failed'].append(f"{net} to plane: {p['ref']}.{p['num']}"); continue
+            self.lay(net, path, width, tree); self.grow(net, tree, src); tracks += 1
+        print(f'{net}: {joined} pads already on the plane, {vias} given a via, {tracks} tracked to one')
+
+    def stitch(self, pitch=3.0):
+        """GND vias on a grid wherever one fits, tying the front and rear pours to the ground plane."""
+        code = self.codes['GND']
+        foreign = (self.own != 0) & (self.own != code)
+        vb = dilate(foreign, CLR + VIA_R + SLACK)
+        ok = ~(vb[0] | vb[1])
+        n = int(pitch / G); placed = 0
+        for iy in range(n, NY - n, n):
+            for ix in range(n, NX - n, n):
+                if ok[iy, ix] and not self.novia[iy, ix]:
+                    self.add_via('GND', ix, iy); placed += 1
+        return placed
 
     def module_ground(self):
         """GND vias between the nine ground pads under the radio module (the datasheet's thermal-pad vias)."""
@@ -383,11 +452,20 @@ def main():
         if stage in ('all', 'power'):
             r.lock = True                         # power and critical nets are not to be ripped up by anything later
             r.module_ground()
-            r.escapes({'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'})
+            # stubs only for the nets routed here; the signal stage (own router) adds its own, Freerouting needs none
+            r.escapes({'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'}, only=set(first) if stage == 'power' else None)
             for n in first: r.route_net(n)
             for p in r.pads.get('+3V3', []): r.fanout('+3V3', p)
             r.lock = False
+        if stage == 'resume':                    # finish what another router left open, joining existing copper
+            r.escapes({'U2', 'U4', 'U5', 'U6'}, length=0.5, only=set(R['power_nets']))
+            for n in first + rest: r.route_net(n, resume=True)
+        if stage == 'planes':
+            r.plane_join('+3V3'); r.plane_join('GND', skip=('U1',))
+        if stage == 'stitch':
+            print('GND stitching vias:', r.stitch())
         if stage in ('all', 'signals'):
+            if stage == 'signals': r.escapes({'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'}, only=set(rest))
             for n in rest: r.route_net(n)
     pcbnew.SaveBoard(BOARD_PATH, board)
     s = r.stats

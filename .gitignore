@@ -13,3 +13,7 @@ __pycache__/
 *-backups/
 fp-info-cache
 hardware/**/*.net
+
+# Specctra exchange files written by freeroute.py
+hardware/**/*.dsn
+hardware/**/*.ses

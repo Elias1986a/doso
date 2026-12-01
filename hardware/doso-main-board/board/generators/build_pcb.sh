@@ -13,13 +13,22 @@ B=../doso-main-board
 "$KPY" gen_place.py 2>&1 | grep -v 'create wxApp' | grep -v '^fixed'
 "$KPY" gen_pcb.py 2>&1 | grep -v 'create wxApp' | tail -1
 drc_quick() { "$KICAD_CLI" pcb drc --severity-all --format json --units mm -o $B-drc.json $B.kicad_pcb 2>&1 | grep unconnected; }
-if [ "$1" != "--no-route" ]; then
-  # 1. switching loops, sense resistors, USB, load cell inputs and every power net: wide and locked; +3V3 fan-out
+if [ "$1" != "--no-route" ] && [ -n "$FREEROUTING_JAR" ] && [ -f "$FREEROUTING_JAR" ]; then
+  # Freerouting 1.9.0 (github.com/freerouting/freerouting, release v1.9.0, runs on Java 17) routes the board with
+  # rip-up and retry, using the net class widths. It does not drop vias to the planes and cannot neck a wide
+  # power track down to a fine-pitch pin, so route.py finishes those and stitches the ground pours.
+  "$KPY" fill.py 2>&1 | grep -v 'create wxApp' | tail -1
+  "$KPY" freeroute.py export 2>&1 | grep -v 'create wxApp' | tail -1
+  (cd .. && java -jar "$FREEROUTING_JAR" -de doso-main-board.dsn -do doso-main-board.ses -mp 40 -mt 1 2>&1 | grep -E 'Auto-routing was|optimization was')
+  "$KPY" freeroute.py import 2>&1 | grep -v 'create wxApp' | tail -1
+  "$KPY" route.py --stage resume 2>&1 | grep -v 'create wxApp'
+  "$KPY" route.py --stage planes 2>&1 | grep -v 'create wxApp'
+  "$KPY" route.py --stage stitch 2>&1 | grep -v 'create wxApp'
+elif [ "$1" != "--no-route" ]; then
+  # Without Freerouting: route.py alone. It has no rip-up, so it leaves connections open on this board.
   "$KPY" route.py --stage power 2>&1 | grep -v 'create wxApp'
-  # 2. the pours reach most GND pads by themselves; fan out only the pads the DRC still lists
   "$KPY" fill.py 2>&1 | grep -v 'create wxApp' | tail -1; drc_quick
   "$KPY" route.py --fanout-drc $B-drc.json 2>&1 | grep -v 'create wxApp'
-  # 3. signals
   "$KPY" route.py --stage signals 2>&1 | grep -v 'create wxApp'
   "$KPY" fill.py 2>&1 | grep -v 'create wxApp' | tail -1; drc_quick
   "$KPY" route.py --fanout-drc $B-drc.json 2>&1 | grep -v 'create wxApp'
