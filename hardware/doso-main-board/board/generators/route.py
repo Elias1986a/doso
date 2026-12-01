@@ -27,7 +27,16 @@ SLACK = 0.035                             # rounding allowance of the grid
 VIA_R, VIA_DRILL = R['via_dia'] / 2, R['via_drill']
 VIA_COST = 60                             # a via costs as much as 3 mm of track
 PLANE = {'GND', '+3V3'}                   # zone nets
-WIDTHS = {True: (0.6, 0.4, 0.25, 0.15), False: (0.15,)}      # power nets try wide first, then neck down
+WIDTHS = {True: (0.6, 0.5, 0.4, 0.3, 0.25), False: (0.15,)}  # power nets try wide first; 0.25 only to leave a fine-pitch pin
+# Routed first, in this order, and locked: the switching loops, the sense resistors, USB and the load cell inputs.
+CRITICAL = ['DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'BOOST_SW', 'VBOOST_IN', 'BB_L1', 'BB_L2',
+            'USB_DP', 'USB_DM', 'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N', '+12V']
+NET_WIDTHS = {'USB_DP': (0.2,), 'USB_DM': (0.2,)}
+# The TMC2209's motor and sense pins sit side by side at 0.5 mm pitch. A wide track leaving one of them walls
+# in its neighbours, and this router keeps one width per connection, so these nets run at 0.3 mm end to end
+# (0.25 if they must). They should be widened by hand once they have fanned out.
+for _n in ('DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2'): NET_WIDTHS[_n] = (0.3, 0.25)
+REAR_ONLY = {'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N'}   # one layer, beside their parts
 OX, OY = D.SHEET_ORIGIN
 W, H = D.BOARD['w'], D.BOARD['h']
 NX, NY = int(round(W / G)) + 1, int(round(H / G)) + 1
@@ -62,6 +71,7 @@ class Router:
         self.names = {v: k for k, v in self.codes.items()}
         self.pads = {}                                         # net -> [dict]
         self.stats = dict(routed=0, failed=[], necked=[], vias=0, length=0.0)
+        self.lock = False
         self._static(); self._pads(); self._existing()
 
     # ---- obstacle map ---------------------------------------------------------------------------
@@ -137,14 +147,14 @@ class Router:
     # ---- copper -----------------------------------------------------------------------------------
     def add_track(self, net, l, a, b, w):
         t = pcbnew.PCB_TRACK(self.b); t.SetStart(pos(*a)); t.SetEnd(pos(*b)); t.SetLayer(LAYER[l])
-        t.SetWidth(FromMM(w)); t.SetNetCode(self.codes[net]); self.b.Add(t)
+        t.SetWidth(FromMM(w)); t.SetNetCode(self.codes[net]); t.SetLocked(self.lock); self.b.Add(t)
         self.stats['length'] += math.hypot(a[0] - b[0], a[1] - b[1]) * G
     def add_via(self, net, ix, iy):
         v = pcbnew.PCB_VIA(self.b); v.SetPosition(pos(ix, iy)); v.SetViaType(pcbnew.VIATYPE_THROUGH)
         v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
         try: v.SetWidth(pcbnew.F_Cu, FromMM(R['via_dia']))        # KiCad 9: width is per layer
         except TypeError: v.SetWidth(FromMM(R['via_dia']))
-        v.SetDrill(FromMM(VIA_DRILL)); v.SetNetCode(self.codes[net]); self.b.Add(v)
+        v.SetDrill(FromMM(VIA_DRILL)); v.SetNetCode(self.codes[net]); v.SetLocked(self.lock); self.b.Add(v)
         self.vias.append((ix, iy, net)); self.stats['vias'] += 1
         self.stamp(net, (0, 1), ix, iy, VIA_R)
         n = int(0.65 / G); self.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
@@ -255,6 +265,7 @@ class Router:
         pads = self.pads.get(net, [])
         if len(pads) < 2: return
         power = net in R['power_nets']
+        widths = NET_WIDTHS.get(net, WIDTHS[power])
         tree = np.zeros((2, NY, NX), dtype=np.uint8)
         def join(p):
             a, b, c, d = self.pad_cells(p)
@@ -271,11 +282,13 @@ class Router:
             if any(tree[l, y, x] for l, x, y in src):              # already touching (stacked pads)
                 join(p); done.append(p); continue
             path = None
-            for width in WIDTHS[power]:
-                tries = ((4.0, 300000), (12.0, 800000), (100.0, 7000000))
-                if width != WIDTHS[power][-1]: tries = tries[:2]       # the board-wide search only at the narrowest width
-                for margin, limit in tries:
-                    path = self.search(net, src, tree, width, self.window_of(src, tree, margin), limit=limit)
+            for layers in (((1,), (0, 1)) if net in REAR_ONLY else ((0, 1),)):
+                for width in widths:
+                    tries = ((4.0, 300000), (12.0, 800000), (100.0, 7000000))
+                    if width != widths[-1] or layers == (1,): tries = tries[:2]   # the board-wide search only as a last resort
+                    for margin, limit in tries:
+                        path = self.search(net, src, tree, width, self.window_of(src, tree, margin), limit=limit, layers=layers)
+                        if path: break
                     if path: break
                 if path: break
             if path is None and id(p) not in retried and todo:      # try again once the rest of the net is in
@@ -286,7 +299,7 @@ class Router:
                     near = self.own[l, max(y - 5, 0):y + 6, max(x - 5, 0):x + 6]
                     free += not ((near != 0) & (near != code)).any()
                 self.stats['failed'].append(f"{net}: {p['ref']}.{p['num']} ({free} of {len(src)} start cells open)"); continue
-            if power and width < WIDTHS[True][0]: self.stats['necked'].append((net, p['ref'], width))
+            if power and width < 0.5: self.stats['necked'].append((net, p['ref'], width))
             self.lay(net, path, width, tree); join(p); done.append(p); self.stats['routed'] += 1
 
     def fanout(self, net, pad):
@@ -326,13 +339,14 @@ class Router:
                     for i in range(n + 1):
                         ix, iy = a[0] + dx * i * (1 if dx else 0), a[1] + dy * i * (1 if dy else 0)
                         ix, iy = a[0] + (b[0] - a[0]) * i // max(n, 1), a[1] + (b[1] - a[1]) * i // max(n, 1)
-                        q = 5                                             # 0.25 mm each way: clearance + half the stub
+                        q = 5 if net not in R['power_nets'] else 6        # clearance + half the stub, in cells
                         near = self.own[l, max(iy - q, 0):iy + q + 1, max(ix - q, 0):ix + q + 1]
                         if ((near != 0) & (near != code)).any(): ok = False; break
                         cells.append((l, ix, iy))
                     if not ok or len(cells) < 3: continue
-                    self.add_track(net, l, cells[0][1:], cells[-1][1:], 0.15)
-                    for _, ix, iy in cells: self.stamp(net, (l,), ix, iy, 0.075)
+                    sw = 0.15 if net not in R['power_nets'] else max(0.15, min(0.25, round(min(wide, tall) - 0.001, 2)))
+                    self.add_track(net, l, cells[0][1:], cells[-1][1:], sw)
+                    for _, ix, iy in cells: self.stamp(net, (l,), ix, iy, sw / 2)
                     p.setdefault('extra', []).append(cells[-1])
 
     def module_ground(self):
@@ -349,22 +363,14 @@ def main():
     board = pcbnew.LoadBoard(BOARD_PATH)
     r = Router(board)
     drc = sys.argv[sys.argv.index('--fanout-drc') + 1] if '--fanout-drc' in sys.argv else None
-    if drc is None:
-        r.module_ground()
-        r.escapes({'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'})
-        nets = [n for n in r.pads if n not in PLANE]
-        def span(n):
-            xs = [p['c'][0] for p in r.pads[n]]; ys = [p['c'][1] for p in r.pads[n]]
-            return (max(xs) - min(xs)) + (max(ys) - min(ys))
-        # shortest nets first: local power loops and decoupling get their place before the long runs cross them
-        nets.sort(key=span)
-        only = os.environ.get('ROUTE_ONLY')
-        if only: nets = [n for n in nets if n in only.split(',')]
-        for i, n in enumerate(nets):
-            r.route_net(n)
-        if not only:
-            for p in r.pads.get('+3V3', []): r.fanout('+3V3', p)
-    else:
+    stage = sys.argv[sys.argv.index('--stage') + 1] if '--stage' in sys.argv else 'all'
+    def span(n):
+        xs = [p['c'][0] for p in r.pads[n]]; ys = [p['c'][1] for p in r.pads[n]]
+        return (max(xs) - min(xs)) + (max(ys) - min(ys))
+    routable = [n for n in r.pads if n not in PLANE]
+    first = [n for n in CRITICAL if n in routable] + sorted((n for n in routable if n in R['power_nets'] and n not in CRITICAL), key=span)
+    rest = sorted((n for n in routable if n not in first), key=span)
+    if drc is not None:
         d = json.load(open(drc)); wanted = set()
         for u in d['unconnected_items']:
             for it in u['items']:
@@ -373,13 +379,23 @@ def main():
         for net, ref, num in sorted(wanted):
             for p in r.pads.get(net, []):
                 if p['ref'] == ref and p['num'] == num: r.fanout(net, p)
+    else:
+        if stage in ('all', 'power'):
+            r.lock = True                         # power and critical nets are not to be ripped up by anything later
+            r.module_ground()
+            r.escapes({'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'})
+            for n in first: r.route_net(n)
+            for p in r.pads.get('+3V3', []): r.fanout('+3V3', p)
+            r.lock = False
+        if stage in ('all', 'signals'):
+            for n in rest: r.route_net(n)
     pcbnew.SaveBoard(BOARD_PATH, board)
     s = r.stats
     print(f"routed {s['routed']} connections, {s['vias']} vias, {s['length']:.0f} mm of track, {len(s['failed'])} failed, in {time.time() - t0:.0f} s")
     if s['necked']:
         worst = {}
         for net, ref, w in s['necked']: worst[net] = min(w, worst.get(net, 9))
-        print('power nets narrower than 0.6 mm somewhere:', ', '.join(f'{n} {w}' for n, w in sorted(worst.items())))
+        print('power nets narrower than 0.5 mm somewhere:', ', '.join(f'{n} {w}' for n, w in sorted(worst.items())))
     for f in s['failed']: print('  not routed:', f)
 
 if __name__ == '__main__':

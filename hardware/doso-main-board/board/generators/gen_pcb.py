@@ -140,8 +140,8 @@ def build(out_path):
                 if nm not in nets:
                     ni = pcbnew.NETINFO_ITEM(board, nm); board.Add(ni); nets[nm] = ni
                 pad.SetNet(nets[nm])
-            if c['ref'] in ('U2', 'U4', 'U5') and pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
-                pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)      # thermal vias: solid into the planes
+            if (c['ref'] in ('U2', 'U4', 'U5') or (c['ref'] == 'J1' and num == 'S1')) and pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
+                pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)      # thermal vias and the USB shell: solid into the planes
         missing = set(c['nets']) - seen
         if missing: raise RuntimeError(f"{c['ref']}: footprint {c['fp']} has no pads {sorted(missing)}")
         f.SetPath(pcbnew.KIID_PATH('/' + D.sym_uuid(c['ref'])))
@@ -150,7 +150,7 @@ def build(out_path):
         back = f.GetLayer() == pcbnew.B_Cu
         small = len(f.Pads()) <= 3
         f.Reference().SetLayer(pcbnew.B_Fab if back else pcbnew.F_Fab)       # designators on the assembly drawing only
-        size = 0.5 if small else 0.9
+        size = 0.6 if small else 1.0
         f.Reference().SetTextSize(VECTOR2I(FromMM(size), FromMM(size))); f.Reference().SetTextThickness(FromMM(size * 0.15))
         f.Reference().SetPosition(f.GetBoundingBox(False).GetCenter())
         f.Value().SetVisible(False)
@@ -178,16 +178,32 @@ def build(out_path):
     add_zone(board, nets['GND'], pcbnew.F_Cu, whole, 'GND front')
     add_zone(board, nets['GND'], pcbnew.B_Cu, whole, 'GND rear')
 
-    # silkscreen on the rear (component side)
+    # silkscreen on the rear (component side): board name and a label above each connector, each moved to
+    # the nearest spot where it covers no pad and no other part's outline
     add_text(board, 'DOSO main board v1', 40, 68.3, pcbnew.B_SilkS, 1.2, 0.18)
     labels = {'J1': 'USB', 'J6': 'USB2', 'J2': 'MOTOR', 'J3': 'CELL 1', 'J4': 'CELL 2', 'J5': 'OLED'}
+    boxes = {}
     for f in board.GetFootprints():
-        lab = labels.get(f.GetReference())
-        if lab:
-            bb = f.GetBoundingBox(False)
-            cx = ToMM(bb.GetCenter().x) - OX; top = H - (ToMM(bb.GetTop()) - OY)
-            if f.GetReference() == 'J5': add_text(board, lab, cx - 5.5, H - (ToMM(bb.GetCenter().y) - OY), pcbnew.B_SilkS, 1.0, 0.15, rot=90)
-            else: add_text(board, lab, cx, top + 1.0, pcbnew.B_SilkS, 1.0, 0.15)
+        if f.GetLayer() != pcbnew.B_Cu: continue
+        cy = f.GetCourtyard(pcbnew.B_CrtYd)
+        bb = cy.BBox() if cy.OutlineCount() and f.GetReference() != 'U1' else f.GetBoundingBox(False)
+        boxes[f.GetReference()] = (ToMM(bb.GetLeft()) - OX, H - (ToMM(bb.GetBottom()) - OY), ToMM(bb.GetRight()) - OX, H - (ToMM(bb.GetTop()) - OY))
+    def clear(x0, y0, x1, y1):
+        return x0 > 0.8 and x1 < W - 0.8 and y0 > 0.8 and y1 < H - 0.8 and not any(
+            x0 < b[2] and b[0] < x1 and y0 < b[3] and b[1] < y1 for b in boxes.values())
+    for ref, lab in labels.items():
+        b = boxes[ref]; w, h = len(lab) * 0.95 + 0.4, 1.5
+        cx0, cy0 = (b[0] + b[2]) / 2, b[3] + 1.0
+        best = None
+        for dy in [i * 0.25 for i in range(0, 40)]:
+            for dx in [i * 0.5 for i in range(-16, 17)]:
+                x, y = cx0 + dx, cy0 + dy
+                if clear(x - w / 2, y - h / 2, x + w / 2, y + h / 2):
+                    d = abs(dx) + dy * 1.5
+                    if best is None or d < best[0]: best = (d, x, y)
+        if best:
+            add_text(board, lab, best[1], best[2], pcbnew.B_SilkS, 1.0, 0.15)
+            boxes['label:' + ref] = (best[1] - w / 2, best[2] - h / 2, best[1] + w / 2, best[2] + h / 2)
     pcbnew.SaveBoard(out_path, board)
     return board
 

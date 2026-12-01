@@ -16,7 +16,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD_DIR = os.path.normpath(os.path.join(HERE, '..'))
 SHARE = next(p for p in (os.environ.get('KICAD_SHARE', ''), '/Applications/KiCad/KiCad.app/Contents/SharedSupport',
                          '/usr/share/kicad') if p and os.path.isdir(p))
-GAP = 0.15           # extra space between two courtyards
+GAP = 0.3            # extra space between two courtyards, so tracks can pass between parts
+# Routing room kept free around the fine-pitch chips (mm beyond their courtyard): their pins must be able
+# to fan out. Without it the charger's battery pins ended up walled in by its own decoupling.
+MOAT = {'U4': 1.3, 'U5': 1.1, 'U6': 1.1, 'U2': 1.3, 'U3': 0.9, 'U1': 1.2, 'U8': 0.6, 'U9': 0.6, 'Q1': 0.7, 'Q2': 0.6, 'Q4': 0.6}
 STEP = 0.25          # search grid
 EDGE = 0.6           # courtyard to board edge
 W, H = D.BOARD['w'], D.BOARD['h']
@@ -75,7 +78,7 @@ def main():
     def commit(ref, x, y, rot, side):
         court, body, pads = shape(comps[ref], rot, side)
         place[ref] = (round(x, 3), round(y, 3), rot, side)
-        (rear if side == 'B' else front).append(moved(court, x, y))
+        (rear if side == 'B' else front).append(moved(court, x, y, MOAT.get(ref, 0.0)))
         for num, px, py, r, hole in pads:
             padpos[(ref, num)] = (x + px, y + py)
             if hole and ref not in VIA_PARTS: through.append((x + px - r, y + py - r, x + px + r, y + py + r))

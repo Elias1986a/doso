@@ -12,14 +12,19 @@ B=../doso-main-board
 "$KICAD_CLI" sch export netlist --format kicadsexpr -o $B.net $B.kicad_sch 2>&1 | grep -v Fontconfig | tail -1
 "$KPY" gen_place.py 2>&1 | grep -v 'create wxApp' | grep -v '^fixed'
 "$KPY" gen_pcb.py 2>&1 | grep -v 'create wxApp' | tail -1
+drc_quick() { "$KICAD_CLI" pcb drc --severity-all --format json --units mm -o $B-drc.json $B.kicad_pcb 2>&1 | grep unconnected; }
 if [ "$1" != "--no-route" ]; then
-  "$KPY" route.py 2>&1 | grep -v 'create wxApp'
-  # second pass: the pours reach most GND pads by themselves; fan out only the ones the DRC still lists
-  "$KPY" fill.py 2>&1 | grep -v 'create wxApp' | tail -1
-  "$KICAD_CLI" pcb drc --severity-all --format json --units mm -o $B-drc.json $B.kicad_pcb 2>&1 | grep unconnected
+  # 1. switching loops, sense resistors, USB, load cell inputs and every power net: wide and locked; +3V3 fan-out
+  "$KPY" route.py --stage power 2>&1 | grep -v 'create wxApp'
+  # 2. the pours reach most GND pads by themselves; fan out only the pads the DRC still lists
+  "$KPY" fill.py 2>&1 | grep -v 'create wxApp' | tail -1; drc_quick
+  "$KPY" route.py --fanout-drc $B-drc.json 2>&1 | grep -v 'create wxApp'
+  # 3. signals
+  "$KPY" route.py --stage signals 2>&1 | grep -v 'create wxApp'
+  "$KPY" fill.py 2>&1 | grep -v 'create wxApp' | tail -1; drc_quick
   "$KPY" route.py --fanout-drc $B-drc.json 2>&1 | grep -v 'create wxApp'
 fi
-"$KPY" fill.py 2>&1 | grep -v 'create wxApp' | tail -1
+"$KPY" finalize.py 2>&1 | grep -v 'create wxApp' | tail -1
 "$KICAD_CLI" pcb drc --severity-all --schematic-parity --format json --units mm -o $B-drc.json $B.kicad_pcb 2>&1 | grep Found
 python3 - <<'PY'
 import collections, json
