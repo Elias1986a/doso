@@ -21,19 +21,24 @@ W, H = D.BOARD['w'], D.BOARD['h']
 
 # Design rules. PCBWay standard capabilities, https://www.pcbway.com/capabilities.html (read 2026-12-01):
 # minimum trace 0.1 mm, minimum spacing 0.1 mm, drills 0.15 to 6.0 mm (below 0.2 mm costs extra), minimum
-# annular ring 0.15 mm, via hole to hole 11 mil (0.28 mm), inner-layer hole to copper 7 mil (0.18 mm) for
-# four layers. The rules below stay clear of every one of those limits.
+# annular ring 0.15 mm, via hole to hole 11 mil (0.28 mm), inner-layer hole to copper 7 mil (0.18 mm) as read
+# for four layers (the six-layer figure was not read separately; 0.25 mm is used here). The rules below stay
+# clear of every one of those limits. Through vias only: no blind or buried vias.
 RULES = dict(track=0.15, clearance=0.15, min_track=0.127, min_clearance=0.127,
              via_dia=0.6, via_drill=0.3, min_via_dia=0.5, min_drill=0.2, min_annular=0.15,
              hole_clearance=0.25, hole_to_hole=0.3, edge_clearance=0.3,
              power_track=0.5, power_nets=['VBUS', 'VBUS_IN', 'VBAT', 'BAT_P', 'BAT_N', 'VSYS', 'VBOOST_IN',
                                           'BOOST_SW', '+12V', '+3V3', '+3V0A', 'BB_L1', 'BB_L2', 'PROT_D',
                                           'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'DRV_BRA', 'DRV_BRB'],
-             # the TMC2209's motor and sense pins are neighbours at 0.5 mm pitch: these nets leave it at 0.3 mm
+             # the TMC2209's motor and sense pins are neighbours at 0.5 mm pitch. route.py runs these nets at
+             # 0.5 mm with a 0.25 mm neck at the pin; 0.3 mm is the class width for whatever Freerouting finishes
              neck_track=0.3, neck_nets=['MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'DRV_BRA', 'DRV_BRB'])
-# Stackup: front signal / ground plane / power plane (+3V3) / rear signal and parts.
+# Stackup, six layers, 1.6 mm (PCBWay standard): front signal / In1 ground plane / In2 signal (mostly
+# horizontal) / In3 signal (mostly vertical) / In4 power plane (+3V3) / rear signal and parts.
 LAYERS = [(pcbnew.F_Cu, 'F.Cu', pcbnew.LT_SIGNAL), (pcbnew.In1_Cu, 'In1.Cu', pcbnew.LT_POWER),
-          (pcbnew.In2_Cu, 'In2.Cu', pcbnew.LT_POWER), (pcbnew.B_Cu, 'B.Cu', pcbnew.LT_SIGNAL)]
+          (pcbnew.In2_Cu, 'In2.Cu', pcbnew.LT_SIGNAL), (pcbnew.In3_Cu, 'In3.Cu', pcbnew.LT_SIGNAL),
+          (pcbnew.In4_Cu, 'In4.Cu', pcbnew.LT_POWER), (pcbnew.B_Cu, 'B.Cu', pcbnew.LT_SIGNAL)]
+assert len(LAYERS) == D.BOARD['layers']
 
 def mm(x, y): return VECTOR2I(FromMM(OX + x), FromMM(OY + H - y))
 
@@ -100,7 +105,7 @@ def keepout(board, pts, layers, name, tracks=True, vias=True, pour=True, footpri
 
 def build(out_path):
     board = pcbnew.BOARD()
-    board.SetCopperLayerCount(4)
+    board.SetCopperLayerCount(len(LAYERS))
     for layer, name, kind in LAYERS:
         board.SetLayerName(layer, name); board.SetLayerType(layer, kind)
     ds = board.GetDesignSettings(); R = RULES
@@ -181,7 +186,7 @@ def build(out_path):
 
     whole = [(0, 0), (W, 0), (W, H), (0, H)]
     add_zone(board, nets['GND'], pcbnew.In1_Cu, whole, 'GND plane')
-    add_zone(board, nets['+3V3'], pcbnew.In2_Cu, whole, '3V3 plane')
+    add_zone(board, nets['+3V3'], pcbnew.In4_Cu, whole, '3V3 plane')
     add_zone(board, nets['GND'], pcbnew.F_Cu, whole, 'GND front')
     add_zone(board, nets['GND'], pcbnew.B_Cu, whole, 'GND rear')
 

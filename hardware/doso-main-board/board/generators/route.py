@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Route the Doso main board. Run with KiCad's Python after gen_pcb.py.
 
-A plain grid router: every net is connected pad by pad with an A* search over the two outer copper
-layers (0.05 mm grid, 45 degree moves, vias between front and rear). Copper already on the board is
+A plain grid router: every net is connected pad by pad with an A* search over the four signal layers
+(front, In2, In3, rear; 0.05 mm grid, 45 degree moves, through vias). In2 prefers horizontal runs and In3
+vertical ones, so the two inner layers do not fight. Copper already on the board is
 grown by clearance + half the track width before each search, so whatever the search finds is legal.
 GND and +3V3 are not routed as tracks: they live on the inner planes (and GND pours), and their surface
 mount pads get a short stub and a via ("fan-out").
@@ -27,21 +28,24 @@ SLACK = 0.035                             # rounding allowance of the grid
 VIA_R, VIA_DRILL = R['via_dia'] / 2, R['via_drill']
 VIA_COST = 60                             # a via costs as much as 3 mm of track
 PLANE = {'GND', '+3V3'}                   # zone nets
-WIDTHS = {True: (0.6, 0.5, 0.4, 0.3, 0.25), False: (0.15,)}  # power nets try wide first; 0.25 only to leave a fine-pitch pin
+WIDTHS = {True: (0.5, 0.4, 0.3), False: (0.15,)}   # power nets try wide first
+NECK, NECK_W = 1.5, 0.25                  # within NECK mm of a fine-pitch pad a power track may be NECK_W wide
 # Routed first, in this order, and locked: the switching loops, the sense resistors, USB and the load cell inputs.
-CRITICAL = ['DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'BOOST_SW', 'VBOOST_IN', 'BB_L1', 'BB_L2',
-            'USB_DP', 'USB_DM', 'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N', '+12V']
+CRITICAL = ['USB_DP', 'USB_DM', 'DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'BOOST_SW', 'VBOOST_IN', 'BB_L1', 'BB_L2',
+            'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N', '+12V', 'VSYS']
 NET_WIDTHS = {'USB_DP': (0.2,), 'USB_DM': (0.2,)}
-# The TMC2209's motor and sense pins sit side by side at 0.5 mm pitch. A wide track leaving one of them walls
-# in its neighbours, and this router keeps one width per connection, so these nets run at 0.3 mm end to end
-# (0.25 if they must). They should be widened by hand once they have fanned out.
-for _n in ('DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2'): NET_WIDTHS[_n] = (0.3, 0.25)
+# The TMC2209's motor and sense pins sit side by side at 0.5 mm pitch: these nets leave the pin at NECK_W and
+# widen to 0.5 mm once clear of it. The converter loops and supply rails try 0.8 mm first.
+for _n in ('DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2'): NET_WIDTHS[_n] = (0.5, 0.3)
+for _n in ('BB_L1', 'BB_L2', 'BOOST_SW', '+12V', 'VSYS', 'VBUS', 'VBUS_IN', 'VBOOST_IN', 'VBAT'): NET_WIDTHS[_n] = (0.8, 0.5, 0.4, 0.3)
 FINE = {'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'}       # fine-pitch parts whose pins need a way out
-REAR_ONLY = {'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N'}   # one layer, beside their parts
+REAR_ONLY = {'USB_DP', 'USB_DM', 'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N'}   # rear layer first: beside their parts, no vias
 OX, OY = D.SHEET_ORIGIN
 W, H = D.BOARD['w'], D.BOARD['h']
 NX, NY = int(round(W / G)) + 1, int(round(H / G)) + 1
-LAYER = [pcbnew.F_Cu, pcbnew.B_Cu]
+LAYER = [pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.In3_Cu, pcbnew.B_Cu]     # signal layers; In1 (GND) and In4 (+3V3) are planes
+NL = len(LAYER); ALL = tuple(range(NL)); REAR = NL - 1
+DIRCOST = {1: (1.0, 1.7), 2: (1.7, 1.0)}   # layer -> cost of a horizontal, vertical step
 BOARD_PATH = os.path.join(P.BOARD_DIR, D.NAME + '.kicad_pcb')
 
 def cell(xmm, ymm): return int(round((xmm - OX) / G)), int(round((ymm - OY) / G))
@@ -65,7 +69,7 @@ def dilate(mask, r_mm):
 class Router:
     def __init__(self, board):
         self.b = board
-        self.own = np.zeros((2, NY, NX), dtype=np.int32)       # 0 free, net code, -1 fixed obstacle
+        self.own = np.zeros((NL, NY, NX), dtype=np.int32)       # 0 free, net code, -1 fixed obstacle
         self.novia = np.zeros((NY, NX), dtype=bool)            # no via centre here
         self.link = np.zeros((NY, NX), dtype=bool)             # front and rear copper are joined here (via or through-hole pad)
         self.vias = []                                         # (ix, iy, net)
@@ -92,11 +96,11 @@ class Router:
         self.own[:, :, :int(e / G) + 1] = -1; self.own[:, :, NX - int(e / G) - 1:] = -1
         self.own[:, :int(e / G) + 1, :] = -1; self.own[:, NY - int(e / G) - 1:, :] = -1
         n = D.NOTCH
-        self.box((0, 1), OX + W - n['depth'], OY + H - n['y1'], OX + W, OY + H - n['y0'], -1, e)
-        self.box((0, 1), *self.brd(D.ANT_KEEPOUT), -1)
-        self.box((0, 1), *self.brd(D.ANT_FLANK), -1)
+        self.box(ALL, OX + W - n['depth'], OY + H - n['y1'], OX + W, OY + H - n['y0'], -1, e)
+        self.box(ALL, *self.brd(D.ANT_KEEPOUT), -1)
+        self.box(ALL, *self.brd(D.ANT_FLANK), -1)
         for hx, hy in D.BOARD['holes']:
-            self.box((0, 1), OX + hx - 3, OY + H - hy - 3, OX + hx + 3, OY + H - hy + 3, -1)
+            self.box(ALL, OX + hx - 3, OY + H - hy - 3, OX + hx + 3, OY + H - hy + 3, -1)
     def _pads(self):
         for f in self.b.GetFootprints():
             ref = f.GetReference()
@@ -106,7 +110,7 @@ class Router:
                 net = p.GetNetname(); code = p.GetNetCode()
                 layers = [i for i, l in enumerate(LAYER) if p.IsOnLayer(l)]
                 hole = p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH)
-                if hole: layers = [0, 1]
+                if hole: layers = list(ALL)
                 routable = code > 0 and not net.startswith('unconnected-')
                 bare = p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH      # no annulus: the hole clearance rule applies
                 self.box(layers, x0, y0, x1, y1, code if routable else -1, G / 2 + (R['hole_clearance'] - CLR if bare else 0))
@@ -131,11 +135,12 @@ class Router:
             if net not in self.codes: continue
             if t.Type() == pcbnew.PCB_VIA_T:
                 ix, iy = cell(ToMM(t.GetPosition().x), ToMM(t.GetPosition().y))
-                self.stamp(net, (0, 1), ix, iy, VIA_R); self.vias.append((ix, iy, net))
+                self.stamp(net, ALL, ix, iy, VIA_R); self.vias.append((ix, iy, net))
                 n = int(0.65 / G); self.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
                 k = int(VIA_R / G); self.link[max(iy - k, 0):iy + k + 1, max(ix - k, 0):ix + k + 1] = True
             else:
-                l = 0 if t.GetLayer() == pcbnew.F_Cu else 1
+                if t.GetLayer() not in LAYER: continue
+                l = LAYER.index(t.GetLayer())
                 a = cell(ToMM(t.GetStart().x), ToMM(t.GetStart().y)); b = cell(ToMM(t.GetEnd().x), ToMM(t.GetEnd().y))
                 n = max(abs(b[0] - a[0]), abs(b[1] - a[1]), 1)
                 for i in range(n + 1):
@@ -162,7 +167,7 @@ class Router:
         v.SetDrill(FromMM(VIA_DRILL)); v.SetNetCode(self.codes[net]); v.SetLocked(self.lock); self.b.Add(v)
         self.vias.append((ix, iy, net)); self.stats['vias'] += 1
         k = int(VIA_R / G); self.link[max(iy - k, 0):iy + k + 1, max(ix - k, 0):ix + k + 1] = True
-        self.stamp(net, (0, 1), ix, iy, VIA_R)
+        self.stamp(net, ALL, ix, iy, VIA_R)
         n = int(0.65 / G); self.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
     def stamp(self, net, layers, ix, iy, r_mm, tree=None):
         n = int(math.ceil(r_mm / G)); code = self.codes[net]
@@ -173,7 +178,7 @@ class Router:
             if tree is not None: tree[l, y0:y1 + 1, x0:x1 + 1] = 1
 
     # ---- search -----------------------------------------------------------------------------------
-    def search(self, net, sources, tree, width, window, want_via_spot=False, layers=(0, 1), limit=600000):
+    def search(self, net, sources, tree, width, window, want_via_spot=False, layers=ALL, limit=600000, neck=None):
         """A* from the source cells to any cell of tree (or, for a fan-out, to a legal via spot).
         Returns the path as [(layer, ix, iy)] or None."""
         code = self.codes[net]
@@ -182,20 +187,23 @@ class Router:
         sub = self.own[:, wy0:wy1 + 1, wx0:wx1 + 1]
         foreign = (sub != 0) & (sub != code)
         blk = dilate(foreign, CLR + width / 2 + SLACK)
+        if neck is not None and neck[0] < width:
+            nm = neck[1][wy0:wy1 + 1, wx0:wx1 + 1]
+            if nm.any(): blk = np.where(nm[None], dilate(foreign, CLR + neck[0] / 2 + SLACK), blk)
         vblk = dilate(foreign, CLR + VIA_R + SLACK)
-        viaok = ~(vblk[0] | vblk[1] | self.novia[wy0:wy1 + 1, wx0:wx1 + 1])
+        viaok = ~(vblk.any(axis=0) | self.novia[wy0:wy1 + 1, wx0:wx1 + 1])
         # copper just outside the cut-out is invisible here, so the rim of the cut-out is out of bounds
         rim = int(math.ceil((CLR + VIA_R + SLACK) / G)) + 1
         for a in (blk, ):
             a[:, :rim, :] = True; a[:, -rim:, :] = True; a[:, :, :rim] = True; a[:, :, -rim:] = True
         viaok[:rim, :] = False; viaok[-rim:, :] = False; viaok[:, :rim] = False; viaok[:, -rim:] = False
         ww, wh = wx1 - wx0 + 1, wy1 - wy0 + 1
-        B = [blk[0].tobytes(), blk[1].tobytes()]
+        B = [blk[l].tobytes() for l in ALL]
         V = viaok.tobytes()
-        T = [tree[0, wy0:wy1 + 1, wx0:wx1 + 1].tobytes(), tree[1, wy0:wy1 + 1, wx0:wx1 + 1].tobytes()] if tree is not None else None
+        T = [tree[l, wy0:wy1 + 1, wx0:wx1 + 1].tobytes() for l in ALL] if tree is not None else None
         # heuristic anchor: centre of the target cells inside the window
         if tree is not None:
-            ys, xs = np.nonzero(tree[0, wy0:wy1 + 1, wx0:wx1 + 1] | tree[1, wy0:wy1 + 1, wx0:wx1 + 1])
+            ys, xs = np.nonzero(tree[:, wy0:wy1 + 1, wx0:wx1 + 1].any(axis=0))
             if len(xs) == 0: return None
             pick = np.linspace(0, len(xs) - 1, min(len(xs), 12)).astype(int)
             anchors = [(int(xs[i]), int(ys[i])) for i in pick]
@@ -216,7 +224,10 @@ class Router:
             k = (l * wh + y) * ww + x
             g[k] = 0.0; parent[k] = -1; heapq.heappush(heap, (h(x, y), k))
         plane = wh * ww; done = None
-        moves = ((1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 1.4142), (1, -1, 1.4142), (-1, 1, 1.4142), (-1, -1, 1.4142))
+        MOVES = []
+        for l in ALL:
+            hc, vc = DIRCOST.get(l, (1.0, 1.0)); dc = 1.4142 * (hc + vc) / 2
+            MOVES.append(((1, 0, hc), (-1, 0, hc), (0, 1, vc), (0, -1, vc), (1, 1, dc), (1, -1, dc), (-1, 1, dc), (-1, -1, dc)))
         while heap and limit:
             f, k = heapq.heappop(heap)
             l, i = divmod(k, plane); y, x = divmod(i, ww); gk = g[k]
@@ -224,7 +235,7 @@ class Router:
             limit -= 1
             if T is not None and T[l][i]: done = k; break
             if want_via_spot and V[i] and gk >= 0.25 / G: done = k; break
-            for dx, dy, c in moves:
+            for dx, dy, c in MOVES[l]:
                 nx, ny = x + dx, y + dy
                 if not (0 <= nx < ww and 0 <= ny < wh): continue
                 ni = ny * ww + nx
@@ -232,9 +243,9 @@ class Router:
                 nk = l * plane + ni; ng = gk + c
                 if ng < g.get(nk, 1e18):
                     g[nk] = ng; parent[nk] = k; heapq.heappush(heap, (ng + h(nx, ny), nk))
-            if len(layers) == 2 and not want_via_spot and V[i]:
-                ol = 1 - l
-                if not B[ol][i]:
+            if len(layers) > 1 and not want_via_spot and V[i]:
+                for ol in layers:
+                    if ol == l or B[ol][i]: continue
                     nk = ol * plane + i; ng = gk + VIA_COST
                     if ng < g.get(nk, 1e18):
                         g[nk] = ng; parent[nk] = k; heapq.heappush(heap, (ng + h(x, y), nk))
@@ -244,26 +255,28 @@ class Router:
             l, i = divmod(k, plane); y, x = divmod(i, ww); path.append((l, x + wx0, y + wy0)); k = parent[k]
         return path[::-1]
 
-    def lay(self, net, path, width, tree=None):
-        """Turn a cell path into tracks and vias and record the copper."""
-        seg_start = path[0]; prev = path[0]; direction = None
-        for cur in path[1:] + [None]:
-            d = None
-            if cur is not None and cur[0] == prev[0]: d = (cur[1] - prev[1], cur[2] - prev[2])
-            if d != direction or cur is None or cur[0] != prev[0]:
-                if direction is not None and (seg_start[1], seg_start[2]) != (prev[1], prev[2]):
-                    self.add_track(net, seg_start[0], seg_start[1:], prev[1:], width)
-                if cur is not None and cur[0] != prev[0]:
-                    self.add_via(net, prev[1], prev[2])
-                    if tree is not None: tree[:, prev[2], prev[1]] = 1
-                    seg_start = cur; direction = None; prev = cur; continue
-                seg_start = prev; direction = d
-            prev = cur if cur is not None else prev
-        for l, ix, iy in path: self.stamp(net, (l,), ix, iy, width / 2, tree)
+    def lay(self, net, path, width, tree=None, neck=None):
+        """Turn a cell path into tracks and vias and record the copper. Inside the neck area of a
+        fine-pitch pad (neck = (narrow width, mask)) the track is drawn at the narrow width."""
+        def wof(c): return neck[0] if neck is not None and neck[0] < width and neck[1][c[2], c[1]] else width
+        run = None                                   # (layer, start cell, direction, width)
+        def flush(end):
+            if run is not None and run[1][1:] != end[1:]: self.add_track(net, run[0], run[1][1:], end[1:], run[3])
+        for a, b in zip(path, path[1:]):
+            if a[0] != b[0]:
+                flush(a); run = None
+                self.add_via(net, a[1], a[2])
+                if tree is not None: tree[:, a[2], a[1]] = 1
+                continue
+            d = (b[1] - a[1], b[2] - a[2]); w = min(wof(a), wof(b))
+            if run is None or run[2] != d or run[3] != w:
+                flush(a); run = (a[0], a, d, w)
+        flush(path[-1])
+        for c in path: self.stamp(net, (c[0],), c[1], c[2], wof(c) / 2, tree)
 
     def window_of(self, cells, tree, margin_mm):
         xs = [c[1] for c in cells]; ys = [c[2] for c in cells]
-        ty, tx = np.nonzero(tree[0] | tree[1])
+        ty, tx = np.nonzero(tree.any(axis=0))
         m = int(margin_mm / G)
         return (min(min(xs), int(tx.min())) - m, min(min(ys), int(ty.min())) - m, max(max(xs), int(tx.max())) + m, max(max(ys), int(ty.max())) + m)
 
@@ -279,15 +292,25 @@ class Router:
                     xx, yy = x + dx, y + dy
                     if 0 <= xx < NX and 0 <= yy < NY and not tree[l, yy, xx] and own[l, yy, xx] == code:
                         tree[l, yy, xx] = 1; stack.append((l, xx, yy))
-            if link[y, x] and not tree[1 - l, y, x] and own[1 - l, y, x] == code:
-                tree[1 - l, y, x] = 1; stack.append((1 - l, x, y))
+            if link[y, x]:
+                for ol in ALL:
+                    if not tree[ol, y, x] and own[ol, y, x] == code:
+                        tree[ol, y, x] = 1; stack.append((ol, x, y))
 
     def route_net(self, net, resume=False):
         pads = self.pads.get(net, [])
         if len(pads) < 2: return
         power = net in R['power_nets']
         widths = NET_WIDTHS.get(net, WIDTHS[power])
-        tree = np.zeros((2, NY, NX), dtype=np.uint8)
+        tree = np.zeros((NL, NY, NX), dtype=np.uint8)
+        neck = None
+        if power:
+            nm = np.zeros((NY, NX), dtype=bool)
+            for p in pads:
+                if p['ref'] in FINE and not p['hole']:
+                    x0, y0, x1, y1 = p['box']; a, b = cell(x0 - NECK, y0 - NECK); c, d = cell(x1 + NECK, y1 + NECK)
+                    nm[max(b, 0):d + 1, max(a, 0):c + 1] = True
+            if nm.any(): neck = (NECK_W, nm)
         def join(p):
             a, b, c, d = self.pad_cells(p)
             for l in p['layers']: tree[l, b:d + 1, a:c + 1] = 1
@@ -305,12 +328,12 @@ class Router:
             if any(tree[l, y, x] for l, x, y in src):              # already joined (stacked pads, or routed earlier)
                 join(p); done.append(p); continue
             path = None
-            for layers in (((1,), (0, 1)) if net in REAR_ONLY else ((0, 1),)):
+            for layers in (((REAR,), ALL) if net in REAR_ONLY else (ALL,)):
                 for width in widths:
                     tries = ((4.0, 300000), (12.0, 800000), (100.0, 7000000))
-                    if width != widths[-1] or layers == (1,): tries = tries[:2]   # the board-wide search only as a last resort
+                    if width != widths[-1] or layers == (REAR,): tries = tries[:2]   # the board-wide search only as a last resort
                     for margin, limit in tries:
-                        path = self.search(net, src, tree, width, self.window_of(src, tree, margin), limit=limit, layers=layers)
+                        path = self.search(net, src, tree, width, self.window_of(src, tree, margin), limit=limit, layers=layers, neck=neck)
                         if path: break
                     if path: break
                 if path: break
@@ -323,7 +346,7 @@ class Router:
                     free += not ((near != 0) & (near != code)).any()
                 self.stats['failed'].append(f"{net}: {p['ref']}.{p['num']} ({free} of {len(src)} start cells open)"); continue
             if power and width < 0.5: self.stats['necked'].append((net, p['ref'], width))
-            self.lay(net, path, width, tree); join(p); done.append(p); self.stats['routed'] += 1
+            self.lay(net, path, width, tree, neck); join(p); done.append(p); self.stats['routed'] += 1
 
     def fanout(self, net, pad):
         """Stub and via from a surface-mount pad to the plane of its net."""
@@ -376,15 +399,14 @@ class Router:
         """Make every surface-mount pad of a plane net reach its plane: either its copper already hangs on a
         via or through-hole pad of the net, or it gets its own via, or a track to copper that has one."""
         code = self.codes[net]
-        tree = np.zeros((2, NY, NX), dtype=np.uint8)
-        ys, xs = np.nonzero(self.link & ((self.own[0] == code) | (self.own[1] == code)))
-        self.grow(net, tree, [(l, int(x), int(y)) for x, y in zip(xs, ys) for l in (0, 1)])
+        tree = np.zeros((NL, NY, NX), dtype=np.uint8)
+        ys, xs = np.nonzero(self.link & (self.own == code).any(axis=0))
+        self.grow(net, tree, [(l, int(x), int(y)) for x, y in zip(xs, ys) for l in ALL])
         joined = vias = tracks = 0
         for p in self.pads.get(net, []):
             if p['hole'] or p['ref'] in skip: continue
             a, b, c, d = self.pad_cells(p)
             src = [(l, x, y) for l in p['layers'] for y in range(b, d + 1) for x in range(a, c + 1)]
-            probe = np.zeros((2, NY, NX), dtype=np.uint8) if False else None
             # does copper already on this pad lead to the plane?
             before = int(tree.sum())
             if any(tree[l, y, x] for l, x, y in src): joined += 1; continue
@@ -393,7 +415,7 @@ class Router:
             n_fail = len(self.stats['failed'])
             if self.fanout(net, p):
                 vx, vy = self.vias[-1][0], self.vias[-1][1]
-                self.grow(net, tree, [(0, vx, vy), (1, vx, vy)]); vias += 1; continue
+                self.grow(net, tree, [(l, vx, vy) for l in ALL]); vias += 1; continue
             del self.stats['failed'][n_fail:]
             path = None
             for width in (0.3, 0.15):
@@ -411,7 +433,7 @@ class Router:
         code = self.codes['GND']
         foreign = (self.own != 0) & (self.own != code)
         vb = dilate(foreign, CLR + VIA_R + SLACK)
-        ok = ~(vb[0] | vb[1])
+        ok = ~vb.any(axis=0)
         n = int(pitch / G); placed = 0
         for iy in range(n, NY - n, n):
             for ix in range(n, NX - n, n):

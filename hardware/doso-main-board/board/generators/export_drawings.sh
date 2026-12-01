@@ -12,3 +12,4 @@ mkdir -p ../drawings
 "$KICAD_CLI" pcb export pdf --layers "B.Fab,B.SilkS,Edge.Cuts" --mirror --mode-single --black-and-white -o ../drawings/placement-rear.pdf $B 2>&1 | tail -1
 "$KICAD_CLI" pcb export pdf --layers "F.Fab,F.SilkS,Dwgs.User,Edge.Cuts" --mode-single --black-and-white -o ../drawings/placement-front.pdf $B 2>&1 | tail -1
 "$KICAD_CLI" pcb export pdf --layers "F.Cu,B.Cu,Edge.Cuts" --mode-single -o ../drawings/copper-outer.pdf $B 2>&1 | tail -1
+"$KICAD_CLI" pcb export pdf --layers "In2.Cu,In3.Cu,Edge.Cuts" --mode-single -o ../drawings/copper-inner.pdf $B 2>&1 | tail -1
