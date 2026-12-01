@@ -30,7 +30,7 @@ DECISIONS = dict(
     screen='Waveshare 2.42in OLED, SSD1309, 128x64, 7-pin cable; 4-wire SPI, the mode the module ships in '
            '(2026-12-01: I2C would need two resistors moved on the module with a soldering iron)',
     motor='StepperOnline 17HS08-1004S, NEMA 17, 20 mm long, 1.0 A per phase (Kingpin 2026-12-01); bought outside',
-    load_cell='SparkFun SEN-14728 (TAL221, 500 g mini straight bar), picked 2026-12-01; bought through the BOM',
+    load_cell='SparkFun SEN-14728 (TAL221, 500 g mini straight bar); 500 g confirmed by Kingpin 2026-12-01 ("500 it is"); bought through the BOM',
     scale='load cell in the base under the jar; two inputs on the board',
 )
 
