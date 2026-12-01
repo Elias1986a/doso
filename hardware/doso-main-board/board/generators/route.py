@@ -31,13 +31,19 @@ PLANE = {'GND', '+3V3'}                   # zone nets
 WIDTHS = {True: (0.5, 0.4, 0.3), False: (0.15,)}   # power nets try wide first
 NECK, NECK_W = 1.5, 0.25                  # within NECK mm of a fine-pitch pad a power track may be NECK_W wide
 # Routed first, in this order, and locked: the switching loops, the sense resistors, USB and the load cell inputs.
-CRITICAL = ['USB_DP', 'USB_DM', 'DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'BOOST_SW', 'VBOOST_IN', 'BB_L1', 'BB_L2',
+# The driver's logic lines come second: they are short, and the pin plan lets them fan out side by side from
+# the module corner to the driver, but only while nothing else has been laid across that corner.
+CRITICAL = ['USB_DP', 'USB_DM', 'STEP', 'DIR', 'DRV_UART_TX', 'DRV_UART_RX', 'DRV_DIAG', 'DRV_EN', 'DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'BOOST_SW', 'VBOOST_IN', 'BB_L1', 'BB_L2',
             'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N', '+12V', 'VSYS']
 NET_WIDTHS = {'USB_DP': (0.2,), 'USB_DM': (0.2,)}
 # The TMC2209's motor and sense pins sit side by side at 0.5 mm pitch: these nets leave the pin at NECK_W and
 # widen to 0.5 mm once clear of it. The converter loops and supply rails try 0.8 mm first.
 for _n in ('DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2'): NET_WIDTHS[_n] = (0.5, 0.3)
 for _n in ('BB_L1', 'BB_L2', 'BOOST_SW', '+12V', 'VSYS', 'VBUS', 'VBUS_IN', 'VBOOST_IN', 'VBAT'): NET_WIDTHS[_n] = (0.8, 0.5, 0.4, 0.3)
+# Pins that every earlier run found walled in by their neighbours' tracks: each gets a stub and a via of its
+# own before anything is routed, and its net is later routed to that via.
+PRE_VIA = [('VBUS', 'U8', '5'), ('VSYS', 'U6', '10'), ('+3V0A', 'C25', '1'), ('CHG_ILIM', 'U4', '12'),
+           ('LS_GATE', 'Q4', '3'), ('CC1', 'J1', 'A5'), ('CC2', 'J1', 'B5')]
 FINE = {'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'}       # fine-pitch parts whose pins need a way out
 REAR_ONLY = {'USB_DP', 'USB_DM', 'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N'}   # rear layer first: beside their parts, no vias
 OX, OY = D.SHEET_ORIGIN
@@ -302,6 +308,15 @@ class Router:
     def route_net(self, net, resume=False):
         pads = self.pads.get(net, [])
         if len(pads) < 2: return
+        for n_, ref, num in PRE_VIA:                 # the pin's own via (laid in the planes-first stage) is a start point too
+            if n_ != net: continue
+            for p in pads:
+                if (p['ref'], p['num']) != (ref, num) or p.get('pre'): continue
+                p['pre'] = True; a, b, c, d = self.pad_cells(p)
+                local = np.zeros((NL, NY, NX), dtype=np.uint8)
+                self.grow(net, local, [(l, x, y) for l in p['layers'] for y in range(b, d + 1) for x in range(a, c + 1)])
+                for vx, vy, vn in self.vias:
+                    if vn == net and local[:, vy, vx].any(): p.setdefault('extra', []).extend((l, vx, vy) for l in ALL)
         power = net in R['power_nets']
         widths = NET_WIDTHS.get(net, WIDTHS[power])
         tree = np.zeros((NL, NY, NX), dtype=np.uint8)
@@ -569,6 +584,8 @@ def main():
             r.lock = True
             r.module_ground()
             print('pin exit lanes reserved:', r.reserve(FINE))
+            got = sum(r.fanout(net, p) for net, ref, num in PRE_VIA for p in r.pads.get(net, []) if (p['ref'], p['num']) == (ref, num))
+            print('pins given their own via first:', got, 'of', len(PRE_VIA))
             done = 0
             for net in ('GND', '+3V3'):
                 for p in r.pads.get(net, []):
