@@ -24,18 +24,26 @@ DECISIONS = dict(
     scale='load cell in the base under the jar; two inputs on the board',
 )
 
-# ESP32-S3-MINI-1 GPIO plan. Avoids strapping pins 0, 3, 45, 46 and USB pins 19, 20.
+# ESP32-S3-MINI-1 GPIO plan (second plan, 2026-12-01). Avoids strapping pins 0, 3, 45, 46, USB pins 19, 20
+# and UART0 (43, 44). Each signal leaves the module on the side that faces its destination, in an order that
+# lets a bundle fan out without crossing; the reasons per pin are in ../PINMAP.md. Module as placed (FIXED):
+#   upper row (GPIO1 to 11, pads face up):       far right-hand parts, highest destination on the left-most pad
+#   right column, upper (GPIO12 to 18):          driver above right, then the knob
+#   right column, lower (GPIO21, 26, 47, 33, 34, 48): knob push on 21, the rest unused
+#   lower row (GPIO35 to 42, pads face down):    load cell ADC along the bottom of the board; 35 to 37 unused
 GPIO = {
     'BAT_SENSE': 1,    # ADC1, battery through a 2:1 divider
-    'CHG_STAT': 2,     # charger /CHG, open drain, pull-up to 3V3
-    'SCALE_DOUT': 4, 'SCALE_SCLK': 5, 'SCALE_SPEED': 6, 'SCALE_PDWN': 7, 'SCALE_A0': 15,
-    'I2C_SDA': 8, 'I2C_SCL': 9, 'OLED_RST': 40,
-    'ENC_A': 10, 'ENC_B': 11, 'ENC_SW': 12,   # ENC_SW is an RTC pin: wakes the board from deep sleep
-    'STEP': 13, 'DIR': 14, 'DRV_EN': 16, 'DRV_UART_TX': 17, 'DRV_UART_RX': 18, 'DRV_DIAG': 21,
-    'BOOST_EN': 38,    # 12 V motor supply on only while dosing
-    'USB_PGOOD': 39,   # charger /PGOOD: USB power present
+    'I2C_SDA': 2, 'I2C_SCL': 4,
+    'CHG_STAT': 5,     # charger /CHG, open drain, pull-up to 3V3
+    'USB_PGOOD': 6,    # charger /PGOOD: USB power present
+    'CHG_EN1': 7, 'CHG_EN2': 8,   # charger input-current select (BQ24074 Table 7-2); not strapping pins
+    'OLED_RST': 9,
+    'BOOST_EN': 10,    # 12 V motor supply on only while dosing; pull-down keeps it off at reset
+    'DIR': 11, 'STEP': 12, 'DRV_UART_TX': 13, 'DRV_UART_RX': 14, 'DRV_DIAG': 15,
+    'DRV_EN': 16,      # 10k pull-up at the driver: motor off while the pin floats at reset
+    'ENC_A': 17, 'ENC_B': 18, 'ENC_SW': 21,   # all three are RTC pins; ENC_SW wakes the board from deep sleep
     'USB_DM': 19, 'USB_DP': 20,
-    'CHG_EN1': 41, 'CHG_EN2': 42,   # charger input-current select (BQ24074 Table 7-2); not strapping pins
+    'SCALE_DOUT': 38, 'SCALE_SCLK': 39, 'SCALE_PDWN': 40, 'SCALE_SPEED': 41, 'SCALE_A0': 42,
     # CC1/CC2 sensing is NOT fitted: every ADC1 pin (GPIO1-10) is in use and GPIO3 is a strapping pin.
 }
 
@@ -71,25 +79,25 @@ NETS = {
     '+12V':   ['U5 output via inductor + Schottky', 'U2.VS', '100uF + 100nF at U2'],
     'GND':    ['everything; analog return joined to the plane under U3 only'],
     # charger straps (values from the BQ24074 datasheet tables)
-    'CHG_STAT':  ['U4./CHG', 'U1.GPIO2', 'LED'], 'USB_PGOOD': ['U4./PGOOD', 'U1.GPIO39', 'LED'],
+    'CHG_STAT':  ['U4./CHG', 'U1.GPIO5', 'LED'], 'USB_PGOOD': ['U4./PGOOD', 'U1.GPIO6', 'LED'],
     # USB data
     'USB_DP': ['J1.DP1', 'J1.DP2', 'U8', 'U1.GPIO20'], 'USB_DM': ['J1.DN1', 'J1.DN2', 'U8', 'U1.GPIO19'],
     # motor
-    'STEP': ['U1.GPIO13', 'U2.STEP'], 'DIR': ['U1.GPIO14', 'U2.DIR'],
+    'STEP': ['U1.GPIO12', 'U2.STEP'], 'DIR': ['U1.GPIO11', 'U2.DIR'],
     'DRV_EN': ['U1.GPIO16', 'U2.ENN', '10k pull-up: motor off at boot'],
-    'DRV_UART': ['U2.PDN_UART', 'U1.GPIO18 direct', 'U1.GPIO17 through 1k'],
-    'DRV_DIAG': ['U2.DIAG', 'U1.GPIO21'],
-    'BOOST_EN': ['U1.GPIO38', 'load switch Q5/Q4', 'pull-down: 12 V off at boot and in sleep'],
+    'DRV_UART': ['U2.PDN_UART', 'U1.GPIO14 direct', 'U1.GPIO13 through 1k'],
+    'DRV_DIAG': ['U2.DIAG', 'U1.GPIO15'],
+    'BOOST_EN': ['U1.GPIO10', 'load switch Q5/Q4', 'pull-down: 12 V off at boot and in sleep'],
     'MOT_A1': ['U2.OA1', 'J2.1'], 'MOT_A2': ['U2.OA2', 'J2.2'], 'MOT_B1': ['U2.OB1', 'J2.3'], 'MOT_B2': ['U2.OB2', 'J2.4'],
     # scale
-    'SCALE_DOUT': ['U3.DRDY/DOUT', 'U1.GPIO4'], 'SCALE_SCLK': ['U3.SCLK', 'U1.GPIO5'],
-    'SCALE_SPEED': ['U3.SPEED', 'U1.GPIO6'], 'SCALE_PDWN': ['U3.PDWN', 'U1.GPIO7'], 'SCALE_A0': ['U3.A0', 'U1.GPIO15'],
+    'SCALE_DOUT': ['U3.DRDY/DOUT', 'U1.GPIO38'], 'SCALE_SCLK': ['U3.SCLK', 'U1.GPIO39'],
+    'SCALE_SPEED': ['U3.SPEED', 'U1.GPIO41'], 'SCALE_PDWN': ['U3.PDWN', 'U1.GPIO40'], 'SCALE_A0': ['U3.A0', 'U1.GPIO42'],
     'LC1_P': ['J3.A+', 'RC filter', 'U3.AINP1'], 'LC1_N': ['J3.A-', 'RC filter', 'U3.AINN1'],
     'LC2_P': ['J4.A+', 'RC filter', 'U3.AINP2'], 'LC2_N': ['J4.A-', 'RC filter', 'U3.AINN2'],
     # screen and knob
-    'I2C_SDA': ['U1.GPIO8', 'J5.DIN/SDA', '4.7k pull-up'], 'I2C_SCL': ['U1.GPIO9', 'J5.CLK/SCL', '4.7k pull-up'],
-    'OLED_RST': ['U1.GPIO40', 'J5.RST'],
-    'ENC_A': ['SW1.A', 'U1.GPIO10', 'RC'], 'ENC_B': ['SW1.B', 'U1.GPIO11', 'RC'], 'ENC_SW': ['SW1.SW', 'U1.GPIO12', 'RC'],
+    'I2C_SDA': ['U1.GPIO2', 'J5.DIN/SDA', '4.7k pull-up'], 'I2C_SCL': ['U1.GPIO4', 'J5.CLK/SCL', '4.7k pull-up'],
+    'OLED_RST': ['U1.GPIO9', 'J5.RST'],
+    'ENC_A': ['SW1.A', 'U1.GPIO17', 'RC'], 'ENC_B': ['SW1.B', 'U1.GPIO18', 'RC'], 'ENC_SW': ['SW1.SW', 'U1.GPIO21', 'RC'],
     'BAT_SENSE': ['divider mid', 'U1.GPIO1', '100nF'],
     'EN': ['U1.EN', '10k pull-up', '1uF', 'reset pads'], 'BOOT': ['U1.GPIO0', 'boot pads'],
 }
@@ -156,9 +164,9 @@ VALUES = {
            'VS 5.5 to 29 V with the internal regulator; VCC_IO 3.0 to 5.25 V; 1.4 A RMS continuous',
            'optional 470pF 100V on each motor output for EMC'],
     'U3': ['GAIN1 = GAIN0 = high (to AVDD rail logic high): gain 128',
-           'SPEED: GPIO6 (high = 80 SPS, low = 10 SPS)',
+           'SPEED: GPIO41 (high = 80 SPS, low = 10 SPS)',
            'CLKIN to GND: internal oscillator; XTAL2 unconnected',
-           'TEMP to GND; A0: GPIO15 (0 = cell 1, 1 = cell 2)',
+           'TEMP to GND; A0: GPIO42 (0 = cell 1, 1 = cell 2)',
            'CAP_A to CAP_B: 100nF C0G',
            'AVDD 100nF X7R, DVDD 100nF X7R, both tight to the pins',
            'REFP = +3V0A, REFN = AGND (ratiometric with the cell excitation)',
@@ -170,7 +178,7 @@ VALUES = {
     'U4': ['ISET 1.78k 1%: 500 mA charge (CALC, K = 890, spread 797 to 975)',
            'ILIM 1.24k 1%: 1.3 A input limit (CALC, K = 1610)',
            'EN2 = low, EN1 = high by default (USB500); firmware sets EN2 = high, EN1 = low for the ILIM limit '
-           '(GPIO42, GPIO41). Pulls: see COMPONENTS.',
+           '(GPIO8, GPIO7). Pulls: see COMPONENTS.',
            'TMR unconnected: default timers (30 min precharge, 5 h charge)',
            'ITERM unconnected: terminate at 10 percent of charge current',
            'TS: 10k to VSS (no thermistor in an 18650 holder)',
@@ -185,7 +193,7 @@ VALUES = {
            'D Schottky 40 V, 3 A minimum',
            'C_out 3 x 4.7uF 50V X7R 1210 (the 100uF at U2 adds to it); C_in 10uF + 100nF',
            'SYNC to AGND; NC pins 10, 14 to AGND',
-           'EN: tied to VIN behind the load switch; GPIO38 (100k pulldown) drives the switch. On above 1.08 V typ.',
+           'EN: tied to VIN behind the load switch; GPIO10 (100k pulldown) drives the switch. On above 1.08 V typ.',
            'VIN 2.9 to 32 V: with a cell below about 3.0 V the boost is at its limit, firmware refuses to '
            'dose under 3.3 V'],
     'U6': ['3.3 V: R1 511k (VOUT-FB), R2 91k (FB-GND), Vfb 0.5 V',
@@ -330,7 +338,7 @@ TP15 = 'TestPoint:TestPoint_Pad_D1.5mm'
 
 # Exposed-pad pin numbers of the KiCad symbols (PINS lists the pad only as 'EP').
 EP_PIN = {'U2': '29', 'U4': '17', 'U5': '17'}
-# Net on GPIO18 and on PDN_UART (NETS calls the pair DRV_UART): RX is direct, TX goes through R24.
+# Net on GPIO14 and on PDN_UART (NETS calls the pair DRV_UART): RX is direct, TX goes through R24.
 _MAIN = {p['ref']: p for p in PARTS}
 
 COMPONENTS = []
@@ -399,12 +407,12 @@ R('R4', '1.24k', 'CHG_ILIM', 'GND', G, note='1.3 A input limit (CALC in VALUES[U
 R('R5', '10k', 'CHG_TS', 'GND', G, note='stands in for a thermistor')
 # Input current select, BQ24074 Table 7-2 (p. 9): EN2 EN1 = 0 0 100 mA, 0 1 500 mA, 1 0 ILIM resistor
 # (1.3 A here), 1 1 standby. Default is USB500 without firmware: EN1 is pulled high from VBUS (so nothing
-# is drawn from the cell when USB is absent) and EN2 is pulled low. GPIO41 (EN1) and GPIO42 (EN2) override.
+# is drawn from the cell when USB is absent) and EN2 is pulled low. GPIO7 (EN1) and GPIO8 (EN2) override.
 # EN1 level: 68k from VBUS over 150k in parallel with the pin's own pull-down. Logic high needs 1.4 V
 # (p. 14); the pull-down sinks at most 10 uA at 1.4 V. Worst case VBUS 4.4 V: about 2.3 V. VBUS 5.5 V
 # with a weak pull-down (285k): 3.25 V, inside the ESP32 pin's 3.6 V. CALC.
 R('R6', '68k', 'VBUS', 'CHG_EN1', G, note='EN1 high while USB is present: USB500 by default')
-R('R42', '150k', 'CHG_EN1', 'GND', G, note='keeps CHG_EN1 under 3.3 V for GPIO41')
+R('R42', '150k', 'CHG_EN1', 'GND', G, note='keeps CHG_EN1 under 3.3 V for GPIO7')
 R('R43', '100k', 'CHG_EN2', 'GND', G, note='EN2 low by default')
 R('R7', '10k', '+3V3', 'CHG_STAT', G); R('R8', '10k', '+3V3', 'USB_PGOOD', G)
 R('R9', '1k', '+3V3', 'LED_CHG_A', G, note='CHOICE: about 1 mA through the LED')
@@ -707,6 +715,9 @@ FIXED = {
     'U6':  dict(at=(26.4, 11.6), rot=0, side='B'),
     'L1':  dict(at=(27.9, 22.0), rot=0, side='B'),      # clear of the knob's through-hole pins at x = 32.5
     'U2':  dict(at=(35.5, 30.0), rot=0, side='B'),
+    # charge-pump capacitors hard against U2 pins 4 to 6 (CPO, CPI, VCP); the packer left them 6 to 7 mm away
+    'C20': dict(at=(39.6, 28.05), rot=90, side='B'),
+    'C21': dict(at=(39.6, 29.95), rot=90, side='B'),
     'C18': dict(at=(46.0, 31.5), rot=0, side='B'),
     'U5':  dict(at=(41.5, 49.0), rot=0, side='B'),
     'L2':  dict(at=(29.0, 54.5), rot=0, side='B'),
