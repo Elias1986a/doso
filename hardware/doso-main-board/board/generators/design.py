@@ -46,7 +46,7 @@ PARTS = [
     dict(ref='U6', mpn='TPS63802DLAR', mfr='Texas Instruments', role='3.3 V buck-boost', stock='Digi-Key 19156; Mouser 831'),
     dict(ref='U7', mpn='LP5907MFX-3.0/NOPB', mfr='Texas Instruments', role='quiet 3.0 V for the ADC and load cell', stock='Digi-Key 23663; Mouser 4335'),
     dict(ref='U8', mpn='USBLC6-2SC6', mfr='STMicroelectronics', role='USB ESD protection', stock='2026-12-01: Newark 68479, Avnet 57873 (ST original); no Digi-Key/Mouser row on Octopart'),
-    dict(ref='BT1', mpn='Keystone 1042 or 1043', mfr='Keystone', role='18650 holder', stock='2026-12-01: 1043 (through-hole) Arrow 5100, Newark 3375; 1042 (SMD) Arrow 1600; no Digi-Key/Mouser row on Octopart'),
+    dict(ref='BT1', mpn='1043', mfr='Keystone', role='18650 holder, through-hole', stock='2026-12-01: Mouser 14,708 (1043P polarized: 18,723); Arrow 5100, Newark 3375'),
     dict(ref='J1', mpn='USB4105-GF-A-120 (orientation TBD with housing)', mfr='GCT', role='power, charge, flash', stock='2026-12-01: Mouser 75973'),
     dict(ref='J2', mpn='B4B-XH-A', mfr='JST', role='motor', stock='Digi-Key 75705'),
     dict(ref='J3', mpn='B4B-PH-K-S', mfr='JST', role='load cell 1 (jar)', stock='Digi-Key 53524'),
@@ -221,8 +221,9 @@ KICAD = {
     'J6': dict(symbol='Connector_Generic:Conn_01x05', footprint='Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical'),
     'J5': dict(symbol='Connector_Generic:Conn_01x07',
                footprint='Connector_Molex:Molex_PicoBlade_53047-0710_1x07_P1.25mm_Vertical'),
-    'BT1': dict(symbol='Device:Battery_Cell', footprint='Battery:BatteryHolder_Keystone_1042_1x18650',
-                note='only the 1042 (SMD) has a stock footprint, so BT1 is the Keystone 1042'),
+    'BT1': dict(symbol='Device:Battery_Cell', footprint='doso:BatteryHolder_Keystone_1043_1x18650',
+                note='through-hole Keystone 1043, project footprint from FOOTPRINT_KEYSTONE_1043. The SMD 1042 '
+                     'cannot be used: its pads span 86.9 mm, wider than the 80 mm board'),
     'U9': dict(symbol='Battery_Management:DW01A', footprint='Package_TO_SOT_SMD:SOT-23-6'),
     'Q1': dict(symbol='doso:FS8205A', footprint='Package_SO:TSSOP-8_4.4x3mm_P0.65mm',
                note='project symbol (gen_lib.py); the datasheet names the package TSSOP-8 but its outline '
@@ -250,6 +251,27 @@ FOOTPRINT_DLA0010A = {
     8: dict(x=0.55, y=0.0, w=1.3, h=0.25),   # GND, the one long pad
     9: dict(x=0.75, y=0.5, w=0.9, h=0.25), 10: dict(x=0.75, y=1.0, w=0.9, h=0.25),
 }
+
+# Keystone 1043 through-hole 18650 holder, from Keystone catalogue M65 page 27 ("Mounting Detail", single
+# cell, thru hole mount). mm from the holder centre, component side, y up as drawn.
+#   body 77.1 x 20.7, 18.0 high; contact pins 71.6 apart on the centre line in 1.19 holes;
+#   two snap-in posts in 3.45 holes, 55.2 apart along the holder and 16.0 apart across it (one each side);
+#   one 1.57 post in a 2.39 hole, level with the right-hand pin, on the lower side.
+# The 1043 has leaf springs at both ends and no fixed polarity: the board decides. Pin 1 (left) = plus.
+# Under the board: contact pins reach 3.6 below the holder base and the posts 3.3 (same page), i.e. 2.0 and
+# 1.7 mm through a 1.6 mm board. The polarized 1043P shares this mounting detail on the page; which end is
+# its plus was not readable there, so it is not used.
+FOOTPRINT_KEYSTONE_1043 = dict(
+    body=(77.1, 20.7), height=18.0,
+    pins={1: (-35.8, 0.0), 2: (35.8, 0.0)}, pin_drill=1.2, pin_pad=2.6,
+    posts=[(27.6, 8.0, 3.45), (-27.6, -8.0, 3.45), (35.8, -8.0, 2.39)],
+    pin_below=3.6, post_below=3.3,
+)
+# Housing requirement that follows from it: the holder is on the REAR, so on the FRONT its pins stand
+# 2.0 mm proud at x = 4.2 and 75.8 (outside the OLED module, which spans x 9.25 to 70.75) and its posts
+# 1.7 mm proud at x = 12.4 and 67.6 (under the module). The OLED module therefore needs at least 2.5 mm of
+# standoff above the board front (1.7 mm post + clearance), or the posts trimmed flush after fitting.
+HOUSING = dict(oled_standoff_min=2.5, holder_pin_front=2.0, holder_post_front=1.7, rear_tallest=18.0 + 1.0)
 
 # Two-pad inductor land patterns from the Bourns datasheets ("Recommended Layout", p. 1 of each), mm.
 # span = outer edge to outer edge, gap = between the pads, pad_h = pad length across the part.
@@ -401,7 +423,8 @@ C('C3', '4.7u', 'VBAT', 'GND', G, 'Cap 4.7uF 10V X5R 0603', fp=C0603, note='BAT 
 # 1, 8 = D12 (common drain); 2, 3 = S1; 4 = G1; 5 = G2; 6, 7 = S2.
 G = 'Battery, protection, battery sense'
 P('BT1', '18650', KICAD['BT1']['symbol'], KICAD['BT1']['footprint'], {1: 'BAT_P', 2: 'BAT_N'}, G,
-  mpn='1042', mfr='Keystone', desc='18650 holder, SMD', note='plus terminal reaches VBAT only through Q2')
+  mpn='1043', mfr='Keystone', desc='18650 holder, through-hole, 77.1 x 20.7 x 18 mm',
+  note='pin 1 = plus (board choice, marked in silkscreen); reaches VBAT only through Q2. Mouser stock 2026-12-01: 14,708')
 # Reverse-cell protection. Q2 (P-channel) sits in the positive lead: drain to the holder's plus terminal,
 # source to VBAT, so its body diode points from the cell to the board. Its gate is NOT tied to the minus
 # terminal directly: with a charger on VBAT that classic circuit would switch the FET on even with the

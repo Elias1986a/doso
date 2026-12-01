@@ -160,7 +160,41 @@ def write_two_pad(name, spec):
     open(path, 'w').write('\n'.join(o) + '\n')
     return path
 
+def write_keystone_1043():
+    name = 'BatteryHolder_Keystone_1043_1x18650'
+    k = D.FOOTPRINT_KEYSTONE_1043
+    u = lambda key: str(uuid.uuid5(NS, name + ':' + key))
+    bx, by = k['body'][0] / 2, k['body'][1] / 2
+    txt = lambda t: f'(effects (font (size {t} {t}) (thickness {round(t * 0.15, 3)})))'
+    o = [f'(footprint "{name}"', '\t(version 20241229)', '\t(generator "doso_gen_lib")', '\t(generator_version "9.0")',
+         '\t(layer "F.Cu")',
+         '\t(descr "Keystone 1043 through-hole holder for one 18650 cell, 77.1 x 20.7 x 18 mm, from Keystone catalogue M65 page 27; pin 1 = plus by board choice")',
+         '\t(tags "battery holder 18650 Keystone 1043")',
+         f'\t(property "Reference" "REF**" (at 0 {-(by + 1.3)} 0) (layer "F.SilkS") (uuid "{u("ref")}") {txt(1)})',
+         f'\t(property "Value" "{name}" (at 0 {by + 1.3} 0) (layer "F.Fab") (uuid "{u("val")}") {txt(1)})',
+         '\t(attr through_hole)']
+    for layer, grow, w, key in (('F.Fab', 0, 0.1, 'fab'), ('F.SilkS', 0.12, 0.12, 'silk'), ('F.CrtYd', 0.5, 0.05, 'crt')):
+        o.append(f'\t(fp_rect (start {round(-bx - grow, 3)} {round(-by - grow, 3)}) (end {round(bx + grow, 3)} {round(by + grow, 3)}) '
+                 f'(stroke (width {w}) (type solid)) (fill no) (layer "{layer}") (uuid "{u(key)}"))')
+    # polarity: big plus and minus inside the outline, next to the contacts
+    (x1, y1), (x2, y2) = k['pins'][1], k['pins'][2]
+    for label, x, key in (('+', x1 + 6, 'plus'), ('-', x2 - 6, 'minus')):
+        o.append(f'\t(fp_text user "{label}" (at {x} 0 0) (layer "F.SilkS") (uuid "{u(key)}") (effects (font (size 4 4) (thickness 0.6))))')
+    o.append(f'\t(fp_text user "${{REFERENCE}}" (at 0 0 0) (layer "F.Fab") (uuid "{u("fabref")}") {txt(1.5)})')
+    for n, (x, y) in k['pins'].items():
+        shape = 'rect' if n == 1 else 'circle'
+        o.append(f'\t(pad "{n}" thru_hole {shape} (at {x} {-y + 0.0}) (size {k["pin_pad"]} {k["pin_pad"]}) (drill {k["pin_drill"]}) '
+                 f'(layers "*.Cu" "*.Mask") (uuid "{u("pad%d" % n)}"))')
+    for i, (x, y, d) in enumerate(k['posts']):
+        o.append(f'\t(pad "" np_thru_hole circle (at {x} {-y + 0.0}) (size {d} {d}) (drill {d}) (layers "*.Cu" "*.Mask") (uuid "{u("post%d" % i)}"))')
+    o += ['\t(embedded_fonts no)', ')']
+    d = os.path.join(BOARD, 'doso.pretty'); os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, name + '.kicad_mod')
+    open(path, 'w').write('\n'.join(o) + '\n')
+    return path
+
 if __name__ == '__main__':
     print('symbols:  ', write_symbols(), '(%d)' % len(SYMBOLS))
     print('footprint:', write_dla0010a())
     for name, spec in D.FOOTPRINT_2PAD.items(): print('footprint:', write_two_pad(name, spec))
+    print('footprint:', write_keystone_1043())
