@@ -4,3 +4,6 @@ Thumbs.db
 
 # PlatformIO build output
 .pio/
+
+# Python cache
+__pycache__/
