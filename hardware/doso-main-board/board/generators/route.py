@@ -539,6 +539,11 @@ class Router:
 def main():
     t0 = time.time()
     board = pcbnew.LoadBoard(BOARD_PATH)
+    if '--rip' in sys.argv:                      # take out the unlocked copper of these nets so they can be laid again
+        rip = set(sys.argv[sys.argv.index('--rip') + 1].split(','))
+        gone = [t for t in board.GetTracks() if t.GetNetname() in rip and not t.IsLocked()]
+        for t in gone: board.Delete(t)
+        print('ripped up', len(gone), 'tracks and vias of', ', '.join(sorted(rip)))
     r = Router(board)
     drc = sys.argv[sys.argv.index('--fanout-drc') + 1] if '--fanout-drc' in sys.argv else None
     stage = sys.argv[sys.argv.index('--stage') + 1] if '--stage' in sys.argv else 'all'
@@ -567,7 +572,19 @@ def main():
             for n in first: r.route_net(n)
             for p in r.pads.get('+3V3', []): r.fanout('+3V3', p)
             r.lock = False
-        if stage == 'resume':                    # finish what another router left open, joining existing copper
+        if stage == 'patch':
+            # Last gaps on a routed board: the same search as 'resume', but a via may now stand right beside a
+            # pad (0.25 mm from its edge; copper clearance to other nets still holds) and under the radio
+            # module, which the earlier stages keep free so that pins are not walled in by vias.
+            r.novia[:] = False
+            q = int(0.25 / G)
+            for pads in r.pads.values():
+                for p in pads:
+                    a, b, c, d = r.pad_cells(p, shrink=False)
+                    r.novia[max(b - q, 0):d + q + 1, max(a - q, 0):c + q + 1] = True
+            n = int(0.65 / G)
+            for ix, iy, _ in r.vias: r.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
+        if stage in ('resume', 'patch'):         # finish what another router left open, joining existing copper
             r.escapes({'U2', 'U4', 'U5', 'U6'}, length=0.5, only=set(R['power_nets']))
             todo = first + rest
             if '--only-drc' in sys.argv:         # only the nets KiCad's DRC still lists as unconnected
@@ -577,6 +594,8 @@ def main():
                 print('open nets after Freerouting:', ', '.join(todo) or 'none')
                 for n in todo:                   # last resort for a short power stub
                     if n in R['power_nets']: NET_WIDTHS[n] = tuple(NET_WIDTHS.get(n, WIDTHS[True])) + (0.2,)
+            if '--nets' in sys.argv:             # these nets, in this order
+                todo = sys.argv[sys.argv.index('--nets') + 1].split(',')
             for n in todo: r.route_net(n, resume=True)
         if stage == 'planes-first':
             # before anything is routed: a via beside every ground and 3.3 V pad, so the inner planes carry
