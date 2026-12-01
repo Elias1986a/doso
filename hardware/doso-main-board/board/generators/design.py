@@ -130,8 +130,8 @@ PINS = {
 
 # Straps and passives. Plain entries are datasheet values; CALC = computed here from the datasheet formula.
 VALUES = {
-    'U1': ['EN: 10k pull-up + 1uF to GND (summary of the datasheet schematic only, VERIFY)',
-           '3V3: 22uF + 100nF at pin 3 (same caveat)',
+    'U1': ['EN: 10k pull-up + 1uF to GND (datasheet page 41 recommendation)',
+           '3V3: 22uF + 100nF at pin 3 (page 41)',
            'GPIO0 pulled up inside (boot pads pull it low for download); GPIO3, 45, 46 left unconnected',
            'antenna end of the module overhangs or faces a copper-free zone; keep-out size from the '
            'Espressif hardware design guidelines, OPEN'],
@@ -139,12 +139,14 @@ VALUES = {
            'VS: at least 100uF near the driver plus 100nF; VS slope below 1 V/us',
            'CLK to GND (internal clock); SPREAD and STDBY unconnected (internal pulldowns)',
            'MS1_AD0 and MS2_AD1 to GND: UART address 0',
-           'PDN_UART: MCU RX direct, MCU TX through 1k (figure 4.1; which leg carries the 1k is garbled '
-           'in the extract, VERIFY against the figure)',
+           'PDN_UART: MCU RX direct, MCU TX through 1k in series (figure 4.1, page 20, read from the drawing)',
            'ENN: driven by GPIO16, 10k pull-up to 3V3 so the motor is off at boot',
            'VREF: left open, firmware sets GCONF.I_scale_analog = 0 and current by IRUN/IHOLD',
-           'BRA, BRB sense resistors: OPEN. Chapter 8 table not read. Pick so normal IRUN is 16 to 31. '
-           'Low-inductance 1206 0.5 W parts.',
+           'BRA, BRB sense resistors: 0.22 ohm 1% 1206 0.5 W low-inductance, one per coil, separate ground '
+           'returns (chapter 8 table, page 52: 0.22 ohm = 0.96 A RMS at IRUN 31, vsense 0; IRUN 16 gives '
+           'about 0.5 A). CHOICE for a motor rated 0.5 to 1 A; change with the motor: 0.33 = 0.66 A, 0.47 = 0.47 A.',
+           'IRMS = (CS+1)/32 x VFS/(RSENSE + 0.02) / sqrt(2); VFS 0.325 V (vsense 0), 0.18 V (vsense 1)',
+           'VS 5.5 to 29 V with the internal regulator; VCC_IO 3.0 to 5.25 V; 1.4 A RMS continuous',
            'optional 470pF 100V on each motor output for EMC'],
     'U3': ['GAIN1 = GAIN0 = high (to AVDD rail logic high): gain 128',
            'SPEED: GPIO6 (high = 80 SPS, low = 10 SPS)',
@@ -195,15 +197,15 @@ VALUES = {
 # KiCad 9.0.9 stock library names (looked up on 2026-12-01). None = must be drawn for this project.
 KICAD = {
     'U1': dict(symbol='RF_Module:ESP32-S3-MINI-1', footprint='RF_Module:ESP32-S2-MINI-1',
-               note='symbol default footprint is the S2-MINI-1; compare with the S3-MINI-1 land pattern before use'),
+               note='pads checked against the S3-MINI-1 datasheet fig. 11-1: identical; module body is 0.5 mm longer at the antenna end'),
     'U2': dict(symbol='Driver_Motor:TMC2209-LA',
                footprint='Package_DFN_QFN:VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias'),
     'U3': dict(symbol='Analog_ADC:ADS1232IPW', footprint='Package_SO:TSSOP-24_4.4x7.8mm_P0.65mm'),
     'U4': dict(symbol='Battery_Management:BQ24074RGT',
                footprint='Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm_ThermalVias'),
-    'U5': dict(symbol=None, footprint='Package_DFN_QFN:Texas_RTE_WQFN-16-1EP_3x3mm_P0.5mm_EP1.2x0.8mm',
-               note='custom symbol; check the pad size against the TPS55340 RTE drawing'),
-    'U6': dict(symbol=None, footprint=None, note='custom symbol and custom VSON-HR-10 3x2 mm footprint (DLA)'),
+    'U5': dict(symbol=None, footprint='Package_DFN_QFN:VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm_ThermalVias',
+               note='custom symbol; thermal pad 1.68 x 1.68 per TI RTE0016C, page 42'),
+    'U6': dict(symbol=None, footprint='custom:TI_DLA0010A_VSON-HR-10_3x2mm', note='custom symbol and footprint, see FOOTPRINT_DLA0010A'),
     'U7': dict(symbol='Regulator_Linear:LP5907MFX-3.3', footprint='Package_TO_SOT_SMD:SOT-23-5',
                note='use the 3.0 V variant of the symbol'),
     'U8': dict(symbol='Power_Protection:USBLC6-2SC6', footprint='Package_TO_SOT_SMD:SOT-23-6'),
@@ -212,18 +214,30 @@ KICAD = {
     'J2': dict(symbol='Connector_Generic:Conn_01x04', footprint='Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical'),
     'J3': dict(symbol='Connector_Generic:Conn_01x04', footprint='Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical'),
     'J4': dict(symbol='Connector_Generic:Conn_01x04', footprint='Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical'),
-    'J6': dict(symbol='Connector_Generic:Conn_01x05', footprint=None, note='expected Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical, confirm it exists'),
+    'J6': dict(symbol='Connector_Generic:Conn_01x05', footprint='Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical'),
     'J5': dict(symbol='Connector_Generic:Conn_01x07',
                footprint='Connector_Molex:Molex_PicoBlade_53047-0710_1x07_P1.25mm_Vertical'),
     'BT1': dict(symbol='Device:Battery_Cell', footprint='Battery:BatteryHolder_Keystone_1042_1x18650',
                 note='only the 1042 (SMD) has a stock footprint, so BT1 is the Keystone 1042'),
-    'SW1': dict(symbol='Device:RotaryEncoder_Switch', footprint=None,
-                note='no PEC11R footprint; PEC12R-3x17F-Sxxxx is a different series, check against the PEC11R drawing or draw one'),
+    'SW1': dict(symbol='Device:RotaryEncoder_Switch',
+                footprint='Rotary_Encoder:RotaryEncoder_Bourns_Vertical_PEC12R-3x17F-Sxxxx',
+                note='checked against the PEC11R drawing: pins identical; lug slots 2.0 x 3.1 cover the 1.8 x 2.6 lugs with no margin on the outer edge'),
+}
+
+# TPS63802 DLA0010A land pattern, TI drawing 4223750/D (datasheet page 36). mm from the package centre,
+# top view, y up. Pin 1 top-left; 1-5 down the left side, 6-10 up the right side. Corners R0.05.
+FOOTPRINT_DLA0010A = {
+    1: dict(x=-0.9, y=1.0, w=0.6, h=0.25), 2: dict(x=-0.9, y=0.5, w=0.6, h=0.25),
+    3: dict(x=-0.9, y=0.0, w=0.6, h=0.25), 4: dict(x=-0.9, y=-0.5, w=0.6, h=0.25),
+    5: dict(x=-0.9, y=-1.0, w=0.6, h=0.25),
+    6: dict(x=0.75, y=-1.0, w=0.9, h=0.25), 7: dict(x=0.75, y=-0.5, w=0.9, h=0.25),
+    8: dict(x=0.55, y=0.0, w=1.3, h=0.25),   # GND, the one long pad
+    9: dict(x=0.75, y=0.5, w=0.9, h=0.25), 10: dict(x=0.75, y=1.0, w=0.9, h=0.25),
 }
 
 OPEN = [
-    'TMC2209 sense resistor value (datasheet chapter 8) and VS/thermal limits (chapters 19-21): not read yet',
-    'ESP32-S3-MINI-1 EN circuit and antenna keep-out: read from the peripheral schematic and design guidelines',
+    'Motor current: sense resistors assume a 0.5 to 1 A motor; confirm against the chosen motor',
+    'Antenna keep-out size: Espressif hardware design guidelines not read yet (footprint carries a keep-out)',
     'TPS55340 compensation recalculated for 12 V out; BQ24074 sections 9-10 read through once',
     'Pin numbers for J1, J5, SW1, U8 (after the exact parts are confirmed in stock); U3 analog layout',
     'Waveshare 2.42in module: confirm I2C mode needs its on-board resistor moved, and DC/CS pin handling',
