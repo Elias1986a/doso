@@ -1,0 +1,275 @@
+{
+    "$schema": "https://schemas.kicad.org/drc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-01T13:40:19-0800",
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "9.0.9",
+    "schematic_parity": [],
+    "source": "doso-main-board.kicad_pcb",
+    "unconnected_items": [
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [+3V0A] on F.Cu, length 1.6000 mm",
+                    "pos": {
+                        "x": 162.95,
+                        "y": 181.1
+                    },
+                    "uuid": "ebd06a7c-c805-4610-a33f-8014f438a76f"
+                },
+                {
+                    "description": "Pad 1 [+3V0A] of C25 on B.Cu",
+                    "pos": {
+                        "x": 162.23,
+                        "y": 179.9
+                    },
+                    "uuid": "9e5c236a-6573-4a01-bfff-9f9f6d7c9d93"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Pad 1 [CC2] of R2 on B.Cu",
+                    "pos": {
+                        "x": 118.21,
+                        "y": 187.8
+                    },
+                    "uuid": "f5158bfb-07b8-4644-bf23-d2def65584cf"
+                },
+                {
+                    "description": "Pad B5 [CC2] of J1 on B.Cu",
+                    "pos": {
+                        "x": 125.65,
+                        "y": 183.01
+                    },
+                    "uuid": "1faa7411-a9e5-4cc7-8fc5-a42235af5054"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        },
+        {
+            "description": "Missing connection between items",
+            "items": [
+                {
+                    "description": "Track [LS_GATE] on B.Cu, length 0.4392 mm",
+                    "pos": {
+                        "x": 148.15,
+                        "y": 140.3125
+                    },
+                    "uuid": "b8a98661-2103-4acb-9292-cbadd6dac955"
+                },
+                {
+                    "description": "Track [LS_GATE] on B.Cu, length 1.3500 mm",
+                    "pos": {
+                        "x": 150.5,
+                        "y": 139.55
+                    },
+                    "uuid": "fb8c4868-084a-497f-90e2-5a39546a0452"
+                }
+            ],
+            "severity": "error",
+            "type": "unconnected_items"
+        }
+    ],
+    "violations": [
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [ENC_B_RAW] on B.Cu, length 1.4500 mm",
+                    "pos": {
+                        "x": 133.199999,
+                        "y": 180.65
+                    },
+                    "uuid": "2674f8b0-6db0-4ccb-ac3b-7b7a08c9ba0b"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Via is not connected or connected on only one layer",
+            "items": [
+                {
+                    "description": "Via [LC1_N] on F.Cu - B.Cu",
+                    "pos": {
+                        "x": 165.1,
+                        "y": 181.6
+                    },
+                    "uuid": "cbf17c85-4404-46e6-8375-acf2544956b6"
+                }
+            ],
+            "severity": "warning",
+            "type": "via_dangling"
+        },
+        {
+            "description": "Track has unconnected end",
+            "items": [
+                {
+                    "description": "Track [VBAT] on B.Cu, length 1.6914 mm",
+                    "pos": {
+                        "x": 169.3665,
+                        "y": 139.9477
+                    },
+                    "uuid": "ba53fde8-0895-428f-9af2-91de31404886"
+                }
+            ],
+            "severity": "warning",
+            "type": "track_dangling"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 100.0
+                    },
+                    "uuid": "9f3a6d64-cb4a-4879-ab01-f0e8d491c25e"
+                },
+                {
+                    "description": "Segment of U1 on B.Silkscreen",
+                    "pos": {
+                        "x": 99.4,
+                        "y": 165.125
+                    },
+                    "uuid": "79295ca6-ff07-4255-a43a-8259f397eb7b"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 100.0
+                    },
+                    "uuid": "9f3a6d64-cb4a-4879-ab01-f0e8d491c25e"
+                },
+                {
+                    "description": "Segment of U1 on B.Silkscreen",
+                    "pos": {
+                        "x": 99.65,
+                        "y": 181.0
+                    },
+                    "uuid": "afb89e24-2810-46d9-aa72-2dd9ed676db5"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Silkscreen clipped by board edge",
+            "items": [
+                {
+                    "description": "Segment on Edge.Cuts",
+                    "pos": {
+                        "x": 100.0,
+                        "y": 100.0
+                    },
+                    "uuid": "9f3a6d64-cb4a-4879-ab01-f0e8d491c25e"
+                },
+                {
+                    "description": "Segment of U1 on B.Silkscreen",
+                    "pos": {
+                        "x": 120.35,
+                        "y": 165.4
+                    },
+                    "uuid": "a53c5fdb-60e4-4275-b24a-e9cb0018c766"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_edge_clearance"
+        },
+        {
+            "description": "Footprint 'ESP32-S2-MINI-1' does not match copy in library 'RF_Module'.",
+            "items": [
+                {
+                    "description": "Footprint U1",
+                    "pos": {
+                        "x": 110.0,
+                        "y": 173.2
+                    },
+                    "uuid": "ade9f7cb-dd0c-4db7-9c38-009c4065ff14"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Footprint 'USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal' does not match copy in library 'Connector_USB'.",
+            "items": [
+                {
+                    "description": "Footprint J1",
+                    "pos": {
+                        "x": 127.4,
+                        "y": 186.69
+                    },
+                    "uuid": "b7aeda3a-2ffd-457c-b721-a272029124fa"
+                }
+            ],
+            "severity": "warning",
+            "type": "lib_footprint_mismatch"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "PCB text 'MOTOR' on B.Silkscreen",
+                    "pos": {
+                        "x": 141.2,
+                        "y": 181.58
+                    },
+                    "uuid": "c2506cf1-2204-4f99-9fef-5e65d1b456b8"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of J2 on B.Silkscreen",
+                    "pos": {
+                        "x": 144.2,
+                        "y": 183.025
+                    },
+                    "uuid": "230db79d-fd2a-485d-b5d4-6b88e6c0a67f"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        },
+        {
+            "description": "Silkscreen clipped by solder mask",
+            "items": [
+                {
+                    "description": "Rectangle of J2 on B.Silkscreen",
+                    "pos": {
+                        "x": 147.51,
+                        "y": 183.015
+                    },
+                    "uuid": "74e73a5e-97ff-460e-a840-81c8a9799837"
+                }
+            ],
+            "severity": "warning",
+            "type": "silk_over_copper"
+        }
+    ]
+}

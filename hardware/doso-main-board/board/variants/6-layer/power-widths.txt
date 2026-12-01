@@ -1,0 +1,21 @@
+net          narrowest  widest  length  share at 0.5 mm or more
++12V             0.25    0.80    163mm    93%
++3V0A            0.25    0.50     99mm    80%
++3V3             0.15    0.50     44mm    30%
+BAT_N            0.25    0.50    195mm    90%
+BAT_P            0.40    0.50     49mm   100%
+BB_L1            0.25    0.80     15mm    66%
+BB_L2            0.25    0.80     14mm    68%
+BOOST_SW         0.25    0.80     63mm    80%
+DRV_BRA          0.25    0.50     18mm    34%
+DRV_BRB          0.25    0.50     27mm    40%
+MOT_A1           0.25    0.50     38mm    86%
+MOT_A2           0.25    0.50     70mm    92%
+MOT_B1           0.25    0.30     76mm     0%
+MOT_B2           0.25    0.50     61mm    40%
+PROT_D           0.25    0.50     11mm    40%
+VBAT             0.25    0.80     90mm    88%
+VBOOST_IN        0.25    0.80     57mm    86%
+VBUS             0.25    0.80    172mm    94%
+VBUS_IN          0.25    0.80    212mm    92%
+VSYS             0.25    0.80    161mm    87%

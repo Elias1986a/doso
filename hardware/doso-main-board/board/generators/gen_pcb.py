@@ -33,12 +33,23 @@ RULES = dict(track=0.15, clearance=0.15, min_track=0.127, min_clearance=0.127,
              # the TMC2209's motor and sense pins are neighbours at 0.5 mm pitch. route.py runs these nets at
              # 0.5 mm with a 0.25 mm neck at the pin; 0.3 mm is the class width for whatever Freerouting finishes
              neck_track=0.3, neck_nets=['MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'DRV_BRA', 'DRV_BRB'])
-# Stackup, six layers, 1.6 mm (PCBWay standard): front signal / In1 ground plane / In2 signal (mostly
-# horizontal) / In3 signal (mostly vertical) / In4 power plane (+3V3) / rear signal and parts.
-LAYERS = [(pcbnew.F_Cu, 'F.Cu', pcbnew.LT_SIGNAL), (pcbnew.In1_Cu, 'In1.Cu', pcbnew.LT_POWER),
-          (pcbnew.In2_Cu, 'In2.Cu', pcbnew.LT_SIGNAL), (pcbnew.In3_Cu, 'In3.Cu', pcbnew.LT_SIGNAL),
-          (pcbnew.In4_Cu, 'In4.Cu', pcbnew.LT_POWER), (pcbnew.B_Cu, 'B.Cu', pcbnew.LT_SIGNAL)]
-assert len(LAYERS) == D.BOARD['layers']
+# Stackups (design.BOARD['layers']), 1.6 mm, PCBWay standard:
+#   6: front signal / In1 ground plane / In2 signal (mostly horizontal) / In3 signal (mostly vertical) /
+#      In4 power plane (+3V3) / rear signal and parts
+#   4: front signal / In1 ground plane / In2 / rear signal and parts. With BOARD['mixed_in2'] In2 carries
+#      ordinary tracks and +3V3 is poured into what is left; without it In2 is a plain +3V3 plane.
+MIXED = D.BOARD['layers'] == 4 and D.BOARD.get('mixed_in2', False)
+if D.BOARD['layers'] == 6:
+    LAYERS = [(pcbnew.F_Cu, 'F.Cu', pcbnew.LT_SIGNAL), (pcbnew.In1_Cu, 'In1.Cu', pcbnew.LT_POWER),
+              (pcbnew.In2_Cu, 'In2.Cu', pcbnew.LT_SIGNAL), (pcbnew.In3_Cu, 'In3.Cu', pcbnew.LT_SIGNAL),
+              (pcbnew.In4_Cu, 'In4.Cu', pcbnew.LT_POWER), (pcbnew.B_Cu, 'B.Cu', pcbnew.LT_SIGNAL)]
+    P3V3_LAYER = pcbnew.In4_Cu
+    SIGNAL_LAYERS = [pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.In3_Cu, pcbnew.B_Cu]
+else:
+    LAYERS = [(pcbnew.F_Cu, 'F.Cu', pcbnew.LT_SIGNAL), (pcbnew.In1_Cu, 'In1.Cu', pcbnew.LT_POWER),
+              (pcbnew.In2_Cu, 'In2.Cu', pcbnew.LT_SIGNAL if MIXED else pcbnew.LT_POWER), (pcbnew.B_Cu, 'B.Cu', pcbnew.LT_SIGNAL)]
+    P3V3_LAYER = pcbnew.In2_Cu
+    SIGNAL_LAYERS = [pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.B_Cu] if MIXED else [pcbnew.F_Cu, pcbnew.B_Cu]
 
 def mm(x, y): return VECTOR2I(FromMM(OX + x), FromMM(OY + H - y))
 
@@ -186,7 +197,7 @@ def build(out_path):
 
     whole = [(0, 0), (W, 0), (W, H), (0, H)]
     add_zone(board, nets['GND'], pcbnew.In1_Cu, whole, 'GND plane')
-    add_zone(board, nets['+3V3'], pcbnew.In4_Cu, whole, '3V3 plane')
+    add_zone(board, nets['+3V3'], P3V3_LAYER, whole, '3V3 plane')
     add_zone(board, nets['GND'], pcbnew.F_Cu, whole, 'GND front')
     add_zone(board, nets['GND'], pcbnew.B_Cu, whole, 'GND rear')
 

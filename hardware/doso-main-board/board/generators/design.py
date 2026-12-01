@@ -13,8 +13,13 @@ Coordinates: millimetres, seen from the FRONT of the board (screen side), origin
 # 80 x 90 since 2026-12-01 (was 80 x 72): at 72 mm the rear could hold the parts but not their routing.
 # The extra 18 mm is all in the band between the bottom-edge connectors and the battery holder; the holder
 # and the top mounting holes moved up with the top edge, everything measured from the bottom stayed put.
-# Six layers: F signal / In1 GND / In2 signal / In3 signal / In4 +3V3 / B signal and parts. Through vias only.
-BOARD = dict(w=80.0, h=90.0, thickness=1.6, layers=6,
+# Two stackups are kept, both with through vias only; `layers` picks one (DOSO_LAYERS=4 or 6 overrides it
+# for one build, see build_pcb.sh):
+#   6: F signal / In1 GND plane / In2 signal / In3 signal / In4 +3V3 plane / B signal and parts
+#   4: F signal / In1 GND plane / In2 mixed (mixed_in2: signal tracks, +3V3 poured into what is left) / B
+# PCBWay instant quote 2026-12-01, 5 bare boards 80 x 90 mm: 32.20 USD on 4 layers, 172.11 USD on 6.
+import os as _os
+BOARD = dict(w=80.0, h=90.0, thickness=1.6, layers=int(_os.environ.get('DOSO_LAYERS', 4)), mixed_in2=True,
              holes=[(3.5, 3.5), (76.5, 3.5), (3.5, 86.5), (76.5, 86.5)], hole_d=3.2)
 
 # Decisions by Kingpin, 2026-11-30

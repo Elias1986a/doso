@@ -43,9 +43,11 @@ REAR_ONLY = {'USB_DP', 'USB_DM', 'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P'
 OX, OY = D.SHEET_ORIGIN
 W, H = D.BOARD['w'], D.BOARD['h']
 NX, NY = int(round(W / G)) + 1, int(round(H / G)) + 1
-LAYER = [pcbnew.F_Cu, pcbnew.In2_Cu, pcbnew.In3_Cu, pcbnew.B_Cu]     # signal layers; In1 (GND) and In4 (+3V3) are planes
+LAYER = P.SIGNAL_LAYERS                   # six layers: F, In2, In3, B. Four: F, In2 (mixed with the +3V3 pour), B
 NL = len(LAYER); ALL = tuple(range(NL)); REAR = NL - 1
-DIRCOST = {1: (1.0, 1.7), 2: (1.7, 1.0)}   # layer -> cost of a horizontal, vertical step
+# layer -> cost of a horizontal, vertical step. Six layers: In2 runs across, In3 up and down. Four layers:
+# a track on In2 cuts the +3V3 pour, so it costs double and is used only where the outer layers are full.
+DIRCOST = {1: (1.0, 1.7), 2: (1.7, 1.0)} if NL == 4 else ({1: (2.0, 2.0)} if NL == 3 else {})
 BOARD_PATH = os.path.join(P.BOARD_DIR, D.NAME + '.kicad_pcb')
 
 def cell(xmm, ymm): return int(round((xmm - OX) / G)), int(round((ymm - OY) / G))
@@ -428,6 +430,42 @@ class Router:
             self.lay(net, path, width, tree); self.grow(net, tree, src); tracks += 1
         print(f'{net}: {joined} pads already on the plane, {vias} given a via, {tracks} tracked to one')
 
+    def pour_links(self, net='+3V3'):
+        """Four layers with the mixed In2: tracks on In2 cut the +3V3 pour into islands. Read the filled pour,
+        group the net's vias and through-hole pads by the island they stand in, and track every group that is
+        not on the largest island to it, on any layer."""
+        code = self.codes[net]
+        zone = next((z for z in self.b.Zones() if z.GetNetname() == net and z.IsOnLayer(P.P3V3_LAYER)), None)
+        if zone is None: return
+        polys = zone.GetFilledPolysList(P.P3V3_LAYER); n = polys.OutlineCount()
+        pts = [(ix, iy) for ix, iy, nn in self.vias if nn == net]
+        pts += [cell(*p['c']) for p in self.pads.get(net, []) if p['hole']]
+        groups = {}
+        for k, (ix, iy) in enumerate(pts):
+            v = pos(ix, iy); isl = next((i for i in range(n) if polys.Contains(v, i)), -1 - k)
+            groups.setdefault(isl, []).append((ix, iy))
+        if not groups: return
+        main = max(groups, key=lambda g: len(groups[g]))
+        tree = np.zeros((NL, NY, NX), dtype=np.uint8)
+        self.grow(net, tree, [(l, x, y) for x, y in groups[main] for l in ALL])
+        linked = already = 0
+        mx = sum(x for x, y in groups[main]) / len(groups[main]); my = sum(y for x, y in groups[main]) / len(groups[main])
+        for g in sorted((g for g in groups if g != main), key=lambda g: -len(groups[g])):
+            src = [(l, x, y) for x, y in groups[g] for l in ALL]
+            local = np.zeros_like(tree); self.grow(net, local, src)
+            if (local & tree).any(): tree |= local; already += 1; continue
+            path = None
+            for width in (0.5, 0.3, 0.2):
+                for margin, limit in ((4.0, 300000), (15.0, 1500000)):
+                    path = self.search(net, src, tree, width, self.window_of(src, tree, margin), limit=limit)
+                    if path: break
+                if path: break
+            if path is None:
+                x, y = groups[g][0]
+                self.stats['failed'].append(f"{net} island at ({x * G:.1f}, {H - y * G:.1f}) with {len(groups[g])} vias"); continue
+            self.lay(net, path, width, tree); tree |= local; self.grow(net, tree, src); linked += 1
+        print(f"{net} pour: {n} islands, {len(groups)} groups of vias; {already} already joined by tracks, {linked} linked now")
+
     def stitch(self, pitch=3.0):
         """GND vias on a grid wherever one fits, tying the front and rear pours to the ground plane."""
         code = self.codes['GND']
@@ -516,7 +554,15 @@ def main():
             r.lock = False
         if stage == 'resume':                    # finish what another router left open, joining existing copper
             r.escapes({'U2', 'U4', 'U5', 'U6'}, length=0.5, only=set(R['power_nets']))
-            for n in first + rest: r.route_net(n, resume=True)
+            todo = first + rest
+            if '--only-drc' in sys.argv:         # only the nets KiCad's DRC still lists as unconnected
+                d = json.load(open(sys.argv[sys.argv.index('--only-drc') + 1]))
+                open_nets = {m for u in d['unconnected_items'] for it in u['items'] for m in re.findall(r'\[([^\]]+)\]', it['description'])}
+                todo = [n for n in todo if n in open_nets]
+                print('open nets after Freerouting:', ', '.join(todo) or 'none')
+                for n in todo:                   # last resort for a short power stub
+                    if n in R['power_nets']: NET_WIDTHS[n] = tuple(NET_WIDTHS.get(n, WIDTHS[True])) + (0.2,)
+            for n in todo: r.route_net(n, resume=True)
         if stage == 'planes-first':
             # before anything is routed: a via beside every ground and 3.3 V pad, so the inner planes carry
             # those nets and nothing depends on the rear pour. The module's own ground pads are joined later.
@@ -532,6 +578,8 @@ def main():
             r.lock = False
         if stage == 'planes':
             r.plane_join('+3V3'); r.plane_join('GND')
+        if stage == 'pour':
+            r.pour_links()
         if stage == 'stitch':
             print('GND stitching vias:', r.stitch())
         if stage in ('all', 'signals'):
