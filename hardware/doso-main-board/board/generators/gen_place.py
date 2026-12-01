@@ -102,6 +102,11 @@ def main():
     for i, (ra, a) in enumerate(fixed_rear):
         for rb, b in fixed_rear[i + 1:]:
             if overlap(a, b): print('  WARNING fixed parts overlap:', ra, rb)
+    holes = [(r, n, xy) for (r, n), xy in padpos.items() if r in D.FIXED and place[r][3] == 'F' or r in ('BT1',)]
+    for ra, a in fixed_rear:              # a fixed rear part must not sit on another part's through-hole pins
+        for rb, n, (hx, hy) in holes:
+            if ra != rb and a[0] - 1.2 < hx < a[2] + 1.2 and a[1] - 1.2 < hy < a[3] + 1.2:
+                print(f'  WARNING fixed part {ra} sits on through-hole pin {rb}.{n}'); bad_fixed = True
 
     def nets_of(ref): return comps[ref]['nets']
     import gen_pcb as _P

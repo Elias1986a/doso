@@ -36,6 +36,7 @@ NET_WIDTHS = {'USB_DP': (0.2,), 'USB_DM': (0.2,)}
 # in its neighbours, and this router keeps one width per connection, so these nets run at 0.3 mm end to end
 # (0.25 if they must). They should be widened by hand once they have fanned out.
 for _n in ('DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2'): NET_WIDTHS[_n] = (0.3, 0.25)
+FINE = {'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'}       # fine-pitch parts whose pins need a way out
 REAR_ONLY = {'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N'}   # one layer, beside their parts
 OX, OY = D.SHEET_ORIGIN
 W, H = D.BOARD['w'], D.BOARD['h']
@@ -130,7 +131,7 @@ class Router:
             if net not in self.codes: continue
             if t.Type() == pcbnew.PCB_VIA_T:
                 ix, iy = cell(ToMM(t.GetPosition().x), ToMM(t.GetPosition().y))
-                self.stamp(net, (0, 1), ix, iy, VIA_R)
+                self.stamp(net, (0, 1), ix, iy, VIA_R); self.vias.append((ix, iy, net))
                 n = int(0.65 / G); self.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
                 k = int(VIA_R / G); self.link[max(iy - k, 0):iy + k + 1, max(ix - k, 0):ix + k + 1] = True
             else:
@@ -418,6 +419,39 @@ class Router:
                     self.add_via('GND', ix, iy); placed += 1
         return placed
 
+    def reserve(self, refs, length=1.3):
+        """Keep the exit lane in front of every signal and power pin of the fine-pitch parts free of other
+        nets' tracks and vias for the stages run by this script. Nothing is drawn: the lane is only marked as
+        belonging to the pin's net, so that plane vias and power tracks laid first cannot wall a pin in.
+        Freerouting later sees the lanes as plain free space."""
+        lanes = 0
+        for f in self.b.GetFootprints():
+            ref = f.GetReference()
+            if ref not in refs: continue
+            xs = [ToMM(p.GetPosition().x) for p in f.Pads()]; ys = [ToMM(p.GetPosition().y) for p in f.Pads()]
+            fx, fy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            for net, pads in self.pads.items():
+                if net in PLANE: continue
+                code = self.codes[net]
+                for p in pads:
+                    if p['ref'] != ref or p['hole']: continue
+                    x0, y0, x1, y1 = p['box']; cx, cy = p['c']
+                    wide, tall = x1 - x0, y1 - y0
+                    if abs(wide - tall) < 0.05: continue
+                    if wide > tall: dx, dy, half = (1 if cx > fx else -1), 0, wide / 2
+                    else: dx, dy, half = 0, (1 if cy > fy else -1), tall / 2
+                    l = p['layers'][0]
+                    a = cell(cx + dx * half, cy + dy * half); n = int(length / G)
+                    for i in range(n + 1):
+                        ix, iy = a[0] + dx * i, a[1] + dy * i
+                        if not (2 <= ix < NX - 2 and 2 <= iy < NY - 2): break
+                        sub = self.own[l, iy - 2:iy + 3, ix - 2:ix + 3]
+                        if ((sub != 0) & (sub != code)).any(): break
+                        sub[sub == 0] = code
+                        self.novia[iy - 6:iy + 7, ix - 6:ix + 7] = True
+                    lanes += 1
+        return lanes
+
     def module_ground(self):
         """GND vias between the nine ground pads under the radio module (the datasheet's thermal-pad vias)."""
         eps = [p for p in self.pads.get('GND', []) if p['ref'] == 'U1' and p['num'] == '61']
@@ -452,6 +486,7 @@ def main():
         if stage in ('all', 'power'):
             r.lock = True                         # power and critical nets are not to be ripped up by anything later
             if not r.vias: r.module_ground()
+            r.reserve(FINE)
             # stubs only for the nets routed here; the signal stage (own router) adds its own, Freerouting needs none
             r.escapes({'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'}, only=set(first) if stage == 'power' else None)
             for n in first: r.route_net(n)
@@ -465,6 +500,7 @@ def main():
             # those nets and nothing depends on the rear pour. The module's own ground pads are joined later.
             r.lock = True
             r.module_ground()
+            print('pin exit lanes reserved:', r.reserve(FINE))
             done = 0
             for net in ('GND', '+3V3'):
                 for p in r.pads.get(net, []):

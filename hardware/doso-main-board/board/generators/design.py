@@ -704,8 +704,8 @@ FIXED = {
     # driver and boost into the left centre of a 72 mm board and could not be routed. Now: 3.3 V converter
     # beside the module, driver in the centre above the knob, boost above the driver, charger on the right
     # (linear, quiet, above the scale), battery protection top right beside the cell's plus terminal.
-    'U6':  dict(at=(25.0, 15.0), rot=0, side='B'),
-    'L1':  dict(at=(30.6, 15.0), rot=0, side='B'),
+    'U6':  dict(at=(24.6, 11.6), rot=0, side='B'),
+    'L1':  dict(at=(27.4, 18.4), rot=0, side='B'),      # clear of the knob's through-hole pins at x = 32.5
     'U2':  dict(at=(35.5, 30.0), rot=0, side='B'),
     'C18': dict(at=(46.0, 31.5), rot=0, side='B'),
     'U5':  dict(at=(41.5, 49.0), rot=0, side='B'),
