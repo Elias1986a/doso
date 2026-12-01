@@ -45,6 +45,11 @@ for _n in ('BB_L1', 'BB_L2', 'BOOST_SW', '+12V', 'VSYS', 'VBUS', 'VBUS_IN', 'VBO
 PRE_VIA = [('VBUS', 'U8', '5'), ('VSYS', 'U6', '10'), ('+3V0A', 'C25', '1'), ('CHG_ILIM', 'U4', '12'),
            ('LS_GATE', 'Q4', '3'), ('CC1', 'J1', 'A5'), ('CC2', 'J1', 'B5')]
 FINE = {'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'}       # fine-pitch parts whose pins need a way out
+# With --usb-front the USB pair is steered to the front layer, which lies directly over the ground plane:
+# a step on any other layer costs several times as much, so both lines drop to the front beside their pads.
+NET_LAYER_COST = {}
+if '--usb-front' in sys.argv:
+    for _n in ('USB_DP', 'USB_DM'): NET_LAYER_COST[_n] = {l: 4.0 for l in range(1, len(P.SIGNAL_LAYERS))}
 REAR_ONLY = {'USB_DP', 'USB_DM', 'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N'}   # rear layer first: beside their parts, no vias
 OX, OY = D.SHEET_ORIGIN
 W, H = D.BOARD['w'], D.BOARD['h']
@@ -186,7 +191,7 @@ class Router:
             if tree is not None: tree[l, y0:y1 + 1, x0:x1 + 1] = 1
 
     # ---- search -----------------------------------------------------------------------------------
-    def search(self, net, sources, tree, width, window, want_via_spot=False, layers=ALL, limit=600000, neck=None):
+    def search(self, net, sources, tree, width, window, want_via_spot=False, layers=ALL, limit=600000, neck=None, lcost=None):
         """A* from the source cells to any cell of tree (or, for a fan-out, to a legal via spot).
         Returns the path as [(layer, ix, iy)] or None."""
         code = self.codes[net]
@@ -234,7 +239,9 @@ class Router:
         plane = wh * ww; done = None
         MOVES = []
         for l in ALL:
-            hc, vc = DIRCOST.get(l, (1.0, 1.0)); dc = 1.4142 * (hc + vc) / 2
+            hc, vc = DIRCOST.get(l, (1.0, 1.0))
+            if lcost: hc, vc = lcost.get(l, 1.0), lcost.get(l, 1.0)
+            dc = 1.4142 * (hc + vc) / 2
             MOVES.append(((1, 0, hc), (-1, 0, hc), (0, 1, vc), (0, -1, vc), (1, 1, dc), (1, -1, dc), (-1, 1, dc), (-1, -1, dc)))
         while heap and limit:
             f, k = heapq.heappop(heap)
@@ -345,12 +352,13 @@ class Router:
             if any(tree[l, y, x] for l, x, y in src):              # already joined (stacked pads, or routed earlier)
                 join(p); done.append(p); continue
             path = None
-            for layers in (((REAR,), ALL) if net in REAR_ONLY else (ALL,)):
+            lcost = NET_LAYER_COST.get(net)
+            for layers in (((REAR,), ALL) if net in REAR_ONLY and not lcost else (ALL,)):
                 for width in widths:
                     tries = ((4.0, 300000), (12.0, 800000), (100.0, 7000000))
                     if width != widths[-1] or layers == (REAR,): tries = tries[:2]   # the board-wide search only as a last resort
                     for margin, limit in tries:
-                        path = self.search(net, src, tree, width, self.window_of(src, tree, margin), limit=limit, layers=layers, neck=neck)
+                        path = self.search(net, src, tree, width, self.window_of(src, tree, margin), limit=limit, layers=layers, neck=neck, lcost=lcost)
                         if path: break
                     if path: break
                 if path: break
@@ -541,7 +549,7 @@ def main():
     board = pcbnew.LoadBoard(BOARD_PATH)
     if '--rip' in sys.argv:                      # take out the unlocked copper of these nets so they can be laid again
         rip = set(sys.argv[sys.argv.index('--rip') + 1].split(','))
-        gone = [t for t in board.GetTracks() if t.GetNetname() in rip and not t.IsLocked()]
+        gone = [t for t in board.GetTracks() if t.GetNetname() in rip and (not t.IsLocked() or '--rip-locked' in sys.argv)]
         for t in gone: board.Delete(t)
         print('ripped up', len(gone), 'tracks and vias of', ', '.join(sorted(rip)))
     r = Router(board)
