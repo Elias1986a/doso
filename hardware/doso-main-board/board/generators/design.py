@@ -684,7 +684,7 @@ OLED_AREA = dict(x0=9.25, x1=70.75, y0=29.5, y1=69.0)      # front face, kept cl
 # Antenna end of U1 at the left edge, low down, as far from the 18650 holder as the board allows (the
 # cell is 20 mm above the module). No copper on any layer inside this rectangle. The module footprint
 # also carries Espressif's own keep-out: the 5 mm strip along the left edge from y 0 to 39.5 stays empty.
-ANT_KEEPOUT = dict(x0=0.0, x1=7.0, y0=7.0, y1=26.6)
+ANT_KEEPOUT = dict(x0=0.0, x1=5.0, y0=7.0, y1=26.6)      # x1 stops just short of the module's first pad row (5.15)
 ANT_FLANK = dict(x0=0.0, x1=5.3, y0=0.0, y1=39.8)
 
 FIXED = {

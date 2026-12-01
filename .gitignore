@@ -7,3 +7,9 @@ Thumbs.db
 
 # Python cache
 __pycache__/
+
+# KiCad local and generated files
+*.kicad_prl
+*-backups/
+fp-info-cache
+hardware/**/*.net

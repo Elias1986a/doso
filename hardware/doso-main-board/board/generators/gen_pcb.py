@@ -35,6 +35,19 @@ LAYERS = [(pcbnew.F_Cu, 'F.Cu', pcbnew.LT_SIGNAL), (pcbnew.In1_Cu, 'In1.Cu', pcb
 
 def mm(x, y): return VECTOR2I(FromMM(OX + x), FromMM(OY + H - y))
 
+def unconnected_names():
+    """KiCad's own net names for deliberately unconnected pins, read from the schematic netlist
+    (build_pcb.sh exports it). Giving the pads these names keeps the board in step with the schematic."""
+    import re
+    path = os.path.join(BOARD_DIR, D.NAME + '.net')
+    names = {}
+    if os.path.exists(path):
+        text = open(path).read()
+        for m in re.finditer(r'\(net \(code "\d+"\) \(name "(unconnected-[^"]*)"\)(.*?)(?=\n\s*\(net \(code|\Z)', text, re.S):
+            for ref, pin in re.findall(r'\(node \(ref "([^"]+)"\) \(pin "([^"]+)"\)', m.group(2)):
+                names[(ref, pin)] = m.group(1)
+    return names
+
 def load_fp(spec):
     lib, name = spec.split(':')
     path = os.path.join(BOARD_DIR, 'doso.pretty') if lib == 'doso' else os.path.join(SHARE, 'footprints', lib + '.pretty')
@@ -69,7 +82,7 @@ def add_zone(board, net, layer, pts, name, prio=0):
     ol = z.Outline(); ol.NewOutline()
     for p in pts: ol.Append(mm(*p).x, mm(*p).y)
     z.SetLocalClearance(FromMM(0.2)); z.SetMinThickness(FromMM(0.2))
-    z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_THT_THERMAL)   # SMD pads solid, through-hole pads on thermals
     z.SetThermalReliefGap(FromMM(0.2)); z.SetThermalReliefSpokeWidth(FromMM(0.3))
     z.SetAssignedPriority(prio); z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
     board.Add(z); return z
@@ -110,6 +123,7 @@ def build(out_path):
     for n in D.all_nets():
         ni = pcbnew.NETINFO_ITEM(board, n); board.Add(ni); nets[n] = ni
 
+    nc_names = unconnected_names()
     for c in D.COMPONENTS:
         if not c['fp']: raise RuntimeError(c['ref'] + ': no footprint')
         x, y, rot, side = placement.PLACE[c['ref']]
@@ -121,6 +135,13 @@ def build(out_path):
         for pad in f.Pads():
             num = pad.GetNumber()
             if num in c['nets']: pad.SetNet(nets[c['nets'][num]]); seen.add(num)
+            elif (c['ref'], num) in nc_names:
+                nm = nc_names[(c['ref'], num)]
+                if nm not in nets:
+                    ni = pcbnew.NETINFO_ITEM(board, nm); board.Add(ni); nets[nm] = ni
+                pad.SetNet(nets[nm])
+            if c['ref'] in ('U2', 'U4', 'U5') and pad.GetAttribute() == pcbnew.PAD_ATTRIB_PTH:
+                pad.SetLocalZoneConnection(pcbnew.ZONE_CONNECTION_FULL)      # thermal vias: solid into the planes
         missing = set(c['nets']) - seen
         if missing: raise RuntimeError(f"{c['ref']}: footprint {c['fp']} has no pads {sorted(missing)}")
         f.SetPath(pcbnew.KIID_PATH('/' + D.sym_uuid(c['ref'])))
