@@ -16,10 +16,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD_DIR = os.path.normpath(os.path.join(HERE, '..'))
 SHARE = next(p for p in (os.environ.get('KICAD_SHARE', ''), '/Applications/KiCad/KiCad.app/Contents/SharedSupport',
                          '/usr/share/kicad') if p and os.path.isdir(p))
-GAP = 0.3            # extra space between two courtyards, so tracks can pass between parts
+GAP = 0.45           # extra space between two courtyards: room for a track, or a plane via beside a pad
 # Routing room kept free around the fine-pitch chips (mm beyond their courtyard): their pins must be able
 # to fan out. Without it the charger's battery pins ended up walled in by its own decoupling.
-MOAT = {'U4': 1.3, 'U5': 1.9, 'U6': 1.1, 'U2': 2.0, 'U3': 1.0, 'U1': 1.2, 'U8': 0.6, 'U9': 0.8, 'Q1': 0.7, 'Q2': 0.6, 'Q4': 0.8}
+MOAT = {'U4': 1.8, 'U5': 2.0, 'U6': 1.5, 'U2': 2.0, 'U3': 1.2, 'U1': 1.2, 'U8': 0.8, 'U9': 0.9, 'Q1': 0.9, 'Q2': 0.8, 'Q4': 0.9}
 STEP = 0.25          # search grid
 EDGE = 0.6           # courtyard to board edge
 W, H = D.BOARD['w'], D.BOARD['h']
@@ -104,16 +104,21 @@ def main():
             if overlap(a, b): print('  WARNING fixed parts overlap:', ra, rb)
 
     def nets_of(ref): return comps[ref]['nets']
+    import gen_pcb as _P
+    WIDE = set(_P.RULES['power_nets'])
     def targets(ref):
-        """Pads already on the board that share a net with this part; signal nets first."""
-        pts = []
-        for wide in (False, True):
+        """Pads already on the board that share a net with this part. Small-signal nets pull hardest (a
+        feedback divider belongs at its chip's FB pin, not somewhere along the 12 V rail), then power nets,
+        then the plane nets."""
+        for kind in ('signal', 'power', 'plane'):
+            pts = []
             for pin, net in nets_of(ref).items():
-                if (net in COMMON) != wide: continue
+                k = 'plane' if net in COMMON else 'power' if net in WIDE else 'signal'
+                if k != kind: continue
                 for (r2, n2), xy in padpos.items():
                     if r2 != ref and comps[r2]['nets'].get(n2) == net: pts.append(xy)
             if pts: return pts
-        return pts
+        return []
 
     failed = []
     for name, rect, groups in D.CLUSTERS:

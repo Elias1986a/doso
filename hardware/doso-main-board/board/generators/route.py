@@ -451,7 +451,7 @@ def main():
     else:
         if stage in ('all', 'power'):
             r.lock = True                         # power and critical nets are not to be ripped up by anything later
-            r.module_ground()
+            if not r.vias: r.module_ground()
             # stubs only for the nets routed here; the signal stage (own router) adds its own, Freerouting needs none
             r.escapes({'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'}, only=set(first) if stage == 'power' else None)
             for n in first: r.route_net(n)
@@ -460,8 +460,20 @@ def main():
         if stage == 'resume':                    # finish what another router left open, joining existing copper
             r.escapes({'U2', 'U4', 'U5', 'U6'}, length=0.5, only=set(R['power_nets']))
             for n in first + rest: r.route_net(n, resume=True)
+        if stage == 'planes-first':
+            # before anything is routed: a via beside every ground and 3.3 V pad, so the inner planes carry
+            # those nets and nothing depends on the rear pour. The module's own ground pads are joined later.
+            r.lock = True
+            r.module_ground()
+            done = 0
+            for net in ('GND', '+3V3'):
+                for p in r.pads.get(net, []):
+                    if p['hole'] or p['ref'] == 'U1': continue
+                    done += r.fanout(net, p)
+            print('plane vias placed before routing:', done)
+            r.lock = False
         if stage == 'planes':
-            r.plane_join('+3V3'); r.plane_join('GND', skip=('U1',))
+            r.plane_join('+3V3'); r.plane_join('GND')
         if stage == 'stitch':
             print('GND stitching vias:', r.stitch())
         if stage in ('all', 'signals'):

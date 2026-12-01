@@ -17,3 +17,4 @@ hardware/**/*.net
 # Specctra exchange files written by freeroute.py
 hardware/**/*.dsn
 hardware/**/*.ses
+hardware/**/logs/

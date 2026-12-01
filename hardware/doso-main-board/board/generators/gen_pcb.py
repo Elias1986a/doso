@@ -187,7 +187,7 @@ def build(out_path):
 
     # silkscreen on the rear (component side): board name and a label above each connector, each moved to
     # the nearest spot where it covers no pad and no other part's outline
-    add_text(board, 'DOSO main board v1', 40, 68.3, pcbnew.B_SilkS, 1.2, 0.18)
+    add_text(board, 'DOSO main board v1', 40, H - 3.7, pcbnew.B_SilkS, 1.2, 0.18)
     labels = {'J1': 'USB', 'J6': 'USB2', 'J2': 'MOTOR', 'J3': 'CELL 1', 'J4': 'CELL 2', 'J5': 'OLED'}
     boxes = {}
     for f in board.GetFootprints():

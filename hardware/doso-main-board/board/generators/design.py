@@ -10,8 +10,11 @@ library and schematic from it (run build_sch.sh).
 Coordinates: millimetres, seen from the FRONT of the board (screen side), origin bottom-left.
 """
 
-BOARD = dict(w=80.0, h=72.0, thickness=1.6, layers=4,
-             holes=[(3.5, 3.5), (76.5, 3.5), (3.5, 68.5), (76.5, 68.5)], hole_d=3.2)
+# 80 x 90 since 2026-12-01 (was 80 x 72): at 72 mm the rear could hold the parts but not their routing.
+# The extra 18 mm is all in the band between the bottom-edge connectors and the battery holder; the holder
+# and the top mounting holes moved up with the top edge, everything measured from the bottom stayed put.
+BOARD = dict(w=80.0, h=90.0, thickness=1.6, layers=4,
+             holes=[(3.5, 3.5), (76.5, 3.5), (3.5, 86.5), (76.5, 86.5)], hole_d=3.2)
 
 # Decisions by Kingpin, 2026-11-30
 DECISIONS = dict(
@@ -689,38 +692,42 @@ ANT_FLANK = dict(x0=0.0, x1=5.3, y0=0.0, y1=39.8)
 
 FIXED = {
     'SW1': dict(at=(40.0, 14.0), rot=0, side='F', anchor=(7.5, 2.5)),   # shaft centre (PEC12R footprint: midway between the lugs)
-    'BT1': dict(at=(40.0, 54.5), rot=0, side='B'),      # across the top; body y 44.15 to 64.85, clear of the M3 holes
+    'BT1': dict(at=(40.0, 72.5), rot=0, side='B'),      # across the top; body y 62.15 to 82.85, clear of the M3 holes
     'U1':  dict(at=(10.25, 16.8), rot=90, side='B', anchor='body'),     # antenna at the left edge
     'J1':  dict(at=(27.4, 3.6), rot=0, side='B'),       # USB-C, opening off the bottom edge
-    'J6':  dict(at=(14.0, 40.4), rot=0, side='B'),      # internal spare USB plug, top left under the holder
+    'J6':  dict(at=(14.0, 58.4), rot=0, side='B'),      # internal spare USB plug, top left under the holder
     'J2':  dict(at=(41.2, 4.0), rot=0, side='B'),
     'J3':  dict(at=(55.5, 3.4), rot=0, side='B'),
     'J4':  dict(at=(67.5, 3.4), rot=0, side='B'),
     'J5':  dict(at=(74.6, 35.5), rot=90, side='B'),     # beside the cable notch
-    'U4':  dict(at=(27.0, 14.6), rot=0, side='B'),
-    'U6':  dict(at=(24.0, 28.5), rot=0, side='B'),
-    'L1':  dict(at=(29.6, 28.6), rot=0, side='B'),
-    'U5':  dict(at=(38.2, 40.9), rot=0, side='B'),
-    'L2':  dict(at=(28.3, 38.1), rot=0, side='B'),
-    'D2':  dict(at=(44.9, 41.6), rot=0, side='B'),
-    'C18': dict(at=(52.0, 28.2), rot=0, side='B'),
-    'U2':  dict(at=(37.6, 27.4), rot=0, side='B'),
+    # Third floor plan (2026-12-01), on the 80 x 90 board. The first two packed charger, 3.3 V converter,
+    # driver and boost into the left centre of a 72 mm board and could not be routed. Now: 3.3 V converter
+    # beside the module, driver in the centre above the knob, boost above the driver, charger on the right
+    # (linear, quiet, above the scale), battery protection top right beside the cell's plus terminal.
+    'U6':  dict(at=(25.0, 15.0), rot=0, side='B'),
+    'L1':  dict(at=(30.6, 15.0), rot=0, side='B'),
+    'U2':  dict(at=(35.5, 30.0), rot=0, side='B'),
+    'C18': dict(at=(46.0, 31.5), rot=0, side='B'),
+    'U5':  dict(at=(41.5, 49.0), rot=0, side='B'),
+    'L2':  dict(at=(29.0, 54.5), rot=0, side='B'),
+    'D2':  dict(at=(50.0, 56.5), rot=0, side='B'),
+    'U4':  dict(at=(62.5, 33.5), rot=0, side='B'),
     'U3':  dict(at=(62.0, 16.5), rot=0, side='B'),
     'U7':  dict(at=(72.5, 21.0), rot=0, side='B'),
-    'Q1':  dict(at=(65.0, 40.8), rot=0, side='B'),
-    'U9':  dict(at=(62.0, 35.0), rot=0, side='B'),
-    'Q2':  dict(at=(70.2, 36.0), rot=0, side='B'),
+    'Q1':  dict(at=(66.0, 58.0), rot=0, side='B'),
+    'U9':  dict(at=(61.0, 52.0), rot=0, side='B'),
+    'Q2':  dict(at=(71.5, 52.5), rot=0, side='B'),
 }
 
 # name: rectangle (x0, y0, x1, y1) and the COMPONENTS groups whose remaining parts go there.
 CLUSTERS = [
     ('usb',      (7.2, 0.7, 21.6, 8.8),    ['USB-C input and ESD']),
-    ('charger',  (21.0, 8.4, 33.4, 21.8),  ['Charger and power path']),
-    ('logic',    (7.2, 24.8, 21.0, 43.6),  ['Controller']),
-    ('buck',     (21.0, 22.0, 33.4, 32.4), ['3.3 V buck-boost']),
-    ('boost',    (21.0, 32.5, 57.5, 43.6), ['12 V motor boost']),
-    ('driver',   (33.4, 21.9, 57.5, 32.5), ['Stepper driver']),
+    ('buck',     (21.0, 8.4, 33.4, 21.8),  ['3.3 V buck-boost']),
+    ('logic',    (7.2, 24.8, 21.0, 54.0),  ['Controller']),
+    ('driver',   (21.5, 22.0, 52.0, 39.0), ['Stepper driver']),
+    ('boost',    (21.5, 39.0, 57.0, 61.6), ['12 V motor boost']),
     ('knob',     (29.5, 7.6, 50.5, 21.9),  ['Screen and knob']),
     ('scale',    (50.5, 7.6, 79.4, 23.5),  ['Load cell ADC', '3.0 V analog supply']),
-    ('battery',  (57.5, 24.0, 72.2, 43.6), ['Battery, protection, battery sense']),
+    ('charger',  (52.5, 24.0, 72.2, 45.0), ['Charger and power path']),
+    ('battery',  (57.5, 45.0, 79.4, 61.6), ['Battery, protection, battery sense']),
 ]

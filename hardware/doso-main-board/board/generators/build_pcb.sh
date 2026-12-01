@@ -14,13 +14,18 @@ B=../doso-main-board
 "$KPY" gen_pcb.py 2>&1 | grep -v 'create wxApp' | tail -1
 drc_quick() { "$KICAD_CLI" pcb drc --severity-all --format json --units mm -o $B-drc.json $B.kicad_pcb 2>&1 | grep unconnected; }
 if [ "$1" != "--no-route" ] && [ -n "$FREEROUTING_JAR" ] && [ -f "$FREEROUTING_JAR" ]; then
-  # Freerouting 1.9.0 (github.com/freerouting/freerouting, release v1.9.0, runs on Java 17) routes the board with
-  # rip-up and retry, using the net class widths. It does not drop vias to the planes and cannot neck a wide
-  # power track down to a fine-pitch pin, so route.py finishes those and stitches the ground pours.
+  # 1. a via beside every GND and +3V3 pad, before any routing (locked)
+  "$KPY" route.py --stage planes-first 2>&1 | grep -v 'create wxApp'
+  # 2. power and critical nets by script, wide and locked (skip with ORDER=freeroute-first)
+  if [ "$ORDER" != "freeroute-first" ]; then "$KPY" route.py --stage power 2>&1 | grep -v 'create wxApp'; fi
+  # 3. Freerouting 1.9.0 (github.com/freerouting/freerouting, release v1.9.0, runs on Java 17) for the rest:
+  #    it rips up and retries, which route.py cannot. Locked copper goes out as fixed wiring.
   "$KPY" fill.py 2>&1 | grep -v 'create wxApp' | tail -1
   "$KPY" freeroute.py export 2>&1 | grep -v 'create wxApp' | tail -1
   (cd .. && java -jar "$FREEROUTING_JAR" -de doso-main-board.dsn -do doso-main-board.ses -mp 40 -mt 1 2>&1 | grep -E 'Auto-routing was|optimization was')
-  "$KPY" freeroute.py import 2>&1 | grep -v 'create wxApp' | tail -1
+  "$KPY" freeroute.py import 2>&1 | grep -v 'create wxApp' | tail -2
+  # 4. route.py finishes what is left (it can neck a power track down to a fine-pitch pin), ties any plane
+  #    pad still loose to its plane, and stitches the ground pours
   "$KPY" route.py --stage resume 2>&1 | grep -v 'create wxApp'
   "$KPY" route.py --stage planes 2>&1 | grep -v 'create wxApp'
   "$KPY" route.py --stage stitch 2>&1 | grep -v 'create wxApp'
