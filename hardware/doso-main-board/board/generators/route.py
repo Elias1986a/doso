@@ -1,0 +1,386 @@
+#!/usr/bin/env python3
+"""Route the Doso main board. Run with KiCad's Python after gen_pcb.py.
+
+A plain grid router: every net is connected pad by pad with an A* search over the two outer copper
+layers (0.05 mm grid, 45 degree moves, vias between front and rear). Copper already on the board is
+grown by clearance + half the track width before each search, so whatever the search finds is legal.
+GND and +3V3 are not routed as tracks: they live on the inner planes (and GND pours), and their surface
+mount pads get a short stub and a via ("fan-out").
+
+  route.py                 signal and power nets, then +3V3 fan-out
+  route.py --fanout-drc F  also fan out the GND/+3V3 pads that the DRC report F still lists as unconnected
+
+What cannot be routed is left for the DRC to count; the script prints the tally and never forces a track.
+"""
+import heapq, json, math, os, re, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import numpy as np
+import pcbnew
+from pcbnew import FromMM, ToMM, VECTOR2I
+import design as D
+import gen_pcb as P
+
+G = 0.05                                  # grid, mm
+R = P.RULES
+CLR = R['clearance']
+SLACK = 0.035                             # rounding allowance of the grid
+VIA_R, VIA_DRILL = R['via_dia'] / 2, R['via_drill']
+VIA_COST = 60                             # a via costs as much as 3 mm of track
+PLANE = {'GND', '+3V3'}                   # zone nets
+WIDTHS = {True: (0.6, 0.4, 0.25, 0.15), False: (0.15,)}      # power nets try wide first, then neck down
+OX, OY = D.SHEET_ORIGIN
+W, H = D.BOARD['w'], D.BOARD['h']
+NX, NY = int(round(W / G)) + 1, int(round(H / G)) + 1
+LAYER = [pcbnew.F_Cu, pcbnew.B_Cu]
+BOARD_PATH = os.path.join(P.BOARD_DIR, D.NAME + '.kicad_pcb')
+
+def cell(xmm, ymm): return int(round((xmm - OX) / G)), int(round((ymm - OY) / G))
+def pos(ix, iy): return VECTOR2I(FromMM(OX + ix * G), FromMM(OY + iy * G))
+
+def disk(r_mm):
+    r = r_mm / G; n = int(math.ceil(r))
+    return [(dy, dx) for dy in range(-n, n + 1) for dx in range(-n, n + 1) if dx * dx + dy * dy <= r * r]
+_DISK = {}
+def dilate(mask, r_mm):
+    """Grow a boolean map by a disk of radius r_mm."""
+    key = round(r_mm, 3)
+    if key not in _DISK: _DISK[key] = disk(r_mm)
+    out = np.zeros_like(mask); h, w = mask.shape[-2:]
+    for dy, dx in _DISK[key]:
+        ys, yd = (slice(0, h - dy), slice(dy, h)) if dy >= 0 else (slice(-dy, h), slice(0, h + dy))
+        xs, xd = (slice(0, w - dx), slice(dx, w)) if dx >= 0 else (slice(-dx, w), slice(0, w + dx))
+        out[..., yd, xd] |= mask[..., ys, xs]
+    return out
+
+class Router:
+    def __init__(self, board):
+        self.b = board
+        self.own = np.zeros((2, NY, NX), dtype=np.int32)       # 0 free, net code, -1 fixed obstacle
+        self.novia = np.zeros((NY, NX), dtype=bool)            # no via centre here
+        self.vias = []                                         # (ix, iy, net)
+        self.codes = {n: board.GetNetcodeFromNetname(n) for n in D.all_nets()}
+        self.names = {v: k for k, v in self.codes.items()}
+        self.pads = {}                                         # net -> [dict]
+        self.stats = dict(routed=0, failed=[], necked=[], vias=0, length=0.0)
+        self._static(); self._pads(); self._existing()
+
+    # ---- obstacle map ---------------------------------------------------------------------------
+    def box(self, layers, x0, y0, x1, y1, value, grow=0.0):
+        a, b = cell(x0 - grow, y0 - grow); c, d = cell(x1 + grow, y1 + grow)
+        a, b, c, d = max(a, 0), max(b, 0), min(c, NX - 1), min(d, NY - 1)
+        if a > c or b > d: return
+        for l in layers:
+            sub = self.own[l, b:d + 1, a:c + 1]
+            if value == -1: sub[...] = -1
+            else: sub[(sub != 0) & (sub != value)] = -1; sub[sub == 0] = value
+    def brd(self, r):          # design.py rectangle (front view, y up) -> sheet mm
+        return OX + r['x0'], OY + H - r['y1'], OX + r['x1'], OY + H - r['y0']
+    def _static(self):
+        e = R['edge_clearance']
+        self.own[:, :, :int(e / G) + 1] = -1; self.own[:, :, NX - int(e / G) - 1:] = -1
+        self.own[:, :int(e / G) + 1, :] = -1; self.own[:, NY - int(e / G) - 1:, :] = -1
+        n = D.NOTCH
+        self.box((0, 1), OX + W - n['depth'], OY + H - n['y1'], OX + W, OY + H - n['y0'], -1, e)
+        self.box((0, 1), *self.brd(D.ANT_KEEPOUT), -1)
+        self.box((0, 1), *self.brd(D.ANT_FLANK), -1)
+        for hx, hy in D.BOARD['holes']:
+            self.box((0, 1), OX + hx - 3, OY + H - hy - 3, OX + hx + 3, OY + H - hy + 3, -1)
+    def _pads(self):
+        for f in self.b.GetFootprints():
+            ref = f.GetReference()
+            for p in f.Pads():
+                bb = p.GetBoundingBox()
+                x0, y0, x1, y1 = ToMM(bb.GetLeft()), ToMM(bb.GetTop()), ToMM(bb.GetRight()), ToMM(bb.GetBottom())
+                net = p.GetNetname(); code = p.GetNetCode()
+                layers = [i for i, l in enumerate(LAYER) if p.IsOnLayer(l)]
+                hole = p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH)
+                if hole: layers = [0, 1]
+                routable = code > 0 and not net.startswith('unconnected-')
+                bare = p.GetAttribute() == pcbnew.PAD_ATTRIB_NPTH      # no annulus: the hole clearance rule applies
+                self.box(layers, x0, y0, x1, y1, code if routable else -1, G / 2 + (R['hole_clearance'] - CLR if bare else 0))
+                a, b = cell(x0 - 0.35, y0 - 0.35); c, d = cell(x1 + 0.35, y1 + 0.35)
+                self.novia[max(b, 0):d + 1, max(a, 0):c + 1] = True
+                if routable:
+                    self.pads.setdefault(net, []).append(dict(ref=ref, num=p.GetNumber(), layers=layers, hole=hole,
+                        box=(x0, y0, x1, y1), c=(ToMM(p.GetPosition().x), ToMM(p.GetPosition().y))))
+        # nothing but the module's own pads may put a via under the radio module
+        for f in self.b.GetFootprints():
+            if f.GetReference() == 'U1':
+                xs = [ToMM(p.GetPosition().x) for p in f.Pads()]; ys = [ToMM(p.GetPosition().y) for p in f.Pads()]
+                a, b = cell(min(xs), min(ys)); c, d = cell(max(xs), max(ys))
+                self.novia[b:d + 1, a:c + 1] = True
+
+    def _existing(self):
+        """Tracks and vias already on the board (a second run after the first pass) are obstacles too."""
+        for t in self.b.GetTracks():
+            net = t.GetNetname()
+            if net not in self.codes: continue
+            if t.Type() == pcbnew.PCB_VIA_T:
+                ix, iy = cell(ToMM(t.GetPosition().x), ToMM(t.GetPosition().y))
+                self.stamp(net, (0, 1), ix, iy, VIA_R)
+                n = int(0.65 / G); self.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
+            else:
+                l = 0 if t.GetLayer() == pcbnew.F_Cu else 1
+                a = cell(ToMM(t.GetStart().x), ToMM(t.GetStart().y)); b = cell(ToMM(t.GetEnd().x), ToMM(t.GetEnd().y))
+                n = max(abs(b[0] - a[0]), abs(b[1] - a[1]), 1)
+                for i in range(n + 1):
+                    self.stamp(net, (l,), a[0] + (b[0] - a[0]) * i // n, a[1] + (b[1] - a[1]) * i // n, ToMM(t.GetWidth()) / 2)
+
+    def pad_cells(self, pad, shrink=True):
+        x0, y0, x1, y1 = pad['box']
+        s = min(0.08, (x1 - x0) * 0.25, (y1 - y0) * 0.25) if shrink else 0
+        a, b = cell(x0 + s, y0 + s); c, d = cell(x1 - s, y1 - s)
+        if a > c: a = c = (a + c) // 2
+        if b > d: b = d = (b + d) // 2
+        return a, b, c, d
+
+    # ---- copper -----------------------------------------------------------------------------------
+    def add_track(self, net, l, a, b, w):
+        t = pcbnew.PCB_TRACK(self.b); t.SetStart(pos(*a)); t.SetEnd(pos(*b)); t.SetLayer(LAYER[l])
+        t.SetWidth(FromMM(w)); t.SetNetCode(self.codes[net]); self.b.Add(t)
+        self.stats['length'] += math.hypot(a[0] - b[0], a[1] - b[1]) * G
+    def add_via(self, net, ix, iy):
+        v = pcbnew.PCB_VIA(self.b); v.SetPosition(pos(ix, iy)); v.SetViaType(pcbnew.VIATYPE_THROUGH)
+        v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu)
+        try: v.SetWidth(pcbnew.F_Cu, FromMM(R['via_dia']))        # KiCad 9: width is per layer
+        except TypeError: v.SetWidth(FromMM(R['via_dia']))
+        v.SetDrill(FromMM(VIA_DRILL)); v.SetNetCode(self.codes[net]); self.b.Add(v)
+        self.vias.append((ix, iy, net)); self.stats['vias'] += 1
+        self.stamp(net, (0, 1), ix, iy, VIA_R)
+        n = int(0.65 / G); self.novia[max(iy - n, 0):iy + n + 1, max(ix - n, 0):ix + n + 1] = True
+    def stamp(self, net, layers, ix, iy, r_mm, tree=None):
+        n = int(math.ceil(r_mm / G)); code = self.codes[net]
+        y0, y1, x0, x1 = max(iy - n, 0), min(iy + n, NY - 1), max(ix - n, 0), min(ix + n, NX - 1)
+        for l in layers:
+            sub = self.own[l, y0:y1 + 1, x0:x1 + 1]
+            sub[(sub != 0) & (sub != code)] = -1; sub[sub == 0] = code
+            if tree is not None: tree[l, y0:y1 + 1, x0:x1 + 1] = 1
+
+    # ---- search -----------------------------------------------------------------------------------
+    def search(self, net, sources, tree, width, window, want_via_spot=False, layers=(0, 1), limit=600000):
+        """A* from the source cells to any cell of tree (or, for a fan-out, to a legal via spot).
+        Returns the path as [(layer, ix, iy)] or None."""
+        code = self.codes[net]
+        m = int(1.5 / G)
+        wx0, wy0, wx1, wy1 = max(window[0] - m, 0), max(window[1] - m, 0), min(window[2] + m, NX - 1), min(window[3] + m, NY - 1)
+        sub = self.own[:, wy0:wy1 + 1, wx0:wx1 + 1]
+        foreign = (sub != 0) & (sub != code)
+        blk = dilate(foreign, CLR + width / 2 + SLACK)
+        vblk = dilate(foreign, CLR + VIA_R + SLACK)
+        viaok = ~(vblk[0] | vblk[1] | self.novia[wy0:wy1 + 1, wx0:wx1 + 1])
+        # copper just outside the cut-out is invisible here, so the rim of the cut-out is out of bounds
+        rim = int(math.ceil((CLR + VIA_R + SLACK) / G)) + 1
+        for a in (blk, ):
+            a[:, :rim, :] = True; a[:, -rim:, :] = True; a[:, :, :rim] = True; a[:, :, -rim:] = True
+        viaok[:rim, :] = False; viaok[-rim:, :] = False; viaok[:, :rim] = False; viaok[:, -rim:] = False
+        ww, wh = wx1 - wx0 + 1, wy1 - wy0 + 1
+        B = [blk[0].tobytes(), blk[1].tobytes()]
+        V = viaok.tobytes()
+        T = [tree[0, wy0:wy1 + 1, wx0:wx1 + 1].tobytes(), tree[1, wy0:wy1 + 1, wx0:wx1 + 1].tobytes()] if tree is not None else None
+        # heuristic anchor: centre of the target cells inside the window
+        if tree is not None:
+            ys, xs = np.nonzero(tree[0, wy0:wy1 + 1, wx0:wx1 + 1] | tree[1, wy0:wy1 + 1, wx0:wx1 + 1])
+            if len(xs) == 0: return None
+            pick = np.linspace(0, len(xs) - 1, min(len(xs), 12)).astype(int)
+            anchors = [(int(xs[i]), int(ys[i])) for i in pick]
+        else: anchors = []
+        def h(x, y):
+            best = 0 if not anchors else 1e9
+            for ax, ay in anchors:
+                dx, dy = abs(x - ax), abs(y - ay)
+                d = (dx + dy) + (1.4142 - 2) * min(dx, dy)
+                if d < best: best = d
+            return best * 1.5          # weighted: a slightly longer track for a much shorter search
+        heap, g, parent = [], {}, {}
+        for l, ix, iy in sources:
+            x, y = ix - wx0, iy - wy0
+            if not (0 <= x < ww and 0 <= y < wh) or l not in layers: continue
+            i = y * ww + x
+            if B[l][i]: continue
+            k = (l * wh + y) * ww + x
+            g[k] = 0.0; parent[k] = -1; heapq.heappush(heap, (h(x, y), k))
+        plane = wh * ww; done = None
+        moves = ((1, 0, 1.0), (-1, 0, 1.0), (0, 1, 1.0), (0, -1, 1.0), (1, 1, 1.4142), (1, -1, 1.4142), (-1, 1, 1.4142), (-1, -1, 1.4142))
+        while heap and limit:
+            f, k = heapq.heappop(heap)
+            l, i = divmod(k, plane); y, x = divmod(i, ww); gk = g[k]
+            if f - h(x, y) > gk + 1e-6: continue          # stale entry
+            limit -= 1
+            if T is not None and T[l][i]: done = k; break
+            if want_via_spot and V[i] and gk >= 0.25 / G: done = k; break
+            for dx, dy, c in moves:
+                nx, ny = x + dx, y + dy
+                if not (0 <= nx < ww and 0 <= ny < wh): continue
+                ni = ny * ww + nx
+                if B[l][ni]: continue
+                nk = l * plane + ni; ng = gk + c
+                if ng < g.get(nk, 1e18):
+                    g[nk] = ng; parent[nk] = k; heapq.heappush(heap, (ng + h(nx, ny), nk))
+            if len(layers) == 2 and not want_via_spot and V[i]:
+                ol = 1 - l
+                if not B[ol][i]:
+                    nk = ol * plane + i; ng = gk + VIA_COST
+                    if ng < g.get(nk, 1e18):
+                        g[nk] = ng; parent[nk] = k; heapq.heappush(heap, (ng + h(x, y), nk))
+        if done is None: return None
+        path = []; k = done
+        while k != -1:
+            l, i = divmod(k, plane); y, x = divmod(i, ww); path.append((l, x + wx0, y + wy0)); k = parent[k]
+        return path[::-1]
+
+    def lay(self, net, path, width, tree=None):
+        """Turn a cell path into tracks and vias and record the copper."""
+        seg_start = path[0]; prev = path[0]; direction = None
+        for cur in path[1:] + [None]:
+            d = None
+            if cur is not None and cur[0] == prev[0]: d = (cur[1] - prev[1], cur[2] - prev[2])
+            if d != direction or cur is None or cur[0] != prev[0]:
+                if direction is not None and (seg_start[1], seg_start[2]) != (prev[1], prev[2]):
+                    self.add_track(net, seg_start[0], seg_start[1:], prev[1:], width)
+                if cur is not None and cur[0] != prev[0]:
+                    self.add_via(net, prev[1], prev[2])
+                    if tree is not None: tree[:, prev[2], prev[1]] = 1
+                    seg_start = cur; direction = None; prev = cur; continue
+                seg_start = prev; direction = d
+            prev = cur if cur is not None else prev
+        for l, ix, iy in path: self.stamp(net, (l,), ix, iy, width / 2, tree)
+
+    def window_of(self, cells, tree, margin_mm):
+        xs = [c[1] for c in cells]; ys = [c[2] for c in cells]
+        ty, tx = np.nonzero(tree[0] | tree[1])
+        m = int(margin_mm / G)
+        return (min(min(xs), int(tx.min())) - m, min(min(ys), int(ty.min())) - m, max(max(xs), int(tx.max())) + m, max(max(ys), int(ty.max())) + m)
+
+    def route_net(self, net):
+        pads = self.pads.get(net, [])
+        if len(pads) < 2: return
+        power = net in R['power_nets']
+        tree = np.zeros((2, NY, NX), dtype=np.uint8)
+        def join(p):
+            a, b, c, d = self.pad_cells(p)
+            for l in p['layers']: tree[l, b:d + 1, a:c + 1] = 1
+            for l, x, y in p.get('extra', []): tree[l, y, x] = 1
+        todo = list(pads)
+        first = min(todo, key=lambda p: sum(math.hypot(p['c'][0] - q['c'][0], p['c'][1] - q['c'][1]) for q in pads))
+        todo.remove(first); join(first); done = [first]; retried = set()
+        while todo:
+            p = min(todo, key=lambda p: min(math.hypot(p['c'][0] - q['c'][0], p['c'][1] - q['c'][1]) for q in done))
+            todo.remove(p)
+            a, b, c, d = self.pad_cells(p)
+            src = [(l, x, y) for l in p['layers'] for y in range(b, d + 1) for x in range(a, c + 1)] + p.get('extra', [])
+            if any(tree[l, y, x] for l, x, y in src):              # already touching (stacked pads)
+                join(p); done.append(p); continue
+            path = None
+            for width in WIDTHS[power]:
+                tries = ((4.0, 300000), (12.0, 800000), (100.0, 7000000))
+                if width != WIDTHS[power][-1]: tries = tries[:2]       # the board-wide search only at the narrowest width
+                for margin, limit in tries:
+                    path = self.search(net, src, tree, width, self.window_of(src, tree, margin), limit=limit)
+                    if path: break
+                if path: break
+            if path is None and id(p) not in retried and todo:      # try again once the rest of the net is in
+                retried.add(id(p)); todo.append(p); p['_far'] = True; continue
+            if path is None:
+                code = self.codes[net]; free = 0
+                for l, x, y in src:
+                    near = self.own[l, max(y - 5, 0):y + 6, max(x - 5, 0):x + 6]
+                    free += not ((near != 0) & (near != code)).any()
+                self.stats['failed'].append(f"{net}: {p['ref']}.{p['num']} ({free} of {len(src)} start cells open)"); continue
+            if power and width < WIDTHS[True][0]: self.stats['necked'].append((net, p['ref'], width))
+            self.lay(net, path, width, tree); join(p); done.append(p); self.stats['routed'] += 1
+
+    def fanout(self, net, pad):
+        """Stub and via from a surface-mount pad to the plane of its net."""
+        if pad['hole']: return True
+        a, b, c, d = self.pad_cells(pad)
+        l = pad['layers'][0]
+        src = [(l, x, y) for y in range(b, d + 1) for x in range(a, c + 1)]
+        for width in (0.4, 0.25, 0.15):
+            m = int(3.0 / G)
+            path = self.search(net, src, None, width, (a - m, b - m, c + m, d + m), want_via_spot=True, layers=(l,))
+            if path:
+                self.lay(net, path, width); self.add_via(net, path[-1][1], path[-1][2]); return True
+        self.stats['failed'].append(f"{net} fan-out: {pad['ref']}.{pad['num']}"); return False
+
+    def escapes(self, refs, length=0.7):
+        """Give every signal pad of the fine-pitch parts a short straight stub pointing away from the part,
+        before anything else is routed, so that a neighbour's track can never wall a pin in."""
+        for f in self.b.GetFootprints():
+            ref = f.GetReference()
+            if ref not in refs: continue
+            fc = f.GetBoundingBox(False).GetCenter(); fx, fy = ToMM(fc.x), ToMM(fc.y)
+            xs = [ToMM(p.GetPosition().x) for p in f.Pads()]; ys = [ToMM(p.GetPosition().y) for p in f.Pads()]
+            fx, fy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2
+            for net, pads in self.pads.items():
+                if net in PLANE: continue
+                for p in pads:
+                    if p['ref'] != ref or p['hole']: continue
+                    x0, y0, x1, y1 = p['box']; cx, cy = p['c']
+                    wide, tall = x1 - x0, y1 - y0
+                    if abs(wide - tall) < 0.05: continue                      # square pad: no clear direction
+                    if wide > tall: dx, dy, half = (1 if cx > fx else -1), 0, wide / 2
+                    else: dx, dy, half = 0, (1 if cy > fy else -1), tall / 2
+                    l = p['layers'][0]; code = self.codes[net]
+                    a = cell(cx, cy); b = cell(cx + dx * (half + length), cy + dy * (half + length))
+                    n = max(abs(b[0] - a[0]), abs(b[1] - a[1])); ok = True; cells = []
+                    for i in range(n + 1):
+                        ix, iy = a[0] + dx * i * (1 if dx else 0), a[1] + dy * i * (1 if dy else 0)
+                        ix, iy = a[0] + (b[0] - a[0]) * i // max(n, 1), a[1] + (b[1] - a[1]) * i // max(n, 1)
+                        q = 5                                             # 0.25 mm each way: clearance + half the stub
+                        near = self.own[l, max(iy - q, 0):iy + q + 1, max(ix - q, 0):ix + q + 1]
+                        if ((near != 0) & (near != code)).any(): ok = False; break
+                        cells.append((l, ix, iy))
+                    if not ok or len(cells) < 3: continue
+                    self.add_track(net, l, cells[0][1:], cells[-1][1:], 0.15)
+                    for _, ix, iy in cells: self.stamp(net, (l,), ix, iy, 0.075)
+                    p.setdefault('extra', []).append(cells[-1])
+
+    def module_ground(self):
+        """GND vias between the nine ground pads under the radio module (the datasheet's thermal-pad vias)."""
+        eps = [p for p in self.pads.get('GND', []) if p['ref'] == 'U1' and p['num'] == '61']
+        if len(eps) != 9: return
+        xs = sorted({round(p['c'][0], 3) for p in eps}); ys = sorted({round(p['c'][1], 3) for p in eps})
+        for x in ((xs[0] + xs[1]) / 2, (xs[1] + xs[2]) / 2):
+            for y in ((ys[0] + ys[1]) / 2, (ys[1] + ys[2]) / 2):
+                self.add_via('GND', *cell(x, y))
+
+def main():
+    t0 = time.time()
+    board = pcbnew.LoadBoard(BOARD_PATH)
+    r = Router(board)
+    drc = sys.argv[sys.argv.index('--fanout-drc') + 1] if '--fanout-drc' in sys.argv else None
+    if drc is None:
+        r.module_ground()
+        r.escapes({'U1', 'U2', 'U3', 'U4', 'U5', 'U6', 'U8', 'U9', 'Q1', 'J1'})
+        nets = [n for n in r.pads if n not in PLANE]
+        def span(n):
+            xs = [p['c'][0] for p in r.pads[n]]; ys = [p['c'][1] for p in r.pads[n]]
+            return (max(xs) - min(xs)) + (max(ys) - min(ys))
+        # shortest nets first: local power loops and decoupling get their place before the long runs cross them
+        nets.sort(key=span)
+        only = os.environ.get('ROUTE_ONLY')
+        if only: nets = [n for n in nets if n in only.split(',')]
+        for i, n in enumerate(nets):
+            r.route_net(n)
+        if not only:
+            for p in r.pads.get('+3V3', []): r.fanout('+3V3', p)
+    else:
+        d = json.load(open(drc)); wanted = set()
+        for u in d['unconnected_items']:
+            for it in u['items']:
+                m = re.search(r'[Pp]ad (\S+) \[(GND|\+3V3)\] of (\S+)', it['description'])
+                if m: wanted.add((m.group(2), m.group(3), m.group(1)))
+        for net, ref, num in sorted(wanted):
+            for p in r.pads.get(net, []):
+                if p['ref'] == ref and p['num'] == num: r.fanout(net, p)
+    pcbnew.SaveBoard(BOARD_PATH, board)
+    s = r.stats
+    print(f"routed {s['routed']} connections, {s['vias']} vias, {s['length']:.0f} mm of track, {len(s['failed'])} failed, in {time.time() - t0:.0f} s")
+    if s['necked']:
+        worst = {}
+        for net, ref, w in s['necked']: worst[net] = min(w, worst.get(net, 9))
+        print('power nets narrower than 0.6 mm somewhere:', ', '.join(f'{n} {w}' for n, w in sorted(worst.items())))
+    for f in s['failed']: print('  not routed:', f)
+
+if __name__ == '__main__':
+    main()
