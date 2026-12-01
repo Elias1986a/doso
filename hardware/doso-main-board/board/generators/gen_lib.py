@@ -3,6 +3,7 @@
 
   ../doso.kicad_sym                                  symbols KiCad 9 does not ship
   ../doso.pretty/TI_DLA0010A_VSON-HR-10_3x2mm.kicad_mod   TPS63802 land pattern
+  ../doso.pretty/L_Bourns_*.kicad_mod                     the two inductors (design.FOOTPRINT_2PAD)
 
 Pin numbers come from design.PINS (TPS55340, TPS63802) and from the FS8205A datasheet rev 1.2 p. 3.
 The footprint comes from design.FOOTPRINT_DLA0010A (TI drawing 4223750/D).
@@ -45,7 +46,15 @@ def fs8205a():
     return ('Q', 'Dual N-channel MOSFET, common drain, 20 V, TSSOP-8',
             'https://www.ic-fortune.com/upload/Download/FS8205A-DS-12_EN.pdf', D.KICAD['Q1']['footprint'], left, right)
 
-SYMBOLS = {'TPS55340RTE': tps55340, 'TPS63802DLA': tps63802, 'FS8205A': fs8205a}
+def dmp2021ufdf():
+    # Diodes DS37195 rev 4-2 p. 1 (bottom view): 1, 2, 5, 6 and the large pad = D, 3 = G, 4 and the small pad = S.
+    # Pads 7 (large, drain) and 8 (small, source) are the numbers KiCad's Diodes_UDFN2020-6_Type-F footprint uses.
+    left = [('3', 'G', 'input'), ('4', 'S', 'passive'), ('8', 'S', 'passive')]
+    right = [(n, 'D', 'passive') for n in ('1', '2', '5', '6', '7')]
+    return ('Q', 'P-channel MOSFET -20 V, 22 mOhm max at VGS -2.5 V, U-DFN2020-6',
+            'https://www.diodes.com/assets/Datasheets/DMP2021UFDF.pdf', D.KICAD['PFET']['footprint'], left, right)
+
+SYMBOLS = {'TPS55340RTE': tps55340, 'TPS63802DLA': tps63802, 'FS8205A': fs8205a, 'DMP2021UFDF': dmp2021ufdf}
 
 def symbol(name, spec):
     prefix, desc, sheet, fp, left, right = spec
@@ -119,6 +128,39 @@ def write_dla0010a():
     open(path, 'w').write('\n'.join(o) + '\n')
     return path
 
+def write_two_pad(name, spec):
+    """Two-pad inductor footprint from design.FOOTPRINT_2PAD (pads left and right of the centre)."""
+    u = lambda key: str(uuid.uuid5(NS, name + ':' + key))
+    pad_w = round((spec['span'] - spec['gap']) / 2, 3)
+    cx = round(spec['gap'] / 2 + pad_w / 2, 3)
+    bx, by = spec['body'][0] / 2, spec['body'][1] / 2
+    ex = max(bx, spec['span'] / 2) + 0.25
+    ey = max(by, spec['pad_h'] / 2) + 0.25
+    txt = lambda t: f'(effects (font (size {t} {t}) (thickness {round(t * 0.15, 3)})))'
+    o = [f'(footprint "{name}"', '\t(version 20241229)', '\t(generator "doso_gen_lib")', '\t(generator_version "9.0")',
+         '\t(layer "F.Cu")',
+         f'\t(descr "Inductor, {spec["body"][0]} x {spec["body"][1]} x {spec["height"]} mm, land pattern from {spec["src"]}")',
+         '\t(tags "inductor power shielded")',
+         f'\t(property "Reference" "REF**" (at 0 {-(ey + 1.0)} 0) (layer "F.SilkS") (uuid "{u("ref")}") {txt(1)})',
+         f'\t(property "Value" "{name}" (at 0 {ey + 1.0} 0) (layer "F.Fab") (uuid "{u("val")}") {txt(1)})',
+         '\t(attr smd)']
+    sy = round(max(by, spec['pad_h'] / 2) + 0.11, 3)
+    sx = round(spec['gap'] / 2 - 0.3, 3)
+    for k, y in enumerate((-sy, sy)):               # silk between the pads only
+        o.append(f'\t(fp_line (start {-sx} {y}) (end {sx} {y}) (stroke (width 0.12) (type solid)) (layer "F.SilkS") (uuid "{u("s%d" % k)}"))')
+    o.append(f'\t(fp_rect (start {-ex} {-ey}) (end {ex} {ey}) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd") (uuid "{u("crt")}"))')
+    o.append(f'\t(fp_rect (start {-bx} {-by}) (end {bx} {by}) (stroke (width 0.1) (type solid)) (fill no) (layer "F.Fab") (uuid "{u("fab")}"))')
+    o.append(f'\t(fp_text user "${{REFERENCE}}" (at 0 0 0) (layer "F.Fab") (uuid "{u("fabref")}") {txt(1)})')
+    for n, x in (('1', -cx), ('2', cx)):
+        o.append(f'\t(pad "{n}" smd roundrect (at {x} 0) (size {pad_w} {spec["pad_h"]}) (layers "F.Cu" "F.Mask" "F.Paste") '
+                 f'(roundrect_rratio 0.05) (uuid "{u("pad" + n)}"))')
+    o += ['\t(embedded_fonts no)', ')']
+    d = os.path.join(BOARD, 'doso.pretty'); os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, name + '.kicad_mod')
+    open(path, 'w').write('\n'.join(o) + '\n')
+    return path
+
 if __name__ == '__main__':
     print('symbols:  ', write_symbols(), '(%d)' % len(SYMBOLS))
     print('footprint:', write_dla0010a())
+    for name, spec in D.FOOTPRINT_2PAD.items(): print('footprint:', write_two_pad(name, spec))
