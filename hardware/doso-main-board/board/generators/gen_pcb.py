@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""Build the Doso main board PCB from design.py and placement.py: parts, nets, outline, holes, keep-outs,
+stackup, design rules and copper zones. No tracks: routing is route.py's job. Run with KiCad's Python.
+
+Board coordinates in design.py are millimetres seen from the FRONT, origin bottom-left, y up. KiCad looks
+at the front copper too, so x carries over unchanged and y is flipped.
+"""
+import os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import pcbnew
+from pcbnew import VECTOR2I, FromMM, ToMM
+import design as D
+import placement
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+BOARD_DIR = os.path.normpath(os.path.join(HERE, '..'))
+SHARE = next(p for p in (os.environ.get('KICAD_SHARE', ''), '/Applications/KiCad/KiCad.app/Contents/SharedSupport',
+                         '/usr/share/kicad') if p and os.path.isdir(p))
+OX, OY = D.SHEET_ORIGIN
+W, H = D.BOARD['w'], D.BOARD['h']
+
+# Design rules. PCBWay standard capabilities, https://www.pcbway.com/capabilities.html (read 2026-12-01):
+# minimum trace 0.1 mm, minimum spacing 0.1 mm, drills 0.15 to 6.0 mm (below 0.2 mm costs extra), minimum
+# annular ring 0.15 mm, via hole to hole 11 mil (0.28 mm), inner-layer hole to copper 7 mil (0.18 mm) for
+# four layers. The rules below stay clear of every one of those limits.
+RULES = dict(track=0.15, clearance=0.15, min_track=0.127, min_clearance=0.127,
+             via_dia=0.6, via_drill=0.3, min_via_dia=0.5, min_drill=0.2, min_annular=0.15,
+             hole_clearance=0.25, hole_to_hole=0.3, edge_clearance=0.3,
+             power_track=0.5, power_nets=['VBUS', 'VBUS_IN', 'VBAT', 'BAT_P', 'BAT_N', 'VSYS', 'VBOOST_IN',
+                                          'BOOST_SW', '+12V', '+3V3', '+3V0A', 'BB_L1', 'BB_L2', 'PROT_D',
+                                          'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'DRV_BRA', 'DRV_BRB'])
+# Stackup: front signal / ground plane / power plane (+3V3) / rear signal and parts.
+LAYERS = [(pcbnew.F_Cu, 'F.Cu', pcbnew.LT_SIGNAL), (pcbnew.In1_Cu, 'In1.Cu', pcbnew.LT_POWER),
+          (pcbnew.In2_Cu, 'In2.Cu', pcbnew.LT_POWER), (pcbnew.B_Cu, 'B.Cu', pcbnew.LT_SIGNAL)]
+
+def mm(x, y): return VECTOR2I(FromMM(OX + x), FromMM(OY + H - y))
+
+def load_fp(spec):
+    lib, name = spec.split(':')
+    path = os.path.join(BOARD_DIR, 'doso.pretty') if lib == 'doso' else os.path.join(SHARE, 'footprints', lib + '.pretty')
+    f = pcbnew.FootprintLoad(path, name)
+    if f is None: raise RuntimeError('footprint not found ' + spec)
+    f.SetFPID(pcbnew.LIB_ID(lib, name))
+    return f
+
+def outline():
+    n = D.NOTCH; d = n['depth']
+    return [(0, 0), (W, 0), (W, n['y0']), (W - d, n['y0']), (W - d, n['y1']), (W, n['y1']), (W, H), (0, H)]
+
+def add_line(board, a, b, layer, w=0.1):
+    s = pcbnew.PCB_SHAPE(board); s.SetShape(pcbnew.SHAPE_T_SEGMENT)
+    s.SetStart(mm(*a)); s.SetEnd(mm(*b)); s.SetLayer(layer); s.SetWidth(FromMM(w)); board.Add(s)
+
+def add_circle(board, c, r, layer, w=0.1):
+    s = pcbnew.PCB_SHAPE(board); s.SetShape(pcbnew.SHAPE_T_CIRCLE)
+    s.SetCenter(mm(*c)); s.SetEnd(mm(c[0] + r, c[1])); s.SetLayer(layer); s.SetWidth(FromMM(w)); board.Add(s)
+
+def add_text(board, txt, x, y, layer, size=1.0, thick=0.15, rot=0):
+    t = pcbnew.PCB_TEXT(board); t.SetText(txt); t.SetPosition(mm(x, y)); t.SetLayer(layer)
+    t.SetTextSize(VECTOR2I(FromMM(size), FromMM(size))); t.SetTextThickness(FromMM(thick))
+    if layer in (pcbnew.B_SilkS, pcbnew.B_Fab): t.SetMirrored(True)
+    if rot: t.SetTextAngleDegrees(rot)
+    board.Add(t)
+
+def rect(r): return [(r['x0'], r['y0']), (r['x1'], r['y0']), (r['x1'], r['y1']), (r['x0'], r['y1'])]
+
+def add_zone(board, net, layer, pts, name, prio=0):
+    z = pcbnew.ZONE(board); z.SetLayer(layer); z.SetNetCode(net.GetNetCode()); z.SetZoneName(name)
+    ol = z.Outline(); ol.NewOutline()
+    for p in pts: ol.Append(mm(*p).x, mm(*p).y)
+    z.SetLocalClearance(FromMM(0.2)); z.SetMinThickness(FromMM(0.2))
+    z.SetPadConnection(pcbnew.ZONE_CONNECTION_THERMAL)
+    z.SetThermalReliefGap(FromMM(0.2)); z.SetThermalReliefSpokeWidth(FromMM(0.3))
+    z.SetAssignedPriority(prio); z.SetIslandRemovalMode(pcbnew.ISLAND_REMOVAL_MODE_ALWAYS)
+    board.Add(z); return z
+
+def keepout(board, pts, layers, name, tracks=True, vias=True, pour=True, footprints=False):
+    z = pcbnew.ZONE(board); z.SetIsRuleArea(True); z.SetZoneName(name)
+    ls = pcbnew.LSET(); [ls.AddLayer(l) for l in layers]; z.SetLayerSet(ls)
+    z.SetDoNotAllowCopperPour(pour); z.SetDoNotAllowTracks(tracks); z.SetDoNotAllowVias(vias)
+    z.SetDoNotAllowPads(False); z.SetDoNotAllowFootprints(footprints)
+    ol = z.Outline(); ol.NewOutline()
+    for p in pts: ol.Append(mm(*p).x, mm(*p).y)
+    board.Add(z)
+
+def build(out_path):
+    board = pcbnew.BOARD()
+    board.SetCopperLayerCount(4)
+    for layer, name, kind in LAYERS:
+        board.SetLayerName(layer, name); board.SetLayerType(layer, kind)
+    ds = board.GetDesignSettings(); R = RULES
+    ds.SetBoardThickness(FromMM(D.BOARD['thickness']))
+    ds.SetAuxOrigin(mm(0, 0))
+    ds.m_TrackMinWidth = FromMM(R['min_track']); ds.m_MinClearance = FromMM(R['min_clearance'])
+    ds.m_ViasMinSize = FromMM(R['min_via_dia']); ds.m_MinThroughDrill = FromMM(R['min_drill'])
+    ds.m_ViasMinAnnularWidth = FromMM(R['min_annular'])
+    ds.m_CopperEdgeClearance = FromMM(R['edge_clearance']); ds.m_HoleClearance = FromMM(R['hole_clearance'])
+    ds.m_HoleToHoleMin = FromMM(R['hole_to_hole'])
+    ns = ds.m_NetSettings
+    dnc = ns.GetDefaultNetclass()
+    dnc.SetClearance(FromMM(R['clearance'])); dnc.SetTrackWidth(FromMM(R['track']))
+    dnc.SetViaDiameter(FromMM(R['via_dia'])); dnc.SetViaDrill(FromMM(R['via_drill']))
+    pnc = pcbnew.NETCLASS('Power')
+    pnc.SetClearance(FromMM(R['clearance'])); pnc.SetTrackWidth(FromMM(R['power_track']))
+    pnc.SetViaDiameter(FromMM(R['via_dia'])); pnc.SetViaDrill(FromMM(R['via_drill']))
+    ns.SetNetclass('Power', pnc)
+    for n in R['power_nets']: ns.SetNetclassPatternAssignment(n, 'Power')
+
+    nets = {}
+    for n in D.all_nets():
+        ni = pcbnew.NETINFO_ITEM(board, n); board.Add(ni); nets[n] = ni
+
+    for c in D.COMPONENTS:
+        if not c['fp']: raise RuntimeError(c['ref'] + ': no footprint')
+        x, y, rot, side = placement.PLACE[c['ref']]
+        f = load_fp(c['fp']); f.SetReference(c['ref']); f.SetValue(c['value'])
+        board.Add(f); f.SetPosition(mm(x, y))
+        if side == 'B': f.Flip(f.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+        if rot: f.Rotate(f.GetPosition(), pcbnew.EDA_ANGLE(rot, pcbnew.DEGREES_T))
+        seen = set()
+        for pad in f.Pads():
+            num = pad.GetNumber()
+            if num in c['nets']: pad.SetNet(nets[c['nets'][num]]); seen.add(num)
+        missing = set(c['nets']) - seen
+        if missing: raise RuntimeError(f"{c['ref']}: footprint {c['fp']} has no pads {sorted(missing)}")
+        f.SetPath(pcbnew.KIID_PATH('/' + D.sym_uuid(c['ref'])))
+        f.SetSheetname('/'); f.SetSheetfile(D.NAME + '.kicad_sch')
+        if not c['bom']: f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True)
+        back = f.GetLayer() == pcbnew.B_Cu
+        small = len(f.Pads()) <= 3
+        f.Reference().SetLayer(pcbnew.B_Fab if back else pcbnew.F_Fab)       # designators on the assembly drawing only
+        size = 0.5 if small else 0.9
+        f.Reference().SetTextSize(VECTOR2I(FromMM(size), FromMM(size))); f.Reference().SetTextThickness(FromMM(size * 0.15))
+        f.Reference().SetPosition(f.GetBoundingBox(False).GetCenter())
+        f.Value().SetVisible(False)
+        for it in f.GraphicalItems():
+            if it.Type() == pcbnew.PCB_TEXT_T and it.GetLayer() in (pcbnew.F_Fab, pcbnew.B_Fab): it.SetVisible(False)
+
+    pts = outline()
+    for i in range(len(pts)): add_line(board, pts[i], pts[(i + 1) % len(pts)], pcbnew.Edge_Cuts)
+    for hx, hy in D.BOARD['holes']: add_circle(board, (hx, hy), D.BOARD['hole_d'] / 2, pcbnew.Edge_Cuts)
+
+    copper = [l for l, _, _ in LAYERS]
+    keepout(board, rect(D.ANT_KEEPOUT), copper, 'ANTENNA_KEEPOUT')
+    # room for the M3 screw heads and standoffs: no copper within 3 mm of each hole centre, both faces
+    for i, (hx, hy) in enumerate(D.BOARD['holes']):
+        keepout(board, [(hx - 3, hy - 3), (hx + 3, hy - 3), (hx + 3, hy + 3), (hx - 3, hy + 3)], [pcbnew.F_Cu, pcbnew.B_Cu], f'M3_HEAD_{i + 1}')
+    # the OLED module sits in front of this area: nothing may be placed on the front face here
+    keepout(board, rect(D.OLED_AREA), [pcbnew.F_Cu], 'OLED_MODULE', tracks=False, vias=False, pour=False, footprints=True)
+    o = D.OLED_AREA
+    for a, b in zip(rect(o), rect(o)[1:] + rect(o)[:1]): add_line(board, a, b, pcbnew.Dwgs_User, 0.15)
+    add_text(board, 'OLED module 61.5 x 39.5 (in front of the board)', (o['x0'] + o['x1']) / 2, o['y1'] - 3, pcbnew.Dwgs_User, 1.5, 0.2)
+
+    whole = [(0, 0), (W, 0), (W, H), (0, H)]
+    add_zone(board, nets['GND'], pcbnew.In1_Cu, whole, 'GND plane')
+    add_zone(board, nets['+3V3'], pcbnew.In2_Cu, whole, '3V3 plane')
+    add_zone(board, nets['GND'], pcbnew.F_Cu, whole, 'GND front')
+    add_zone(board, nets['GND'], pcbnew.B_Cu, whole, 'GND rear')
+
+    # silkscreen on the rear (component side)
+    add_text(board, 'DOSO main board v1', 40, 68.3, pcbnew.B_SilkS, 1.2, 0.18)
+    labels = {'J1': 'USB', 'J6': 'USB2', 'J2': 'MOTOR', 'J3': 'CELL 1', 'J4': 'CELL 2', 'J5': 'OLED'}
+    for f in board.GetFootprints():
+        lab = labels.get(f.GetReference())
+        if lab:
+            bb = f.GetBoundingBox(False)
+            cx = ToMM(bb.GetCenter().x) - OX; top = H - (ToMM(bb.GetTop()) - OY)
+            if f.GetReference() == 'J5': add_text(board, lab, cx - 5.5, H - (ToMM(bb.GetCenter().y) - OY), pcbnew.B_SilkS, 1.0, 0.15, rot=90)
+            else: add_text(board, lab, cx, top + 1.0, pcbnew.B_SilkS, 1.0, 0.15)
+    pcbnew.SaveBoard(out_path, board)
+    return board
+
+if __name__ == '__main__':
+    out = os.path.join(BOARD_DIR, D.NAME + '.kicad_pcb')
+    b = build(out)
+    print('saved', out, '-', len(b.GetFootprints()), 'footprints,', b.GetNetCount() - 1, 'nets')

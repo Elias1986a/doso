@@ -664,3 +664,63 @@ def all_nets():
     s = set()
     for p in COMPONENTS: s.update(p['nets'].values())
     return sorted(s)
+
+
+# =====================================================================================================
+# Board layout (2026-12-01). Millimetres, seen from the FRONT (screen side), origin bottom-left, y up.
+# Everything is on the REAR except SW1. FIXED gives the big parts by hand; CLUSTERS gives each functional
+# block a rectangle on the rear, and gen_place.py packs that block's small parts into it, each as close as
+# it can get to the pins it connects to. The result is frozen in placement.py, which gen_pcb.py reads.
+# 'at' is where the footprint's courtyard centre goes unless 'anchor' names a point of the footprint
+# (footprint coordinates, mm) to put there instead. 'rot' is the KiCad orientation in degrees.
+# =====================================================================================================
+SHEET_ORIGIN = (100.0, 100.0)        # where the board's top-left corner sits on the KiCad sheet
+
+# Cable notch for the screen: J5 is on the rear and the OLED module is in front, so the 7-wire cable
+# wraps around the right-hand edge through this notch (x from the edge inwards, y range).
+NOTCH = dict(depth=2.5, y0=29.0, y1=42.0)
+
+OLED_AREA = dict(x0=9.25, x1=70.75, y0=29.5, y1=69.0)      # front face, kept clear of parts
+# Antenna end of U1 at the left edge, low down, as far from the 18650 holder as the board allows (the
+# cell is 20 mm above the module). No copper on any layer inside this rectangle. The module footprint
+# also carries Espressif's own keep-out: the 5 mm strip along the left edge from y 0 to 39.5 stays empty.
+ANT_KEEPOUT = dict(x0=0.0, x1=7.0, y0=7.0, y1=26.6)
+ANT_FLANK = dict(x0=0.0, x1=5.3, y0=0.0, y1=39.8)
+
+FIXED = {
+    'SW1': dict(at=(40.0, 14.0), rot=0, side='F', anchor=(7.5, 2.5)),   # shaft centre (PEC12R footprint: midway between the lugs)
+    'BT1': dict(at=(40.0, 54.5), rot=0, side='B'),      # across the top; body y 44.15 to 64.85, clear of the M3 holes
+    'U1':  dict(at=(10.25, 16.8), rot=90, side='B', anchor='body'),     # antenna at the left edge
+    'J1':  dict(at=(27.4, 3.6), rot=0, side='B'),       # USB-C, opening off the bottom edge
+    'J6':  dict(at=(14.0, 40.4), rot=0, side='B'),      # internal spare USB plug, top left under the holder
+    'J2':  dict(at=(41.2, 4.0), rot=0, side='B'),
+    'J3':  dict(at=(55.5, 3.4), rot=0, side='B'),
+    'J4':  dict(at=(67.5, 3.4), rot=0, side='B'),
+    'J5':  dict(at=(74.6, 35.5), rot=90, side='B'),     # beside the cable notch
+    'U4':  dict(at=(27.0, 14.6), rot=0, side='B'),
+    'U6':  dict(at=(24.0, 28.5), rot=0, side='B'),
+    'L1':  dict(at=(29.6, 28.6), rot=0, side='B'),
+    'U5':  dict(at=(38.2, 40.9), rot=0, side='B'),
+    'L2':  dict(at=(28.3, 38.1), rot=0, side='B'),
+    'D2':  dict(at=(44.9, 41.6), rot=0, side='B'),
+    'C18': dict(at=(52.0, 28.2), rot=0, side='B'),
+    'U2':  dict(at=(37.6, 27.4), rot=0, side='B'),
+    'U3':  dict(at=(62.0, 16.5), rot=0, side='B'),
+    'U7':  dict(at=(72.5, 21.0), rot=0, side='B'),
+    'Q1':  dict(at=(65.0, 40.8), rot=0, side='B'),
+    'U9':  dict(at=(62.0, 35.0), rot=0, side='B'),
+    'Q2':  dict(at=(70.2, 36.0), rot=0, side='B'),
+}
+
+# name: rectangle (x0, y0, x1, y1) and the COMPONENTS groups whose remaining parts go there.
+CLUSTERS = [
+    ('usb',      (7.2, 0.7, 21.6, 8.8),    ['USB-C input and ESD']),
+    ('charger',  (21.0, 8.4, 33.4, 21.8),  ['Charger and power path']),
+    ('logic',    (7.2, 24.8, 21.0, 43.6),  ['Controller']),
+    ('buck',     (21.0, 22.0, 33.4, 32.4), ['3.3 V buck-boost']),
+    ('boost',    (21.0, 32.5, 57.5, 43.6), ['12 V motor boost']),
+    ('driver',   (33.4, 21.9, 57.5, 32.5), ['Stepper driver']),
+    ('knob',     (29.5, 7.6, 50.5, 21.9),  ['Screen and knob']),
+    ('scale',    (50.5, 7.6, 79.4, 23.5),  ['Load cell ADC', '3.0 V analog supply']),
+    ('battery',  (57.5, 24.0, 72.2, 43.6), ['Battery, protection, battery sense']),
+]
