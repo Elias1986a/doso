@@ -32,6 +32,8 @@ GPIO = {
     'BOOST_EN': 38,    # 12 V motor supply on only while dosing
     'USB_PGOOD': 39,   # charger /PGOOD: USB power present
     'USB_DM': 19, 'USB_DP': 20,
+    'CHG_EN1': 41, 'CHG_EN2': 42,   # charger input-current select (BQ24074 Table 7-2); not strapping pins
+    # CC1/CC2 sensing is NOT fitted: every ADC1 pin (GPIO1-10) is in use and GPIO3 is a strapping pin.
 }
 
 # Main parts. stock = Octopart snapshot 2026-11-30 (re-check on the distributor's page before ordering).
@@ -59,8 +61,8 @@ NETS = {
     # power path
     'VBUS':   ['J1.VBUS', 'U8.VBUS', 'U4.IN', 'F1 polyfuse in series', 'TVS to GND'],
     'CC1':    ['J1.CC1', '5.1k to GND'], 'CC2': ['J1.CC2', '5.1k to GND'],
-    'VBAT':   ['BT1.+ through protection (DW01A + FS8205A, or protected cell)', 'U4.BAT', 'BAT_SENSE divider top'],
-    'VSYS':   ['U4.OUT', 'U5.VIN', 'U6.VIN', 'bulk cap'],
+    'VBAT':   ['BT1.+ through the reverse-cell switch Q2', 'U4.BAT', 'DW01A supply', 'BAT_SENSE divider top'],
+    'VSYS':   ['U4.OUT', 'U6.VIN', 'load switch Q4 to the boost input (VBOOST_IN: U5.VIN, U5.EN, L2)'],
     '+3V3':   ['U6.VOUT', 'U1.3V3', 'U2.VCC_IO', 'U3.DVDD', 'U7.IN', 'J5.VCC', 'pull-ups'],
     '+3V0A':  ['U7.OUT', 'U3.AVDD', 'U3.REFP', 'J3.E+', 'J4.E+'],
     '+12V':   ['U5 output via inductor + Schottky', 'U2.VS', '100uF + 100nF at U2'],
@@ -74,7 +76,7 @@ NETS = {
     'DRV_EN': ['U1.GPIO16', 'U2.ENN', '10k pull-up: motor off at boot'],
     'DRV_UART': ['U2.PDN_UART', 'U1.GPIO18 direct', 'U1.GPIO17 through 1k'],
     'DRV_DIAG': ['U2.DIAG', 'U1.GPIO21'],
-    'BOOST_EN': ['U1.GPIO38', 'U5.EN', 'pull-down: 12 V off at boot and in sleep'],
+    'BOOST_EN': ['U1.GPIO38', 'load switch Q5/Q4', 'pull-down: 12 V off at boot and in sleep'],
     'MOT_A1': ['U2.OA1', 'J2.1'], 'MOT_A2': ['U2.OA2', 'J2.2'], 'MOT_B1': ['U2.OB1', 'J2.3'], 'MOT_B2': ['U2.OB2', 'J2.4'],
     # scale
     'SCALE_DOUT': ['U3.DRDY/DOUT', 'U1.GPIO4'], 'SCALE_SCLK': ['U3.SCLK', 'U1.GPIO5'],
@@ -164,7 +166,8 @@ VALUES = {
            'AVDD and DVDD 2.7 to 5.3 V: AVDD = 3.0 V, DVDD = 3.3 V'],
     'U4': ['ISET 1.78k 1%: 500 mA charge (CALC, K = 890, spread 797 to 975)',
            'ILIM 1.24k 1%: 1.3 A input limit (CALC, K = 1610)',
-           'EN2 = high, EN1 = low: input limit set by ILIM. EN2 pull-up to IN-derived logic or 3V3, EN1 to GND.',
+           'EN2 = low, EN1 = high by default (USB500); firmware sets EN2 = high, EN1 = low for the ILIM limit '
+           '(GPIO42, GPIO41). Pulls: see COMPONENTS.',
            'TMR unconnected: default timers (30 min precharge, 5 h charge)',
            'ITERM unconnected: terminate at 10 percent of charge current',
            'TS: 10k to VSS (no thermistor in an 18650 holder)',
@@ -174,17 +177,16 @@ VALUES = {
            'OUT = 4.4 V typ on USB, battery voltage otherwise. IN works to 10.2 V, survives 28 V.'],
     'U5': ['12 V: R_top 86.6k, R_bottom 10k (Vref 1.229 V; gives 11.87 V CALC)',
            'FREQ 78.7k: 600 kHz',
-           'SS 47nF; COMP 2.55k + 100nF in series, 100pF in parallel (the 24 V example values, RECHECK '
-           'for 12 V out with eq. 30-39)',
-           'L 10uH, Isat above 5.25 A (example part Wurth 74437368100)',
+           'SS 47nF; COMP 3.16k + 120nF in series, 120pF in parallel (CALC for 12 V out, arithmetic in COMPONENTS)',
+           'L 10uH, Isat above 5.25 A (Bourns SRP1038A-100M; the datasheet example is Wurth 74437368100)',
            'D Schottky 40 V, 3 A minimum',
            'C_out 3 x 4.7uF 50V X7R 1210 (the 100uF at U2 adds to it); C_in 10uF + 100nF',
            'SYNC to AGND; NC pins 10, 14 to AGND',
-           'EN: GPIO38 with 100k pulldown (internal 950k pulldown too). On above 1.08 V typ.',
+           'EN: tied to VIN behind the load switch; GPIO38 (100k pulldown) drives the switch. On above 1.08 V typ.',
            'VIN 2.9 to 32 V: with a cell below about 3.0 V the boost is at its limit, firmware refuses to '
            'dose under 3.3 V'],
     'U6': ['3.3 V: R1 511k (VOUT-FB), R2 91k (FB-GND), Vfb 0.5 V',
-           'L 0.47uH (0.37 to 0.57), e.g. Coilcraft XFL4015-471ME',
+           'L 0.47uH (0.37 to 0.57): Bourns SRP4020TA-R47M',
            'C_in 10uF 6.3V X5R, C_out 22uF 6.3V X5R',
            'EN to VIN; MODE to GND (power save) ; PG unconnected',
            'VIN 1.3 to 5.5 V, 2 A at 3.3 V out'],
@@ -193,7 +195,7 @@ VALUES = {
            'ordering code LP5907MFX-3.0/NOPB seen only in a summary of the orderable table, VERIFY on ti.com'],
     'J6': ['pin 1 VBUS (before the polyfuse, same node as J1), 2 USB_DM, 3 USB_DP, 4 spare, 5 GND', 'a rear socket board carries its own 5.1k CC resistors', 'J1 and J6 are never used at the same time; stubs kept short, full-speed USB only'],
     'USB': ['CC1 and CC2: 5.1k each to GND', 'D+/D- direct to GPIO20/GPIO19 through U8'],
-    'BAT_SENSE': ['2 x 100k divider from VBAT, 100nF at GPIO1'],
+    'BAT_SENSE': ['2 x 1.2M divider from VBAT (1.75 uA), 100nF at GPIO1'],
 }
 
 # KiCad 9.0.9 stock library names (looked up on 2026-12-01). None = must be drawn for this project.
@@ -225,6 +227,14 @@ KICAD = {
     'Q1': dict(symbol='doso:FS8205A', footprint='Package_SO:TSSOP-8_4.4x3mm_P0.65mm',
                note='project symbol (gen_lib.py); the datasheet names the package TSSOP-8 but its outline '
                     'drawing could not be read, so the 4.4 x 3 mm body is the usual TSSOP-8, RECHECK'),
+    'PFET': dict(symbol='doso:DMP2021UFDF', footprint='Package_DFN_QFN:Diodes_UDFN2020-6_Type-F',
+                 note='project symbol (gen_lib.py); pins from the Diodes datasheet DS37195 rev 4-2 p. 1: 1, 2, 5, 6 and '
+                      'the large pad = drain, 3 = gate, 4 and the small pad = source. The datasheet calls the '
+                      'package U-DFN2020-6 without a type letter; the Type F land pattern is assumed, RECHECK'),
+    'NFET': dict(symbol='Transistor_FET:BSS138', footprint='Package_TO_SOT_SMD:SOT-23',
+                 note='pins 1 gate, 2 source, 3 drain (onsemi BSS138 datasheet p. 1) = KiCad symbol'),
+    'L1': dict(symbol='Device:L', footprint='doso:L_Bourns_SRP4020TA'),
+    'L2': dict(symbol='Device:L', footprint='doso:L_Bourns_SRP1038A'),
     'SW1': dict(symbol='Device:RotaryEncoder_Switch',
                 footprint='Rotary_Encoder:RotaryEncoder_Bourns_Vertical_PEC12R-3x17F-Sxxxx',
                 note='checked against the PEC11R drawing: pins identical; lug slots 2.0 x 3.1 cover the 1.8 x 2.6 lugs with no margin on the outer edge'),
@@ -241,6 +251,15 @@ FOOTPRINT_DLA0010A = {
     9: dict(x=0.75, y=0.5, w=0.9, h=0.25), 10: dict(x=0.75, y=1.0, w=0.9, h=0.25),
 }
 
+# Two-pad inductor land patterns from the Bourns datasheets ("Recommended Layout", p. 1 of each), mm.
+# span = outer edge to outer edge, gap = between the pads, pad_h = pad length across the part.
+FOOTPRINT_2PAD = {
+    'L_Bourns_SRP4020TA': dict(span=5.2, gap=2.2, pad_h=2.4, body=(4.45, 4.06), height=1.8,
+                               src='Bourns SRP4020TA datasheet p. 1'),
+    'L_Bourns_SRP1038A': dict(span=13.6, gap=5.4, pad_h=3.5, body=(11.0, 10.0), height=3.8,
+                              src='Bourns SRP1038A datasheet p. 1 (lead frame terminal)'),
+}
+
 OPEN = [
     'Motor current: sense resistors assume a 0.5 to 1 A motor; confirm against the chosen motor',
     'Antenna keep-out size: Espressif hardware design guidelines not read yet (footprint carries a keep-out)',
@@ -253,8 +272,7 @@ OPEN = [
     'Holder, knob, screen header, USB ESD: in stock at Newark/Arrow/Avnet (PCBWay buys there too); check Digi-Key/Mouser pages directly',
     'Inductors: Wurth 74437368100 at Digi-Key 2693 / Mouser 1125; Coilcraft XFL4015-471MEC only 17 at Mouser, pick another 0.47uH',
     'KiCad 9 not installable in the cloud sandbox yet',
-    'L1 and L2: no footprint yet (no stock KiCad footprint); L1 part still to pick',
-    'Generic passives, F1, D1, D2, D3, D4, C18: MPNs not assigned (specs are in COMPONENTS desc)',
+    'Generic passives, D3, D4, C18: MPNs not assigned (specs are in COMPONENTS desc)',
     'J3/J4 pin order (E+, A+, A-, E-) and the load cell input filter values are choices, see COMPONENTS',
     'FS8205A package outline not read; mounting holes are not in the schematic (board outline step)',
 ]
@@ -333,11 +351,12 @@ P('J6', 'USB_REAR', KICAD['J6']['symbol'], KICAD['J6']['footprint'],
   {1: 'VBUS_IN', 2: 'USB_DM', 3: 'USB_DP', 5: 'GND'}, G, nc=[4],
   mpn=_MAIN['J6']['mpn'], mfr='JST', desc='spare internal USB plug for a rear USB-C socket',
   note='pin order from VALUES[J6]; VBUS joins J1 before the polyfuse')
-P('F1', 'PTC 1.5A', 'Device:Polyfuse', 'Fuse:Fuse_1812_4532Metric', {1: 'VBUS_IN', 2: 'VBUS'}, G,
-  desc='Resettable fuse, 1.5 A hold, at least 6 V, 1812',
-  note='CHOICE: hold current sits just above the 1.3 A input limit set by R4; part and rating OPEN')
-P('D1', 'TVS 5V', 'Device:D_TVS', 'Diode_SMD:D_SMA', {1: 'VBUS', 2: 'GND'}, G,
-  desc='TVS diode, 5 V standoff, SMA (SMAJ5.0A class)', note='CHOICE: part class and package; MPN OPEN')
+P('F1', 'PTC 2A', 'Device:Polyfuse', 'Fuse:Fuse_1812_4532Metric', {1: 'VBUS_IN', 2: 'VBUS'}, G,
+  mpn='MF-MSMF200/16X-2', mfr='Bourns', desc='Resettable fuse 2.0 A hold, 3.5 A trip, 16 V, 0.020 to 0.070 ohm, 1812',
+  note='Bourns MF-MSMF datasheet p. 1. CHOICE: 2 A hold leaves room above the 1.3 A input limit when warm. Mouser stock 2026-12-01: 10,208')
+P('D1', 'SMAJ5.0A', 'Device:D_Zener', 'Diode_SMD:D_SMA', {1: 'VBUS', 2: 'GND'}, G,
+  mpn='SMAJ5.0A', mfr='Bourns', desc='TVS 5.0 V standoff, unidirectional, 6.40 to 7.00 V breakdown, 9.2 V clamp at 43.5 A, SMA',
+  note='Bourns SMAJ datasheet table. Cathode (pin 1) to VBUS. Mouser stock 2026-12-01: 176 only (SMAJ5.0A-Q: 8,126)')
 P('U8', 'USBLC6-2SC6', KICAD['U8']['symbol'], KICAD['U8']['footprint'],
   {1: 'USB_DM', 6: 'USB_DM', 3: 'USB_DP', 4: 'USB_DP', 2: 'GND', 5: 'VBUS'}, G,
   mpn='USBLC6-2SC6', mfr='STMicroelectronics', desc='USB ESD protection',
@@ -347,14 +366,21 @@ R('R1', '5.1k', 'CC1', 'GND', G); R('R2', '5.1k', 'CC2', 'GND', G)
 # ---- Charger and power path (BQ24074, VALUES[U4]) -----------------------------------------------
 G = 'Charger and power path'
 IC('U4', 'BQ24074RGT', {'IN': 'VBUS', 'OUT': 'VSYS', 'BAT': 'VBAT', 'VSS': 'GND', 'TS': 'CHG_TS', '/CE': 'GND',
-                         'EN2': 'CHG_EN2', 'EN1': 'GND', '/PGOOD': 'USB_PGOOD', '/CHG': 'CHG_STAT',
+                         'EN2': 'CHG_EN2', 'EN1': 'CHG_EN1', '/PGOOD': 'USB_PGOOD', '/CHG': 'CHG_STAT',
                          'ILIM': 'CHG_ILIM', 'ISET': 'CHG_ISET'}, G, nc=['TMR', 'ITERM'],
    note='TMR and ITERM open = default timers and 10 percent termination (VALUES[U4])')
 R('R3', '1.78k', 'CHG_ISET', 'GND', G, note='500 mA charge (CALC in VALUES[U4])')
 R('R4', '1.24k', 'CHG_ILIM', 'GND', G, note='1.3 A input limit (CALC in VALUES[U4])')
 R('R5', '10k', 'CHG_TS', 'GND', G, note='stands in for a thermistor')
-R('R6', '10k', '+3V3', 'CHG_EN2', G, note='CHOICE: EN2 pulled to +3V3, not to an IN-derived level. Until +3V3 is '
-  'up EN2 = EN1 = low, which is the 100 mA USB mode; RECHECK against BQ24074 Table 7-2')
+# Input current select, BQ24074 Table 7-2 (p. 9): EN2 EN1 = 0 0 100 mA, 0 1 500 mA, 1 0 ILIM resistor
+# (1.3 A here), 1 1 standby. Default is USB500 without firmware: EN1 is pulled high from VBUS (so nothing
+# is drawn from the cell when USB is absent) and EN2 is pulled low. GPIO41 (EN1) and GPIO42 (EN2) override.
+# EN1 level: 68k from VBUS over 150k in parallel with the pin's own pull-down. Logic high needs 1.4 V
+# (p. 14); the pull-down sinks at most 10 uA at 1.4 V. Worst case VBUS 4.4 V: about 2.3 V. VBUS 5.5 V
+# with a weak pull-down (285k): 3.25 V, inside the ESP32 pin's 3.6 V. CALC.
+R('R6', '68k', 'VBUS', 'CHG_EN1', G, note='EN1 high while USB is present: USB500 by default')
+R('R42', '150k', 'CHG_EN1', 'GND', G, note='keeps CHG_EN1 under 3.3 V for GPIO41')
+R('R43', '100k', 'CHG_EN2', 'GND', G, note='EN2 low by default')
 R('R7', '10k', '+3V3', 'CHG_STAT', G); R('R8', '10k', '+3V3', 'USB_PGOOD', G)
 R('R9', '1k', '+3V3', 'LED_CHG_A', G, note='CHOICE: about 1 mA through the LED')
 R('R10', '1k', '+3V3', 'LED_PWR_A', G, note='CHOICE: about 1 mA through the LED')
@@ -364,8 +390,8 @@ P('D4', 'LED green', 'Device:LED', 'LED_SMD:LED_0603_1608Metric', {2: 'LED_PWR_A
   desc='LED 0603, USB power present', note='CHOICE: colour and package; lit while /PGOOD is low')
 C('C1', '1u', 'VBUS', 'GND', G, 'Cap 1uF 25V X5R 0603', fp=C0603, note='IN cap; 25 V rating is a CHOICE')
 C('C2', '4.7u', 'VSYS', 'GND', G, 'Cap 4.7uF 10V X5R 0603', fp=C0603,
-  note='OUT cap. No extra bulk cap on VSYS: C2 + C6 + C10 already total 24.7 uF and the datasheet range '
-       'for OUT is 4.7 to 47 uF (VALUES[U4])')
+  note='OUT cap. No extra bulk cap on VSYS: C2 + C6 total 14.7 uF, plus C10 + C11 (10.1 uF) behind the load '
+       'switch Q4; the datasheet range for OUT is 4.7 to 47 uF (VALUES[U4])')
 C('C3', '4.7u', 'VBAT', 'GND', G, 'Cap 4.7uF 10V X5R 0603', fp=C0603, note='BAT cap')
 
 # ---- Battery, protection, battery sense -----------------------------------------------------------
@@ -374,8 +400,37 @@ C('C3', '4.7u', 'VBAT', 'GND', G, 'Cap 4.7uF 10V X5R 0603', fp=C0603, note='BAT 
 # M2 gate on OC with its source at pack minus. FS8205A pins from its datasheet rev 1.2 p. 3 (TSSOP-8):
 # 1, 8 = D12 (common drain); 2, 3 = S1; 4 = G1; 5 = G2; 6, 7 = S2.
 G = 'Battery, protection, battery sense'
-P('BT1', '18650', KICAD['BT1']['symbol'], KICAD['BT1']['footprint'], {1: 'VBAT', 2: 'BAT_N'}, G,
-  mpn='1042', mfr='Keystone', desc='18650 holder, SMD', note='nothing stops a cell put in backwards, see RISKS')
+P('BT1', '18650', KICAD['BT1']['symbol'], KICAD['BT1']['footprint'], {1: 'BAT_P', 2: 'BAT_N'}, G,
+  mpn='1042', mfr='Keystone', desc='18650 holder, SMD', note='plus terminal reaches VBAT only through Q2')
+# Reverse-cell protection. Q2 (P-channel) sits in the positive lead: drain to the holder's plus terminal,
+# source to VBAT, so its body diode points from the cell to the board. Its gate is NOT tied to the minus
+# terminal directly: with a charger on VBAT that classic circuit would switch the FET on even with the
+# cell backwards (source at +4.2 V, gate near 0 V). Instead Q3 (small N-channel, source on the holder's
+# minus terminal, gate fed from the plus terminal through R44) pulls Q2's gate down only when the cell
+# itself has the right polarity; R46 holds the gate at the source otherwise.
+#   Cell the right way round: BAT_P - BAT_N = +2.4 to +4.2 V, Q3 on (needs 1.5 V max), Q2 gate at BAT_N,
+#     Q2 Vgs = -VBAT, on. Discharge and charge current both flow through the channel (22 mOhm max).
+#   Cell backwards: BAT_P - BAT_N is negative, Q3 off, Q2 gate = source, off. Q2's body diode is reverse
+#     biased (drain below source) and blocks; it sees up to 4.2 + 4.2 = 8.4 V against a 20 V rating.
+#     Q3's gate sees about -3.6 V (rated +-20 V). The charger then simply sees no battery. The DW01A is
+#     supplied from VBAT (board side), so it never sees a reversed supply either.
+#   No cell: R45 holds Q3 off, so a live charger cannot latch Q2 on before a cell is inserted.
+#   Deeply discharged cell with the DW01A open: Q3 still sees the cell voltage across its own terminals
+#     and turns Q2 on, so the charger can recover the cell through M1's body diode.
+# Datasheet values. DMP2021UFDF (Diodes DS37195 rev 4-2, p. 3): VDSS -20 V, VGSS +-8 V, VGS(th) -0.35 to
+# -1.0 V, RDS(on) 15 typ / 22 max mOhm at VGS = -2.5 V (12 / 16 at -4.5 V), IGSS +-10 uA max at +-8 V.
+# BSS138 (onsemi, p. 2): VDSS 50 V, VGSS +-20 V, VGS(th) 0.8 / 1.3 / 1.5 V.
+# Standing drain from the cell: R44 + R45 0.8 uA and R46 0.9 uA at 4.2 V (CALC), plus Q2 gate leakage.
+P('Q2', 'DMP2021UFDF', KICAD['PFET']['symbol'], KICAD['PFET']['footprint'],
+  {4: 'VBAT', 8: 'VBAT', 3: 'RP_GATE', 1: 'BAT_P', 2: 'BAT_P', 5: 'BAT_P', 6: 'BAT_P', 7: 'BAT_P'}, G,
+  mpn='DMP2021UFDF-7', mfr='Diodes Incorporated', desc='P-MOSFET -20 V, 22 mOhm max at -2.5 V, U-DFN2020-6',
+  note='reverse-cell switch. Mouser stock 2026-12-01: 8,161')
+P('Q3', 'BSS138', KICAD['NFET']['symbol'], KICAD['NFET']['footprint'], {1: 'RP_SENSE', 2: 'BAT_N', 3: 'RP_GATE'}, G,
+  mpn='BSS138', mfr='onsemi', desc='N-MOSFET 50 V, logic level, SOT-23',
+  note='turns Q2 on only for a correctly inserted cell. Mouser stock 2026-12-01: 194,742')
+R('R44', '100k', 'BAT_P', 'RP_SENSE', G, note='CHOICE: gate series resistor')
+R('R45', '4.7M', 'RP_SENSE', 'BAT_N', G, note='CHOICE: holds Q3 off with no cell; 0.8 uA from the cell')
+R('R46', '4.7M', 'VBAT', 'RP_GATE', G, note='CHOICE: holds Q2 off; 0.9 uA while Q3 is on')
 P('U9', 'DW01A', KICAD['U9']['symbol'], KICAD['U9']['footprint'],
   {1: 'PROT_OD', 2: 'PROT_CS', 3: 'PROT_OC', 5: 'PROT_VCC', 6: 'BAT_N'}, G, nc=[4],
   mpn='DW01A', mfr='Fortune Semiconductor', desc='one-cell Li-ion protection',
@@ -385,15 +440,20 @@ P('Q1', 'FS8205A', KICAD['Q1']['symbol'], KICAD['Q1']['footprint'],
   mpn='FS8205A', mfr='Fortune Semiconductor', desc='dual N-MOSFET, common drain, 20 V')
 R('R11', '100R', 'VBAT', 'PROT_VCC', G); R('R12', '1k', 'PROT_CS', 'GND', G)
 C('C4', '100n', 'PROT_VCC', 'BAT_N', G, 'Cap 100nF 16V X7R 0402')
-R('R13', '100k', 'VBAT', 'BAT_SENSE', G); R('R14', '100k', 'BAT_SENSE', 'GND', G)
+# Battery sense: 2 x 1.2M draws 1.75 uA at 4.2 V (CALC), under the 2 uA target, with no switch to forget.
+# C5 holds the sample charge; the 600k source impedance needs about 0.3 s to settle after a step (5 RC),
+# and the ADC pin's own leakage (not read from the ESP32-S3 datasheet) adds an offset: calibrate once.
+R('R13', '1.2M', 'VBAT', 'BAT_SENSE', G); R('R14', '1.2M', 'BAT_SENSE', 'GND', G)
 C('C5', '100n', 'BAT_SENSE', 'GND', G, 'Cap 100nF 16V X7R 0402')
 
 # ---- 3.3 V buck-boost (TPS63802, VALUES[U6]) ------------------------------------------------------
 G = '3.3 V buck-boost'
 IC('U6', 'TPS63802DLA', {'VIN': 'VSYS', 'EN': 'VSYS', 'MODE': 'GND', 'AGND': 'GND', 'GND': 'GND', 'FB': 'FB_3V3',
                           'VOUT': '+3V3', 'L1': 'BB_L1', 'L2': 'BB_L2'}, G, nc=['PG'])
-P('L1', '0.47uH', 'Device:L', '', {1: 'BB_L1', 2: 'BB_L2'}, G, desc='Inductor 0.47 uH (0.37 to 0.57), shielded',
-  note='OPEN: part and footprint. Coilcraft XFL4015-471ME is the datasheet example but is short at Mouser')
+P('L1', '0.47uH', KICAD['L1']['symbol'], KICAD['L1']['footprint'], {1: 'BB_L1', 2: 'BB_L2'}, G,
+  mpn='SRP4020TA-R47M', mfr='Bourns', desc='Inductor 0.47 uH 20%, 11.2 typ / 14 max mOhm, Isat 12 A, Irms 8 A, 4.45 x 4.06 x 1.8 mm',
+  note='Bourns SRP4020TA datasheet p. 1; 0.376 to 0.564 uH is inside the 0.37 to 0.57 uH the TPS63802 needs. '
+       'Mouser stock 2026-12-01: 1,629')
 R('R15', '511k', '+3V3', 'FB_3V3', G); R('R16', '91k', 'FB_3V3', 'GND', G)
 C('C6', '10u', 'VSYS', 'GND', G, 'Cap 10uF 10V X5R 0603', fp=C0603, note='10 V rating is a CHOICE (VALUES says 6.3 V)')
 C('C7', '22u', '+3V3', 'GND', G, 'Cap 22uF 6.3V X5R 0805', fp=C0805)
@@ -407,23 +467,57 @@ C('C9', '1u', '+3V0A', 'GND', G, 'Cap 1uF 10V X7R 0603', fp=C0603)
 
 # ---- 12 V boost for the motor (TPS55340, VALUES[U5]) ---------------------------------------------
 G = '12 V motor boost'
-IC('U5', 'TPS55340RTE', {'VIN': 'VSYS', 'EN': 'BOOST_EN', 'SS': 'BOOST_SS', 'SYNC': 'GND', 'AGND': 'GND',
+# True off for the 12 V rail: Q4 (P-channel, same part as Q2) sits between VSYS and everything on the
+# boost input (L2, U5.VIN, U5.EN, C10, C11). BOOST_EN high turns Q5 on, which pulls Q4's gate down through
+# R48; R47 turns Q4 off again. C35 across gate and source slows the turn-on to about 1 ms (R48 x C35) so
+# charging C10 does not dip VSYS. With BOOST_EN low nothing on the 12 V side is connected to the battery.
+# Drop across Q4: 22 mOhm max at -2.5 V gate drive (DMP2021UFDF p. 3), so 66 mV at 3 A, 37 mV at 1.7 A.
+# U5.EN is tied to its own (switched) VIN, so the converter starts as soon as Q4 is on.
+P('Q4', 'DMP2021UFDF', KICAD['PFET']['symbol'], KICAD['PFET']['footprint'],
+  {4: 'VSYS', 8: 'VSYS', 3: 'LS_GATE', 1: 'VBOOST_IN', 2: 'VBOOST_IN', 5: 'VBOOST_IN', 6: 'VBOOST_IN', 7: 'VBOOST_IN'}, G,
+  mpn='DMP2021UFDF-7', mfr='Diodes Incorporated', desc='P-MOSFET -20 V, 22 mOhm max at -2.5 V, U-DFN2020-6',
+  note='12 V rail load switch. Mouser stock 2026-12-01: 8,161')
+P('Q5', 'BSS138', KICAD['NFET']['symbol'], KICAD['NFET']['footprint'], {1: 'BOOST_EN', 2: 'GND', 3: 'LS_DRV'}, G,
+  mpn='BSS138', mfr='onsemi', desc='N-MOSFET 50 V, logic level, SOT-23', note='level shifter for Q4')
+R('R47', '100k', 'VSYS', 'LS_GATE', G, note='CHOICE: Q4 off by default')
+R('R48', '10k', 'LS_GATE', 'LS_DRV', G, note='CHOICE: with C35 sets the turn-on ramp')
+C('C35', '100n', 'VSYS', 'LS_GATE', G, 'Cap 100nF 16V X7R 0402', note='CHOICE: about 1 ms turn-on ramp')
+IC('U5', 'TPS55340RTE', {'VIN': 'VBOOST_IN', 'EN': 'VBOOST_IN', 'SS': 'BOOST_SS', 'SYNC': 'GND', 'AGND': 'GND',
                           'COMP': 'BOOST_COMP', 'FB': 'BOOST_FB', 'FREQ': 'BOOST_FREQ', 'NC': 'GND',
                           'PGND': 'GND', 'SW': 'BOOST_SW'}, G,
-   note='with EN low the rail does not fall to 0 V: VSYS still reaches +12V through L2 and D2, see RISKS')
-P('L2', '10uH', 'Device:L', '', {1: 'VSYS', 2: 'BOOST_SW'}, G, mpn='74437368100', mfr='Wurth',
-  desc='Inductor 10 uH, Isat above 5.25 A', note='OPEN: footprint (no stock KiCad footprint for this part)')
-P('D2', 'Schottky 40V 3A', 'Device:D_Schottky', 'Diode_SMD:D_SMA', {2: 'BOOST_SW', 1: '+12V'}, G,
-  desc='Schottky diode 40 V 3 A, SMA (SS34 class)', note='CHOICE: part class and package; MPN OPEN')
+   note='VIN and EN both sit behind the load switch Q4')
+P('L2', '10uH', KICAD['L2']['symbol'], KICAD['L2']['footprint'], {1: 'VBOOST_IN', 2: 'BOOST_SW'}, G,
+  mpn='SRP1038A-100M', mfr='Bourns', desc='Inductor 10 uH 20%, 27 typ / 30 max mOhm, Isat 12 A, Irms 7.5 A, 11 x 10 x 3.8 mm',
+  note='Bourns SRP1038A datasheet p. 1; Isat is above the 7.75 A maximum switch current limit. Chosen over the '
+       'Wurth 74437368100 (Mouser 720) because the Wurth datasheet could not be read for a footprint. '
+       'Mouser stock 2026-12-01: 10,330')
+P('D2', 'B340A', 'Device:D_Schottky', 'Diode_SMD:D_SMA', {2: 'BOOST_SW', 1: '+12V'}, G,
+  mpn='B340A-13-F', mfr='Diodes Incorporated', desc='Schottky 40 V 3 A, VF 0.50 V max at 3 A, SMA',
+  note='Diodes DS30891 rev 20-2 p. 1. Mouser stock 2026-12-01: 230,469')
 R('R17', '86.6k', '+12V', 'BOOST_FB', G); R('R18', '10k', 'BOOST_FB', 'GND', G)
 R('R19', '78.7k', 'BOOST_FREQ', 'GND', G, note='600 kHz')
-R('R20', '2.55k', 'BOOST_COMP', 'BOOST_COMP_RC', G, note='RECHECK: 24 V example value, not recalculated for 12 V')
-R('R21', '100k', 'BOOST_EN', 'GND', G)
-C('C10', '10u', 'VSYS', 'GND', G, 'Cap 10uF 10V X5R 0603', fp=C0603)
-C('C11', '100n', 'VSYS', 'GND', G, 'Cap 100nF 16V X7R 0402')
+# Compensation for 12 V out (TPS55340 SLVSBD4E section 8.2.1.2.8, equations 27 to 39, pages 19 and 20).
+# Design point: VIN 3.3 V (lowest), IOUT 0.6 A (all the battery path can feed, see RISKS), so ROUT = 20 ohm.
+# L 10 uH, fSW 600 kHz, RSENSE 15 mOhm, Gea 360 uS, R1 86.6k, R2 10k.
+# COUT is taken as 110 uF: C18 100 uF (ESR ASSUMED 0.3 ohm, no part chosen yet) + about 10 uF effective from
+# C15 to C17 under 12 V bias (ASSUMED, the datasheet example derates its ceramics the same way).
+#   fOUT  = 2 / (2 pi x 20 x 110u)                      = 145 Hz          (27)
+#   fRHPZ = 20 / (2 pi x 10u) x (3.3 / 12)^2            = 24.1 kHz        (28)
+#   bandwidth: lower of fSW/5 = 120 kHz and fRHPZ/3 = 8.0 kHz (32, 33); 4 kHz chosen so that it also
+#     holds at the IC's own limit of 1.18 A, where fRHPZ/3 is 4.1 kHz
+#   power stage gain at DC = VIN x ROUT / (2 x VOUT x RSENSE) = 3.3 x 20 / (2 x 12 x 0.015) = 183  (from 29)
+#   at 4 kHz: 183 x 1.25 (ESR zero at 5.3 kHz) x 1.01 (RHPZ) / 27.6 (pole at 145 Hz) = 8.4 (18.5 dB)
+#   R3 = 1 / (Gea x R2/(R1+R2) x 8.4) = 1 / (360u x 0.1035 x 8.4) = 3.19k -> 3.16k               (38)
+#   C4 = 1 / (2 pi x R3 x fBW/10) = 1 / (2 pi x 3160 x 400) = 126 nF -> 120 nF                   (39)
+#   C5 = 1 / (2 pi x R3 x 100 x fBW) = 126 pF -> 120 pF  (pole at 100 x the bandwidth, as in the example; 34)
+# R20 = R3, C13 = C4, C14 = C5. RECHECK once C18 is a real part: its ESR moves the 5.3 kHz zero.
+R('R20', '3.16k', 'BOOST_COMP', 'BOOST_COMP_RC', G, note='CALC for 12 V out, see the comment above; RECHECK with the ESR of C18')
+R('R21', '100k', 'BOOST_EN', 'GND', G, note='12 V off at boot and in sleep')
+C('C10', '10u', 'VBOOST_IN', 'GND', G, 'Cap 10uF 10V X5R 0603', fp=C0603, note='boost input cap, behind Q4')
+C('C11', '100n', 'VBOOST_IN', 'GND', G, 'Cap 100nF 16V X7R 0402')
 C('C12', '47n', 'BOOST_SS', 'GND', G, 'Cap 47nF 16V X7R 0402')
-C('C13', '100n', 'BOOST_COMP_RC', 'GND', G, 'Cap 100nF 16V X7R 0402', note='RECHECK with R20')
-C('C14', '100p', 'BOOST_COMP', 'GND', G, 'Cap 100pF 50V C0G 0402', note='RECHECK with R20')
+C('C13', '120n', 'BOOST_COMP_RC', 'GND', G, 'Cap 120nF 16V X7R 0402', note='CALC, with R20')
+C('C14', '120p', 'BOOST_COMP', 'GND', G, 'Cap 120pF 50V C0G 0402', note='CALC, with R20')
 for _r in ('C15', 'C16', 'C17'):
     C(_r, '4.7u', '+12V', 'GND', G, 'Cap 4.7uF 50V X7R 1210', fp=C1210)
 
@@ -519,19 +613,28 @@ for _i, _n in enumerate(('ENC_A', 'ENC_B', 'ENC_SW')):
 
 # Nets that need a PWR_FLAG in the schematic: fed through a connector, a fuse, a diode or a resistor.
 # VBAT needs none: the KiCad symbol types U4.BAT as a power output.
-POWER_FLAGS = ['GND', 'VBUS', 'BAT_N', 'PROT_VCC', '+12V']
+POWER_FLAGS = ['GND', 'VBUS', 'BAT_N', 'PROT_VCC', '+12V', 'VBOOST_IN']
 
 # Things in the circuit that look wrong or risky (2026-12-01). Not fixed here: each needs a decision.
 RISKS = [
-    '12 V rail is never fully off: with U5 disabled, VSYS reaches +12V through L2 and D2 (about 3.3 to 4.2 V), '
-    'below the TMC2209 5.5 V minimum. Standby drain through U2 and its behaviour there are not characterised.',
-    'A cell inserted backwards in the Keystone holder is not blocked: DW01A/FS8205A do not protect against it.',
-    'R4 sets a 1.3 A input limit, but a plain USB port behind 5.1k CC resistors is only good for 0.5 to 0.9 A '
-    'unless the source advertises 1.5 A; CC is not read.',
-    'BAT_SENSE divider (2 x 100k) draws about 20 uA from the cell all the time, including deep sleep.',
+    'Motor power is capped by the battery path, not by the boost. The TPS55340 can give 1.18 A at 12 V from '
+    '3.3 V (minimum 5.25 A switch limit, equations 14 and 16 with 85 percent efficiency), but that needs about '
+    '5 A from the cell. The DW01A trips at 150 mV (120 to 180) across the two FS8205A FETs (25 mOhm max each at '
+    '4.5 V gate, 35 at 2.5 V): about 2.5 A typical, 1.7 A worst case. The BQ24074 also treats VBAT - VOUT above '
+    '250 mV (200 to 300) as a short while USB is present, and its BAT pin is rated 4.5 A. So count on 0.4 A at '
+    '12 V (4.8 W) guaranteed and about 0.6 A (7 W) typical at 3.3 V.',
+    'TMC2209 with its supply switched off but VCC_IO, STEP, DIR, ENN and UART still at 3.3 V: not checked in '
+    'its datasheet. Firmware should drive those pins low before dropping BOOST_EN.',
+    'Q2 and Q4 gate leakage is specified only as 10 uA max at 8 V; at 4 V it is expected to be far lower, but '
+    'the standing drain of the reverse-cell circuit (1.7 uA calculated) is not guaranteed by it.',
+    'USB input: the board starts at 500 mA and firmware can select 1.3 A, but CC is still not read (no free '
+    'ADC1 pin), so firmware cannot tell a 1.5 A source from a 500 mA port.',
+    'Boost compensation assumes 0.3 ohm ESR for C18, which has no part number yet.',
     'D3/D4 and the 10k pull-ups load /CHG and /PGOOD from +3V3 (about 1.3 mA each when low).',
     'LP5907 runs with 0.3 V headroom from +3V3; the ADC reference is ratiometric, so this is tolerable.',
     'J5 header type and pin 1 end are not confirmed against the Waveshare module (see the note above J5).',
+    'D1 (Bourns SMAJ5.0A) had only 176 at Mouser on 2026-12-01; SMAJ5.0A-Q had 8,126 but its datasheet was not read.',
+    'Digi-Key stock could not be read (its site blocks automated access); all stock figures here are Mouser.',
 ]
 
 def all_nets():
