@@ -28,3 +28,14 @@ step --rip VBUS_IN --rip-locked --nets VBUS_IN
 # 5. the one new net; searched from the module pin, which is the boxed-in end
 step --nets OLED_DC --reverse
 #   then KiCad DRC (0 errors, 0 unconnected, 6 warnings) and ./export_order.sh for the quote package
+
+# ---- before the quote, 2026-12-01: J2, thermal vias, load cell tab --------------------------------------
+# design.py / placement.py changed (J2 1 mm nearer the edge; TAB with J7 and W1 to W4; C24, C27, C28 X7R).
+#   ./build_sch.sh, netlist export, then eco.py again: it adds the tab parts, moves J2, redraws the board
+#   edge with the tab, enlarges the thermal vias under U2, U4, U5 to 0.3 mm and wires and labels the tab.
+"$KPY" eco.py 2>&1 | grep -v 'wxApp\|Debug'
+# 6. motor tracks to the moved J2, and SCALE_SPEED, which ran under J2's old pad row
+step --rip MOT_A1,MOT_A2,MOT_B1,MOT_B2,SCALE_SPEED --rip-locked --nets MOT_B1,MOT_B2,MOT_A1,MOT_A2,SCALE_SPEED
+# 7. the new tracks cut one more island out of the +3V3 pour: fill, link it, tidy
+"$KPY" fill.py 2>&1 | grep -v 'wxApp\|Debug'; "$KPY" route.py --stage pour 2>&1 | grep -v 'wxApp\|Debug'; "$KPY" finalize.py 2>&1 | grep -v 'wxApp\|Debug'
+#   KiCad DRC: 0 errors, 0 unconnected, 9 warnings (3 silkscreen at the module edge, 6 footprint-differs-from-library)

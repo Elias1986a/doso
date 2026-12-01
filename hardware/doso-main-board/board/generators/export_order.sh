@@ -39,4 +39,8 @@ print('drill files:', drl, '-', holes, 'holes')
 print('outline:', len(ends), 'corner points,', 'closed' if not open_ends else 'OPEN at %d points' % len(open_ends), '(mounting holes are circles, not counted)')
 assert len(cu) == 4 and drl and holes > 0 and not open_ends
 PY
-rm -rf $T; ls -la $OUT
+rm -rf $T
+# the whole folder as one file to hand over
+rm -f $OUT/doso-main-board-quote.zip
+(cd $OUT && zip -q -X doso-main-board-quote.zip ORDER-PCBWAY.md assembly-top.pdf assembly-bottom.pdf $STEM-bom.csv $STEM-cpl.csv $STEM-gerbers.zip $STEM-schematic.pdf)
+ls -la $OUT

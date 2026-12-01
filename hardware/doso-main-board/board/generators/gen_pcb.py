@@ -74,9 +74,36 @@ def load_fp(spec):
     f.SetFPID(pcbnew.LIB_ID(lib, name))
     return f
 
+def _bridges():
+    """The two bridges as y ranges on the board's right edge, lower one first."""
+    t = D.TAB; return sorted((t['y1'] - u1, t['y1'] - u0) for u0, u1 in t['bridges'])
+
 def outline():
-    n = D.NOTCH; d = n['depth']
-    return [(0, 0), (W, 0), (W, n['y0']), (W - d, n['y0']), (W - d, n['y1']), (W, n['y1']), (W, H), (0, H)]
+    """Board edge as one closed polygon: the 80 x 90 board with its cable notch, and the snap-off tab on the
+    right-hand edge above the notch, joined through two bridges."""
+    n = D.NOTCH; d = n['depth']; t = D.TAB; (a0, a1), (b0, b1) = _bridges()
+    return [(0, 0), (W, 0), (W, n['y0']), (W - d, n['y0']), (W - d, n['y1']), (W, n['y1']),
+            (W, a0), (t['x0'], a0), (t['x0'], t['y0']), (t['x1'], t['y0']), (t['x1'], t['y1']), (t['x0'], t['y1']),
+            (t['x0'], b1), (W, b1), (W, H), (0, H)]
+
+def draw_edges(board):
+    """Everything on Edge.Cuts: outline, the slot between the bridges, mouse-bite holes, tie and mounting holes."""
+    t = D.TAB; (a0, a1), (b0, b1) = _bridges()
+    pts = outline()
+    for i in range(len(pts)): add_line(board, pts[i], pts[(i + 1) % len(pts)], pcbnew.Edge_Cuts)
+    slot = [(W, a1), (t['x0'], a1), (t['x0'], b0), (W, b0)]
+    for i in range(4): add_line(board, slot[i], slot[(i + 1) % 4], pcbnew.Edge_Cuts)
+    for y0, y1 in _bridges():
+        k = int((y1 - y0 - t['bite_d']) / t['bite_pitch']); y = (y0 + y1) / 2 - k * t['bite_pitch'] / 2
+        for i in range(k + 1): add_circle(board, (W, y + i * t['bite_pitch']), t['bite_d'] / 2, pcbnew.Edge_Cuts)
+    for u, v in t['tie_holes']: add_circle(board, D.tab_xy(u, v), t['tie_d'] / 2, pcbnew.Edge_Cuts)
+    for hx, hy in D.BOARD['holes']: add_circle(board, (hx, hy), D.BOARD['hole_d'] / 2, pcbnew.Edge_Cuts)
+
+def bridge_keepouts(board):
+    """No copper where the tab breaks off: 1.5 mm into the board at each bridge, on every layer."""
+    t = D.TAB
+    for i, (y0, y1) in enumerate(_bridges()):
+        keepout(board, [(W - 1.5, y0 - 1), (t['x0'] + 0.6, y0 - 1), (t['x0'] + 0.6, y1 + 1), (W - 1.5, y1 + 1)], [l for l, _, _ in LAYERS], f'TAB_BRIDGE_{i + 1}')
 
 def add_line(board, a, b, layer, w=0.1):
     s = pcbnew.PCB_SHAPE(board); s.SetShape(pcbnew.SHAPE_T_SEGMENT)
@@ -180,11 +207,10 @@ def build(out_path):
         for it in f.GraphicalItems():
             if it.Type() == pcbnew.PCB_TEXT_T and it.GetLayer() in (pcbnew.F_Fab, pcbnew.B_Fab): it.SetVisible(False)
 
-    pts = outline()
-    for i in range(len(pts)): add_line(board, pts[i], pts[(i + 1) % len(pts)], pcbnew.Edge_Cuts)
-    for hx, hy in D.BOARD['holes']: add_circle(board, (hx, hy), D.BOARD['hole_d'] / 2, pcbnew.Edge_Cuts)
+    draw_edges(board)
 
     copper = [l for l, _, _ in LAYERS]
+    bridge_keepouts(board)
     keepout(board, rect(D.ANT_KEEPOUT), copper, 'ANTENNA_KEEPOUT')
     # room for the M3 screw heads and standoffs: no copper within 3 mm of each hole centre, both faces
     for i, (hx, hy) in enumerate(D.BOARD['holes']):

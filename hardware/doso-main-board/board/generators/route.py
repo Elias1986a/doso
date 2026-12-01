@@ -36,6 +36,7 @@ NECK, NECK_W = 1.5, 0.25                  # within NECK mm of a fine-pitch pad a
 CRITICAL = ['USB_DP', 'USB_DM', 'STEP', 'DIR', 'DRV_UART_TX', 'DRV_UART_RX', 'DRV_DIAG', 'DRV_EN', 'DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2', 'BOOST_SW', 'VBOOST_IN', 'BB_L1', 'BB_L2',
             'LC1_P', 'LC1_N', 'LC2_P', 'LC2_N', 'ADC_IN1_P', 'ADC_IN1_N', 'ADC_IN2_P', 'ADC_IN2_N', '+12V', 'VSYS']
 NET_WIDTHS = {'USB_DP': (0.2,), 'USB_DM': (0.2,)}
+
 # The TMC2209's motor and sense pins sit side by side at 0.5 mm pitch: these nets leave the pin at NECK_W and
 # widen to 0.5 mm once clear of it. The converter loops and supply rails try 0.8 mm first.
 for _n in ('DRV_BRA', 'DRV_BRB', 'MOT_A1', 'MOT_A2', 'MOT_B1', 'MOT_B2'): NET_WIDTHS[_n] = (0.5, 0.3)
@@ -120,6 +121,7 @@ class Router:
             for p in f.Pads():
                 bb = p.GetBoundingBox()
                 x0, y0, x1, y1 = ToMM(bb.GetLeft()), ToMM(bb.GetTop()), ToMM(bb.GetRight()), ToMM(bb.GetBottom())
+                if y1 < OY or y0 > OY + H or x1 < OX or x0 > OX + W: continue      # on the snap-off tab: outside the routing grid
                 net = p.GetNetname(); code = p.GetNetCode()
                 layers = [i for i, l in enumerate(LAYER) if p.IsOnLayer(l)]
                 hole = p.GetAttribute() in (pcbnew.PAD_ATTRIB_PTH, pcbnew.PAD_ATTRIB_NPTH)
@@ -146,6 +148,7 @@ class Router:
         for t in self.b.GetTracks():
             net = t.GetNetname()
             if net not in self.codes: continue
+            if not (OY <= ToMM(t.GetPosition().y) <= OY + H): continue                # on the snap-off tab
             if t.Type() == pcbnew.PCB_VIA_T:
                 ix, iy = cell(ToMM(t.GetPosition().x), ToMM(t.GetPosition().y))
                 self.stamp(net, ALL, ix, iy, VIA_R); self.vias.append((ix, iy, net))

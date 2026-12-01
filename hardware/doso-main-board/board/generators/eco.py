@@ -25,6 +25,55 @@ def net(name):
         n = pcbnew.NETINFO_ITEM(board, name); board.Add(n)
     return n
 
+import placement
+VEC = pcbnew.VECTOR2I
+# ---- parts new in design.py, and parts whose placement changed -------------------------------------
+have = {f.GetReference() for f in board.GetFootprints()}
+for c in D.COMPONENTS:
+    if c['ref'] in have: continue
+    x, y, rot, side = placement.PLACE[c['ref']]
+    f = P.load_fp(c['fp']); f.SetReference(c['ref']); f.SetValue(c['value']); board.Add(f); f.SetPosition(P.mm(x, y))
+    if side == 'B': f.Flip(f.GetPosition(), pcbnew.FLIP_DIRECTION_LEFT_RIGHT)
+    if rot: f.Rotate(f.GetPosition(), pcbnew.EDA_ANGLE(rot, pcbnew.DEGREES_T))
+    f.SetPath(pcbnew.KIID_PATH('/' + D.sym_uuid(c['ref']))); f.SetSheetname('/'); f.SetSheetfile(D.NAME + '.kicad_sch')
+    if not c['bom']: f.SetExcludedFromBOM(True); f.SetExcludedFromPosFiles(True)
+    f.Reference().SetLayer(pcbnew.B_Fab if side == 'B' else pcbnew.F_Fab); f.Value().SetVisible(False)
+    f.Reference().SetTextSize(VEC(FromMM(0.6), FromMM(0.6))); f.Reference().SetTextThickness(FromMM(0.09))
+    for it in f.GraphicalItems():
+        if it.Type() == pcbnew.PCB_TEXT_T and it.GetLayer() in (pcbnew.F_Fab, pcbnew.B_Fab): it.SetVisible(False)
+    print('added', c['ref'], 'at', (x, y))
+for f in board.GetFootprints():
+    x, y, rot, side = placement.PLACE[f.GetReference()]
+    want = P.mm(x, y); now = f.GetPosition()
+    if abs(want.x - now.x) > 1000 or abs(want.y - now.y) > 1000:
+        print('moved', f.GetReference(), 'by (%.2f, %.2f) mm' % (ToMM(want.x - now.x), -ToMM(want.y - now.y))); f.SetPosition(want)
+
+# ---- board edge with the snap-off tab, and the copper-free strips at its bridges --------------------
+for d in list(board.GetDrawings()):
+    if d.GetLayer() == pcbnew.Edge_Cuts: board.Delete(d)
+P.draw_edges(board)
+for z in list(board.Zones()):
+    if z.GetIsRuleArea() and z.GetZoneName().startswith('TAB_BRIDGE'): board.Delete(z)
+P.bridge_keepouts(board)
+OX0, OY0 = D.SHEET_ORIGIN; HH = D.BOARD['h']; WW = D.BOARD['w']
+for y0, y1 in P._bridges():
+    for t in list(board.GetTracks()):
+        px, py = ToMM(t.GetPosition().x) - OX0, HH - (ToMM(t.GetPosition().y) - OY0)
+        if y0 - 1.4 < py < y1 + 1.4 and WW - 1.9 < px < D.TAB['x0'] + 1.0:
+            print('removed', t.GetNetname(), 'via' if t.Type() == pcbnew.PCB_VIA_T else 'track', 'at the tab bridge (%.1f, %.1f)' % (px, py)); board.Delete(t)
+
+# ---- thermal vias under U2, U4, U5: 0.3 mm drill in a 0.6 mm pad, so the board's smallest hole is 0.3 mm ----
+n = 0
+for f in board.GetFootprints():
+    if f.GetReference() not in ('U2', 'U4', 'U5'): continue
+    for p in f.Pads():
+        if p.GetAttribute() == pcbnew.PAD_ATTRIB_PTH and ToMM(p.GetDrillSize().x) < 0.3:
+            p.SetDrillSize(VEC(FromMM(0.3), FromMM(0.3)))
+            try: p.SetSize(pcbnew.F_Cu, VEC(FromMM(0.6), FromMM(0.6)))
+            except TypeError: p.SetSize(VEC(FromMM(0.6), FromMM(0.6)))
+            n += 1
+if n: print('thermal vias enlarged to 0.3 mm drill:', n)
+
 moved = {}                      # old net -> set of new nets its pads went to
 for f in board.GetFootprints():
     ref = f.GetReference(); c = comps[ref]
@@ -60,7 +109,7 @@ for old, ref, num in sorted(moved.get('_touch', ())):
 # ---- silkscreen ------------------------------------------------------------------------------------
 OX, OY = D.SHEET_ORIGIN; H = D.BOARD['h']; W = D.BOARD['w']
 for d in list(board.GetDrawings()):
-    if d.Type() == pcbnew.PCB_TEXT_T and d.GetLayer() == pcbnew.B_SilkS: board.Delete(d)
+    if d.Type() == pcbnew.PCB_TEXT_T and d.GetLayer() in (pcbnew.B_SilkS, pcbnew.F_SilkS): board.Delete(d)
 pads = []
 for f in board.GetFootprints():
     for p in f.Pads():
@@ -111,5 +160,25 @@ for f in board.GetFootprints():
         for it in list(f.GraphicalItems()):
             if it.GetLayer() == pcbnew.B_SilkS and it.Type() == pcbnew.PCB_SHAPE_T and it.GetShape() == pcbnew.SHAPE_T_RECT:
                 f.Remove(it); print('J2 silkscreen rectangle removed')
+# ---- snap-off tab: tracks from each solder hole to its header pin, and labels on both faces ---------
+tab = {f.GetReference(): f for f in board.GetFootprints() if f.GetReference() in ('J7', 'W1', 'W2', 'W3', 'W4')}
+def uv(p):                       # pad position in tab coordinates (u down the edge, v outwards)
+    x, y = ToMM(p.GetPosition().x) - OX, H - (ToMM(p.GetPosition().y) - OY); return round(D.TAB['y1'] - y, 3), round(x - D.TAB['x0'], 3)
+for t in [t for t in board.GetTracks() if t.GetNetname().startswith('TAB_')]: board.Delete(t)      # drawn afresh each run
+pins = sorted((uv(p), p.GetNetname()) for p in tab['J7'].Pads())                    # by u
+holes = {next(iter(tab[w].Pads())).GetNetname(): uv(next(iter(tab[w].Pads()))) for w in ('W1', 'W2', 'W3', 'W4')}
+print('tab: J7 pins (u, v)', [(n, p) for p, n in pins], 'holes', holes)
+assert [holes[n][0] for _, n in pins] == sorted(holes[n][0] for _, n in pins), 'tab holes and header pins are not in the same order'
+assert all(0.8 < u < 21.2 and 0.8 < v < 11.2 for (u, v), _ in pins) and pins[0][1] == 'TAB_EP', 'J7 is not where the tab layout expects it'
+def seg(a, b, name):
+    t = pcbnew.PCB_TRACK(board); t.SetStart(P.mm(*D.tab_xy(*a))); t.SetEnd(P.mm(*D.tab_xy(*b))); t.SetLayer(pcbnew.B_Cu); t.SetWidth(FromMM(0.4)); t.SetNet(net(name)); board.Add(t)
+for i, ((pu, pv), name) in enumerate(pins):              # hole i drops to its own lane between the holes and the header, runs along, drops to its pin
+    hu, hv = holes[name]; lane = pv + 1.4 + 0.75 * i
+    seg((hu, hv), (hu, lane), name); seg((hu, lane), (pu, lane), name); seg((pu, lane), (pu, pv), name)
+print('tab: 4 solder holes wired to J7')
+for w, lab in (('W1', 'E+'), ('W2', 'A+'), ('W3', 'A-'), ('W4', 'E-')):
+    u, v = uv(next(iter(tab[w].Pads())))
+    for layer in (pcbnew.B_SilkS, pcbnew.F_SilkS): P.add_text(board, lab, *D.tab_xy(u, v + 1.8), layer, 0.8, 0.12, rot=90)
+for layer in (pcbnew.B_SilkS, pcbnew.F_SilkS): P.add_text(board, 'CELL 1', *D.tab_xy(4.4, 2.4), layer, 0.8, 0.12, rot=90)
 pcbnew.SaveBoard(path, board)
 print('saved')

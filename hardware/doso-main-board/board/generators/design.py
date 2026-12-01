@@ -179,10 +179,10 @@ VALUES = {
            'SPEED: GPIO41 (high = 80 SPS, low = 10 SPS)',
            'CLKIN to GND: internal oscillator; XTAL2 unconnected',
            'TEMP to GND; A0: GPIO42 (0 = cell 1, 1 = cell 2)',
-           'CAP_A to CAP_B: 100nF C0G',
+           'CAP_A to CAP_B: 100nF (C0G was the first choice; X7R fitted, see PASSIVES)',
            'AVDD 100nF X7R, DVDD 100nF X7R, both tight to the pins',
            'REFP = +3V0A, REFN = AGND (ratiometric with the cell excitation)',
-           'input RC filters optional; if fitted, matched time constants, C0G caps',
+           'input RC filters optional; if fitted, matched time constants (C0G preferred; X7R fitted, see PASSIVES)',
            'unused channel 2 inputs: 100k each to GND so an empty J4 does not float (CALC choice; the '
            'datasheet example grounds unused inputs)',
            'PDWN: hold low until supplies are stable +10us, then high 26us, low 26us, high. 10k pulldown.',
@@ -320,7 +320,7 @@ OPEN = [
     'Holder, knob, screen header, USB ESD: in stock at Newark/Arrow/Avnet (PCBWay buys there too); check Digi-Key/Mouser pages directly',
     'Inductors: Wurth 74437368100 at Digi-Key 2693 / Mouser 1125; Coilcraft XFL4015-471MEC only 17 at Mouser, pick another 0.47uH',
     'KiCad 9 not installable in the cloud sandbox yet',
-    'C24, C27, C28 (100 nF C0G 0805): no part in stock at Mouser found, see PASSIVES',
+    'C24, C27, C28 are X7R, not C0G (stock): check scale noise with the motor running, see PASSIVES',
     'J3/J4 pin order (E+, A+, A-, E-) and the load cell input filter values are choices, see COMPONENTS',
     'Mounting holes are not in the schematic (board outline step)',
 ]
@@ -620,14 +620,22 @@ P('J4', 'LOADCELL2', KICAD['J4']['symbol'], KICAD['J4']['footprint'],
 for _r, _a, _b in (('R26', 'LC1_P', 'ADC_IN1_P'), ('R27', 'LC1_N', 'ADC_IN1_N'),
                    ('R28', 'LC2_P', 'ADC_IN2_P'), ('R29', 'LC2_N', 'ADC_IN2_N')):
     R(_r, '100R', _a, _b, G, note='CHOICE: input filter value')
-C('C27', '100n', 'ADC_IN1_P', 'ADC_IN1_N', G, 'Cap 100nF 25V C0G 0805', fp=C0805, note='CHOICE: input filter value')
-C('C28', '100n', 'ADC_IN2_P', 'ADC_IN2_N', G, 'Cap 100nF 25V C0G 0805', fp=C0805, note='CHOICE: input filter value')
+C('C27', '100n', 'ADC_IN1_P', 'ADC_IN1_N', G, 'Cap 100nF 50V X7R 0805', fp=C0805, note='CHOICE: input filter value')
+C('C28', '100n', 'ADC_IN2_P', 'ADC_IN2_N', G, 'Cap 100nF 50V X7R 0805', fp=C0805, note='CHOICE: input filter value')
 R('R30', '100k', 'LC2_P', 'GND', G, note='keeps an empty J4 from floating (VALUES[U3])')
 R('R31', '100k', 'LC2_N', 'GND', G, note='keeps an empty J4 from floating (VALUES[U3])')
 R('R32', '10k', 'SCALE_PDWN', 'GND', G)
-C('C24', '100n', 'ADC_CAP_A', 'ADC_CAP_B', G, 'Cap 100nF 25V C0G 0805', fp=C0805)
+C('C24', '100n', 'ADC_CAP_A', 'ADC_CAP_B', G, 'Cap 100nF 50V X7R 0805', fp=C0805)
 C('C25', '100n', '+3V0A', 'GND', G, 'Cap 100nF 16V X7R 0402', note='AVDD, tight to pin 18')
 C('C26', '100n', '+3V3', 'GND', G, 'Cap 100nF 16V X7R 0402', note='DVDD, tight to pin 1')
+
+# ---- Load cell adapter on the snap-off tab (see TAB in the layout section) --------------------------
+G = 'Load cell adapter (snap-off tab)'
+P('J7', 'CELL', KICAD['J3']['symbol'], KICAD['J3']['footprint'], {1: 'TAB_EP', 2: 'TAB_AP', 3: 'TAB_AN', 4: 'TAB_EN'}, G,
+  mpn=_MAIN['J3']['mpn'], mfr='JST', desc='load cell adapter, cable to CELL 1', note='same pin order as J3: 1 E+, 2 A+, 3 A-, 4 E-')
+for _r, _n, _lab in (('W1', 'TAB_EP', 'E+'), ('W2', 'TAB_AP', 'A+'), ('W3', 'TAB_AN', 'A-'), ('W4', 'TAB_EN', 'E-')):
+    P(_r, _lab, 'Connector:TestPoint', 'TestPoint:TestPoint_THTPad_D2.0mm_Drill1.0mm', {1: _n}, G, desc='solder hole for a load cell lead, 1.0 mm',
+      bom=False, note='the cell lead for %s is soldered here' % _lab)
 
 # ---- Controller (ESP32-S3-MINI-1, VALUES[U1]) -----------------------------------------------------
 G = 'Controller'
@@ -697,10 +705,14 @@ PASSIVES = {
     'Cap 4.7uF 10V X5R 0603': ('Taiyo Yuden', 'LMK107BJ475KAHT', 122857),
     'Cap 4.7uF 50V X7R 1210': ('Murata', 'GRM32ER71H475KA88K', 24448),
     'Cap 47nF 16V X7R 0402': ('Murata', 'GRM155R71C473KA01J', 227919),
-    # NOT settled: no 100 nF C0G in 0805 was in stock at Mouser on 2026-12-01 (0 means "not confirmed"). In
-    # stock there: the same value in 1206 (Murata GRM31C5C1H104JA01K, 11,804), which needs the three footprints
-    # changed. An X7R part would fit but adds noise on the load cell inputs.
-    'Cap 100nF 25V C0G 0805': ('TDK', 'C2012C0G1E104J125AC', 0),
+    # C24 (across the ADC's CAP pins), C27 and C28 (across each load cell input pair, after the 100 ohm
+    # resistors). C0G was the first choice because X7R is slightly microphonic and its value moves with
+    # voltage. No 100 nF C0G in 0805 was in stock at Mouser on 2026-12-01 (Murata GRM21, TDK C2012, KEMET
+    # C0805C104, Samsung CL21C all searched). X7R is acceptable here: the voltage across each is millivolts
+    # DC, so the voltage coefficient does not matter, and all three sit across a differential pair filtered
+    # at 8 Hz by the ADC. What is left is some vibration pickup while the motor runs: to be judged on the
+    # first board. If it shows, a 1206 C0G (Murata GRM31C5C1H104JA01K) needs the three footprints changed.
+    'Cap 100nF 50V X7R 0805': ('Kyocera AVX', '08055C104KAT2A', 5546185),
 }
 for _c in COMPONENTS:
     if not _c['mpn'] and _c['desc'] in PASSIVES:
@@ -716,10 +728,13 @@ assert all(c['mpn'] or not c['bom'] for c in COMPONENTS), [c['ref'] for c in COM
 EXTERNAL = [
     dict(item='Load cell', mpn='SEN-14728', mfr='SparkFun', how='bom', qty=1,
          desc='TAL221 mini straight bar load cell, 500 g, four flying leads',
-         note='Mouser stock 2026-12-01: 69. Wire colours and the 1 kg sibling were NOT confirmed from a datasheet '
-              '(the usual bar-cell colours are red E+, black E-, white A-, green A+: check before wiring). '
-              'J3 is a JST PH 4-pin header (1 E+, 2 A+, 3 A-, 4 E-); this board has no snap-off adapter, so the '
-              'leads need a PH plug crimped on (JST PHR-4 housing, SPH-002T-P0.5S contacts) or a small adapter board'),
+         note='Mouser stock 2026-12-01: 69. Leads are soldered to W1 to W4 on the snap-off tab. Wire colours and the '
+              '1 kg sibling were NOT confirmed from a datasheet (the usual bar-cell colours are red E+, black E-, '
+              'white A-, green A+): confirm before the order'),
+    dict(item='Load cell cable', mpn='not chosen', mfr='', how='outside', qty=1,
+         desc='JST PH 4-circuit cable, socket to socket, pin 1 to pin 1, about 150 mm (tab J7 to CELL 1)',
+         note='no ready-made part was found in stock at Mouser on 2026-12-01; JST PHR-4 housings (2,109) and crimped '
+              'leads are. J7 and J3 have the same pin order, so a cable that reverses the pins must not be used'),
     dict(item='Screen cable', mpn='15134-0701', mfr='Molex', how='outside', qty=1,
          desc='PicoBlade 7-circuit cable assembly, socket to socket, 100 mm',
          note='Mouser stock 2026-12-01: 2,294 (150 mm 15134-0702: 1,981). Whether it wires pin 1 to pin 1 or reversed '
@@ -791,7 +806,7 @@ FIXED = {
     'U1':  dict(at=(10.25, 16.8), rot=90, side='B', anchor='body'),     # antenna at the left edge
     'J1':  dict(at=(27.4, 3.6), rot=0, side='B'),       # USB-C, opening off the bottom edge
     'J6':  dict(at=(14.0, 58.4), rot=0, side='B'),      # internal spare USB plug, top left under the holder
-    'J2':  dict(at=(41.2, 4.0), rot=0, side='B'),
+    'J2':  dict(at=(41.2, 3.0), rot=0, side='B'),       # 1 mm nearer the edge than first placed: clear of the knob's lower mounting lug
     'J3':  dict(at=(55.5, 3.4), rot=0, side='B'),
     'J4':  dict(at=(67.5, 3.4), rot=0, side='B'),
     'J5':  dict(at=(74.6, 35.5), rot=90, side='B'),     # beside the cable notch
@@ -816,6 +831,27 @@ FIXED = {
     'U9':  dict(at=(61.0, 52.0), rot=0, side='B'),
     'Q2':  dict(at=(71.5, 52.5), rot=0, side='B'),
 }
+
+# Snap-off load cell adapter: a 12 x 22 mm tab on the right-hand edge, above the cable notch, joined by two
+# bridges with a row of small holes ("mouse bites") along the break line. It goes in the base beside the load
+# cell: the cell's four leads are soldered to the holes W1 to W4 and a JST PH cable runs from J7 to CELL 1
+# (J3) on the main board. J7 has J3's pin order (1 E+, 2 A+, 3 A-, 4 E-), so the cable must join pin 1 to pin 1.
+# No lever or spring terminal is fitted: none was chosen and checked for this tab (2026-12-01).
+# The tab is on the right, not the top: 80 x 104 mm crosses PCBWay's 100 mm price step (104.76 USD against
+# 62.04 USD for five boards with ENIG, instant quote 2026-12-01); 94 x 90 mm stays under it.
+# Tab coordinates: u runs down the edge from the tab's top corner (0 to 22), v outwards from the tab's inner
+# edge (0 to 12). tab_xy turns them into board coordinates.
+TAB = dict(x0=82.0, x1=94.0, y0=58.0, y1=80.0, gap=2.0,   # the tab; the board's right edge is x = 80
+           bridges=[(2.0, 5.0), (17.0, 20.0)],           # u ranges of the two bridges across the slot
+           bite_d=0.5, bite_pitch=0.8,                   # hole row on the break line (x = 80)
+           tie_holes=[(15.5, 9.6), (19.5, 9.6)], tie_d=2.5)   # (u, v): for a cable tie around the cell's leads
+def tab_xy(u, v): return (TAB['x0'] + v, TAB['y1'] - u)
+FIXED.update({
+    'J7': dict(at=tab_xy(11.0, 4.0), rot=90, side='B', anchor=(0, 0)),       # pin 1 at u 11, pin 4 at u 17
+    'W1': dict(at=tab_xy(2.5, 9.5), rot=0, side='B', anchor=(0, 0)), 'W2': dict(at=tab_xy(5.5, 9.5), rot=0, side='B', anchor=(0, 0)),
+    'W3': dict(at=tab_xy(8.5, 9.5), rot=0, side='B', anchor=(0, 0)), 'W4': dict(at=tab_xy(11.5, 9.5), rot=0, side='B', anchor=(0, 0)),
+})
+OVERALL = dict(w=TAB['x1'], h=BOARD['h'])               # 94 x 90 mm with the tab attached
 
 # name: rectangle (x0, y0, x1, y1) and the COMPONENTS groups whose remaining parts go there.
 CLUSTERS = [
