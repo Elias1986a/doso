@@ -48,6 +48,7 @@ PARTS = [
     dict(ref='J3', mpn='B4B-PH-K-S', mfr='JST', role='load cell 1 (jar)', stock='Digi-Key 53524'),
     dict(ref='J4', mpn='B4B-PH-K-S', mfr='JST', role='load cell 2 (optional)', stock='Digi-Key 53524'),
     dict(ref='J5', mpn='53047-0710', mfr='Molex', role='screen cable, 1.25 mm 7-pin', stock='2026-12-01: Avnet 15348, Newark 10510; no Digi-Key/Mouser row on Octopart'),
+    dict(ref='J6', mpn='B5B-PH-K-S', mfr='JST', role='spare internal USB plug for a rear USB-C socket (Kingpin 2026-11-30): VBUS, D-, D+, GND, spare', stock='not checked; same family as J3'),
     dict(ref='SW1', mpn='PEC11R-4215F-S0024', mfr='Bourns', role='knob with push', stock='2026-12-01: Newark 2531, Avnet 891; no Digi-Key/Mouser row on Octopart'),
 ]
 
@@ -186,6 +187,7 @@ VALUES = {
     'U7': ['C_in 1uF, C_out 1uF X7R, C_in within 1 cm', 'EN to IN (or to a GPIO later to cut cell current in sleep)',
            'IN 2.2 to 5.5 V; fed from +3V3, 0.3 V headroom is fine at the few mA the ADC and cell draw',
            'ordering code LP5907MFX-3.0/NOPB seen only in a summary of the orderable table, VERIFY on ti.com'],
+    'J6': ['pin 1 VBUS (before the polyfuse, same node as J1), 2 USB_DM, 3 USB_DP, 4 spare, 5 GND', 'a rear socket board carries its own 5.1k CC resistors', 'J1 and J6 are never used at the same time; stubs kept short, full-speed USB only'],
     'USB': ['CC1 and CC2: 5.1k each to GND', 'D+/D- direct to GPIO20/GPIO19 through U8'],
     'BAT_SENSE': ['2 x 100k divider from VBAT, 100nF at GPIO1'],
 }
@@ -210,6 +212,7 @@ KICAD = {
     'J2': dict(symbol='Connector_Generic:Conn_01x04', footprint='Connector_JST:JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical'),
     'J3': dict(symbol='Connector_Generic:Conn_01x04', footprint='Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical'),
     'J4': dict(symbol='Connector_Generic:Conn_01x04', footprint='Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical'),
+    'J6': dict(symbol='Connector_Generic:Conn_01x05', footprint=None, note='expected Connector_JST:JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical, confirm it exists'),
     'J5': dict(symbol='Connector_Generic:Conn_01x07',
                footprint='Connector_Molex:Molex_PicoBlade_53047-0710_1x07_P1.25mm_Vertical'),
     'BT1': dict(symbol='Device:Battery_Cell', footprint='Battery:BatteryHolder_Keystone_1042_1x18650',
