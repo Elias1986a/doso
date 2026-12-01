@@ -1,0 +1,124 @@
+#!/usr/bin/env python3
+"""Write the project-local KiCad library for the Doso main board from design.py.
+
+  ../doso.kicad_sym                                  symbols KiCad 9 does not ship
+  ../doso.pretty/TI_DLA0010A_VSON-HR-10_3x2mm.kicad_mod   TPS63802 land pattern
+
+Pin numbers come from design.PINS (TPS55340, TPS63802) and from the FS8205A datasheet rev 1.2 p. 3.
+The footprint comes from design.FOOTPRINT_DLA0010A (TI drawing 4223750/D).
+"""
+import os, sys, uuid
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import design as D
+
+BOARD = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+NS = uuid.UUID(D.ROOT_UUID)
+FONT = '(effects (font (size 1.27 1.27)))'
+HIDE = '(effects (font (size 1.27 1.27)) (hide yes))'
+STEP = 2.54
+
+# name: (reference prefix, description, datasheet, footprint, left pins, right pins); pin = (number, name, type)
+def _nums(ref, name):
+    n = D.PINS[ref][name]
+    return n if isinstance(n, list) else [n]
+
+def tps55340():
+    def p(name, typ): return [(str(n), name, typ) for n in _nums('U5', name)]
+    left = p('VIN', 'power_in') + p('EN', 'input') + p('SYNC', 'input') + p('FREQ', 'passive') + \
+           p('SS', 'passive') + p('COMP', 'passive') + p('FB', 'input')
+    right = p('SW', 'passive') + p('NC', 'passive') + p('PGND', 'power_in') + p('AGND', 'power_in') + \
+            [(D.EP_PIN['U5'], 'EP', 'passive')]
+    return ('U', '5 A switch boost, SEPIC or flyback regulator, WQFN-16 (RTE)',
+            'https://www.ti.com/lit/ds/symlink/tps55340.pdf', D.KICAD['U5']['footprint'], left, right)
+
+def tps63802():
+    def p(name, typ): return [(str(n), name, typ) for n in _nums('U6', name)]
+    left = p('VIN', 'power_in') + p('EN', 'input') + p('MODE', 'input') + p('L1', 'passive') + p('L2', 'passive')
+    right = p('VOUT', 'power_out') + p('FB', 'input') + p('PG', 'open_collector') + p('AGND', 'power_in') + \
+            p('GND', 'power_in')
+    return ('U', '2 A buck-boost converter, VSON-HR-10 (DLA)',
+            'https://www.ti.com/lit/ds/symlink/tps63802.pdf', D.KICAD['U6']['footprint'], left, right)
+
+def fs8205a():
+    left = [('2', 'S1', 'passive'), ('3', 'S1', 'passive'), ('4', 'G1', 'input'), ('5', 'G2', 'input')]
+    right = [('1', 'D12', 'passive'), ('8', 'D12', 'passive'), ('6', 'S2', 'passive'), ('7', 'S2', 'passive')]
+    return ('Q', 'Dual N-channel MOSFET, common drain, 20 V, TSSOP-8',
+            'https://www.ic-fortune.com/upload/Download/FS8205A-DS-12_EN.pdf', D.KICAD['Q1']['footprint'], left, right)
+
+SYMBOLS = {'TPS55340RTE': tps55340, 'TPS63802DLA': tps63802, 'FS8205A': fs8205a}
+
+def symbol(name, spec):
+    prefix, desc, sheet, fp, left, right = spec
+    rows = max(len(left), len(right))
+    half_h = (rows + 1) * STEP / 2
+    half_w = 10.16
+    top = (rows - 1) * STEP / 2
+    out = [f'\t(symbol "{name}"', '\t\t(exclude_from_sim no)', '\t\t(in_bom yes)', '\t\t(on_board yes)',
+           f'\t\t(property "Reference" "{prefix}" (at {-half_w} {half_h + 3.81} 0) (effects (font (size 1.27 1.27)) (justify left)))',
+           f'\t\t(property "Value" "{name}" (at {-half_w} {half_h + 1.27} 0) (effects (font (size 1.27 1.27)) (justify left)))',
+           f'\t\t(property "Footprint" "{fp}" (at 0 0 0) {HIDE})',
+           f'\t\t(property "Datasheet" "{sheet}" (at 0 0 0) {HIDE})',
+           f'\t\t(property "Description" "{desc}" (at 0 0 0) {HIDE})',
+           f'\t\t(symbol "{name}_0_1"',
+           f'\t\t\t(rectangle (start {-half_w} {half_h}) (end {half_w} {-half_h}) (stroke (width 0.254) (type default)) (fill (type background)))',
+           '\t\t)', f'\t\t(symbol "{name}_1_1"']
+    for side, pins in ((-1, left), (1, right)):
+        for i, (num, pname, typ) in enumerate(pins):
+            x = side * (half_w + STEP); y = round(top - i * STEP, 2); ang = 0 if side < 0 else 180
+            out += [f'\t\t\t(pin {typ} line', f'\t\t\t\t(at {x} {y} {ang})', f'\t\t\t\t(length {STEP})',
+                    f'\t\t\t\t(name "{pname}" {FONT})', f'\t\t\t\t(number "{num}" {FONT})', '\t\t\t)']
+    out += ['\t\t)', '\t\t(embedded_fonts no)', '\t)']
+    return '\n'.join(out)
+
+def write_symbols():
+    body = '\n'.join(symbol(n, f()) for n, f in SYMBOLS.items())
+    text = ('(kicad_symbol_lib\n\t(version 20241209)\n\t(generator "doso_gen_lib")\n\t(generator_version "9.0")\n'
+            + body + '\n)\n')
+    path = os.path.join(BOARD, 'doso.kicad_sym')
+    open(path, 'w').write(text)
+    return path
+
+def write_dla0010a():
+    name = 'TI_DLA0010A_VSON-HR-10_3x2mm'
+    pads = D.FOOTPRINT_DLA0010A
+    assert sorted(pads) == list(range(1, 11))
+    u = lambda key: str(uuid.uuid5(NS, name + ':' + key))
+    bx, by = 1.0, 1.5                                   # body 2.0 x 3.0 nominal (TI drawing, p. 35)
+    cx = max(abs(p['x']) + p['w'] / 2 for p in pads.values()) + 0.25
+    cy = by + 0.25
+    txt = lambda t: f'(effects (font (size {t} {t}) (thickness {round(t * 0.15, 3)})))'
+    o = [f'(footprint "{name}"', '\t(version 20241229)', '\t(generator "doso_gen_lib")', '\t(generator_version "9.0")',
+         '\t(layer "F.Cu")',
+         '\t(descr "TI DLA0010A VSON-HR, 10 pin, 2 x 3 x 1 mm body, 0.5 mm pitch, land pattern from TI drawing 4223750/D (TPS63802 datasheet SLVSEU9D page 36)")',
+         '\t(tags "VSON-HR HotRod DLA TPS63802")',
+         f'\t(property "Reference" "REF**" (at 0 {-(cy + 1.0)} 0) (layer "F.SilkS") (uuid "{u("ref")}") {txt(1)})',
+         f'\t(property "Value" "{name}" (at 0 {cy + 1.0} 0) (layer "F.Fab") (uuid "{u("val")}") {txt(1)})',
+         '\t(attr smd)']
+    def line(layer, x1, y1, x2, y2, w, key):
+        o.append(f'\t(fp_line (start {x1} {y1}) (end {x2} {y2}) (stroke (width {w}) (type solid)) (layer "{layer}") (uuid "{u(key)}"))')
+    sy = by + 0.11
+    line('F.SilkS', -bx, -sy, bx, -sy, 0.12, 's1'); line('F.SilkS', -bx, sy, bx, sy, 0.12, 's2')
+    # pin 1 marker: short bar left of pad 1
+    p1 = pads[1]; mx = round(p1['x'] - p1['w'] / 2 - 0.3, 3)
+    line('F.SilkS', mx, round(-p1['y'] - 0.2, 3), mx, round(-p1['y'] + 0.2, 3), 0.12, 's3')
+    o.append(f'\t(fp_rect (start {-cx} {-cy}) (end {cx} {cy}) (stroke (width 0.05) (type solid)) (fill no) (layer "F.CrtYd") (uuid "{u("crt")}"))')
+    ch = 0.5
+    pts = [(-bx + ch, -by), (bx, -by), (bx, by), (-bx, by), (-bx, -by + ch), (-bx + ch, -by)]
+    for i in range(len(pts) - 1):
+        line('F.Fab', *pts[i], *pts[i + 1], 0.1, f'f{i}')
+    o.append(f'\t(fp_text user "${{REFERENCE}}" (at 0 0 90) (layer "F.Fab") (uuid "{u("fabref")}") {txt(0.5)})')
+    for n in sorted(pads):
+        p = pads[n]
+        rr = round(0.05 / min(p['w'], p['h']), 3)       # corners R0.05
+        # design.py is y-up (drawing); KiCad is y-down
+        o.append(f'\t(pad "{n}" smd roundrect (at {p["x"]} {-p["y"] + 0.0}) (size {p["w"]} {p["h"]}) '
+                 f'(layers "F.Cu" "F.Mask" "F.Paste") (roundrect_rratio {rr}) (uuid "{u("pad%d" % n)}"))')
+    o += ['\t(embedded_fonts no)', ')']
+    d = os.path.join(BOARD, 'doso.pretty'); os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, name + '.kicad_mod')
+    open(path, 'w').write('\n'.join(o) + '\n')
+    return path
+
+if __name__ == '__main__':
+    print('symbols:  ', write_symbols(), '(%d)' % len(SYMBOLS))
+    print('footprint:', write_dla0010a())
