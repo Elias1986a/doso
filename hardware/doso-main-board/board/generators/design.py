@@ -704,8 +704,8 @@ FIXED = {
     # driver and boost into the left centre of a 72 mm board and could not be routed. Now: 3.3 V converter
     # beside the module, driver in the centre above the knob, boost above the driver, charger on the right
     # (linear, quiet, above the scale), battery protection top right beside the cell's plus terminal.
-    'U6':  dict(at=(24.6, 11.6), rot=0, side='B'),
-    'L1':  dict(at=(27.4, 18.4), rot=0, side='B'),      # clear of the knob's through-hole pins at x = 32.5
+    'U6':  dict(at=(26.4, 11.6), rot=0, side='B'),
+    'L1':  dict(at=(27.9, 22.0), rot=0, side='B'),      # clear of the knob's through-hole pins at x = 32.5
     'U2':  dict(at=(35.5, 30.0), rot=0, side='B'),
     'C18': dict(at=(46.0, 31.5), rot=0, side='B'),
     'U5':  dict(at=(41.5, 49.0), rot=0, side='B'),
@@ -721,9 +721,9 @@ FIXED = {
 
 # name: rectangle (x0, y0, x1, y1) and the COMPONENTS groups whose remaining parts go there.
 CLUSTERS = [
-    ('usb',      (7.2, 0.7, 21.6, 8.8),    ['USB-C input and ESD']),
-    ('buck',     (21.0, 8.4, 33.4, 21.8),  ['3.3 V buck-boost']),
-    ('logic',    (7.2, 24.8, 21.0, 54.0),  ['Controller']),
+    ('usb',      (7.2, 0.7, 21.8, 7.5),    ['USB-C input and ESD']),
+    ('buck',     (23.0, 7.0, 33.4, 26.5),  ['3.3 V buck-boost']),
+    ('logic',    (7.2, 24.8, 23.0, 54.0),  ['Controller']),
     ('driver',   (21.5, 22.0, 52.0, 39.0), ['Stepper driver']),
     ('boost',    (21.5, 39.0, 57.0, 61.6), ['12 V motor boost']),
     ('knob',     (29.5, 7.6, 50.5, 21.9),  ['Screen and knob']),

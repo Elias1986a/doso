@@ -1,7 +1,7 @@
 {
     "$schema": "https://schemas.kicad.org/drc.v1.json",
     "coordinate_units": "mm",
-    "date": "2026-12-01T11:09:04-0800",
+    "date": "2026-12-01T11:36:11-0800",
     "included_severities": [
         "error",
         "warning",
@@ -15,20 +15,20 @@
             "description": "Missing connection between items",
             "items": [
                 {
+                    "description": "Track [BAT_SENSE] on F.Cu, length 0.1500 mm",
+                    "pos": {
+                        "x": 161.6,
+                        "y": 144.9
+                    },
+                    "uuid": "fecbed06-1260-4a72-81b4-a6f0f96c60b1"
+                },
+                {
                     "description": "Pad 5 [BAT_SENSE] of U1 on B.Cu",
                     "pos": {
                         "x": 110.0,
                         "y": 166.2
                     },
-                    "uuid": "97f652b9-41d5-4ceb-a9f3-4e5ad6cfd28f"
-                },
-                {
-                    "description": "Track [BAT_SENSE] on F.Cu, length 0.1500 mm",
-                    "pos": {
-                        "x": 161.6,
-                        "y": 144.85
-                    },
-                    "uuid": "da0d4695-f291-4a2a-962b-19d09da31490"
+                    "uuid": "a6a8447f-b701-4e99-a88e-4258e11cae9f"
                 }
             ],
             "severity": "error",
@@ -40,10 +40,10 @@
                 {
                     "description": "Pad 1 [CHG_ILIM] of R4 on B.Cu",
                     "pos": {
-                        "x": 157.5,
+                        "x": 157.25,
                         "y": 155.24
                     },
-                    "uuid": "4ad1d20c-0096-4095-97b7-172e84ca7746"
+                    "uuid": "09bf05b2-3101-45dd-b882-7b99bd2b42ca"
                 },
                 {
                     "description": "Pad 12 [CHG_ILIM] of U4 on B.Cu",
@@ -51,7 +51,7 @@
                         "x": 161.0625,
                         "y": 155.75
                     },
-                    "uuid": "974b7ee2-42f4-425e-9375-dc79eaa7f0a4"
+                    "uuid": "4ce64730-e2df-40a0-bed4-b3c4463f0cd1"
                 }
             ],
             "severity": "error",
@@ -60,44 +60,21 @@
         {
             "description": "Missing connection between items",
             "items": [
-                {
-                    "description": "Track [CHG_STAT] on B.Cu, length 1.0475 mm",
-                    "pos": {
-                        "x": 154.7975,
-                        "y": 163.2125
-                    },
-                    "uuid": "99b472aa-89a7-413b-b86c-d79c9499dbe2"
-                },
                 {
                     "description": "Pad 6 [CHG_STAT] of U1 on B.Cu",
                     "pos": {
                         "x": 110.85,
                         "y": 166.2
                     },
-                    "uuid": "1f037de7-de5f-48a0-ab9b-cb4b2cde414a"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 9 [CHG_STAT] of U4 on B.Cu",
-                    "pos": {
-                        "x": 161.0625,
-                        "y": 157.25
-                    },
-                    "uuid": "27e86b09-4fd2-4cab-8597-80317e4d699f"
+                    "uuid": "e694c580-3482-4e10-ac15-72408554e0f7"
                 },
                 {
-                    "description": "Pad 2 [CHG_STAT] of R7 on B.Cu",
+                    "description": "Track [CHG_STAT] on B.Cu, length 1.0502 mm",
                     "pos": {
-                        "x": 155.5,
-                        "y": 162.51
+                        "x": 153.75,
+                        "y": 163.2125
                     },
-                    "uuid": "5382d306-72ca-4fd6-b20c-938f2be0a865"
+                    "uuid": "b90d59a5-37f3-4acc-a349-942dde83e8f2"
                 }
             ],
             "severity": "error",
@@ -112,7 +89,7 @@
                         "x": 119.55,
                         "y": 168.95
                     },
-                    "uuid": "cf6177e4-51ad-494b-b8d1-fda797029694"
+                    "uuid": "d91b1af4-0c6a-4a90-bc63-d1917bf785c0"
                 },
                 {
                     "description": "Pad 19 [DIR] of U2 on B.Cu",
@@ -120,7 +97,7 @@
                         "x": 133.05,
                         "y": 159.5
                     },
-                    "uuid": "26c4c677-a969-443a-82e9-17635c850849"
+                    "uuid": "890272c2-6f30-45db-9131-f8d24c98575f"
                 }
             ],
             "severity": "error",
@@ -135,15 +112,15 @@
                         "x": 137.95,
                         "y": 160.5
                     },
-                    "uuid": "35beff99-b337-4513-8231-1633bac0b4c8"
+                    "uuid": "68d2d4d0-25be-4de3-9721-54aa079f5932"
                 },
                 {
                     "description": "Pad 2 [DRV_CPI] of C21 on B.Cu",
                     "pos": {
-                        "x": 143.25,
-                        "y": 163.98
+                        "x": 139.52,
+                        "y": 153.25
                     },
-                    "uuid": "3d6da605-827f-4a04-9193-57bb30062ec0"
+                    "uuid": "8e1a5523-9ff7-4a2c-bf04-774cb83b01e4"
                 }
             ],
             "severity": "error",
@@ -158,15 +135,15 @@
                         "x": 137.95,
                         "y": 160.0
                     },
-                    "uuid": "a4f1a1ea-60c4-4051-a24f-5a6ea27c6323"
+                    "uuid": "a37826a2-84db-4f89-bce3-b1722c253a7b"
                 },
                 {
                     "description": "Pad 1 [DRV_CPO] of C21 on B.Cu",
                     "pos": {
-                        "x": 143.25,
-                        "y": 163.02
+                        "x": 140.48,
+                        "y": 153.25
                     },
-                    "uuid": "f95360bc-42fd-416d-b8aa-abbd36ba3d69"
+                    "uuid": "29efb4e2-92f0-4454-8441-34e4a33c36b9"
                 }
             ],
             "severity": "error",
@@ -175,136 +152,21 @@
         {
             "description": "Missing connection between items",
             "items": [
-                {
-                    "description": "Pad 25 [DRV_DIAG] of U1 on B.Cu",
-                    "pos": {
-                        "x": 119.55,
-                        "y": 174.9
-                    },
-                    "uuid": "827f2408-29b5-403e-9509-a7bd3e616a9a"
-                },
-                {
-                    "description": "Pad 11 [DRV_DIAG] of U2 on B.Cu",
-                    "pos": {
-                        "x": 135.5,
-                        "y": 162.45
-                    },
-                    "uuid": "d78574ab-d7e9-470f-96f6-3a58761019f9"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 20 [DRV_EN] of U1 on B.Cu",
-                    "pos": {
-                        "x": 119.55,
-                        "y": 170.65
-                    },
-                    "uuid": "a3699a7f-f4ac-4e12-9fa0-3b7f96cbb6d0"
-                },
-                {
-                    "description": "Pad 2 [DRV_EN] of R25 on B.Cu",
-                    "pos": {
-                        "x": 128.0,
-                        "y": 167.01
-                    },
-                    "uuid": "6bcef8fd-4d85-4d23-beda-4624ac9ad9e8"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [DRV_EN] of R25 on B.Cu",
-                    "pos": {
-                        "x": 128.0,
-                        "y": 167.01
-                    },
-                    "uuid": "6bcef8fd-4d85-4d23-beda-4624ac9ad9e8"
-                },
                 {
                     "description": "Pad 2 [DRV_EN] of U2 on B.Cu",
                     "pos": {
                         "x": 137.95,
                         "y": 159.0
                     },
-                    "uuid": "76bd6fbd-000d-4ed9-8e8f-f8bc9d0e758d"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 2 [DRV_UART_RX] of R24 on B.Cu",
-                    "pos": {
-                        "x": 122.49,
-                        "y": 163.25
-                    },
-                    "uuid": "9bdcb93a-6a14-45f9-81d9-d6de6aafd539"
+                    "uuid": "614ff650-b2a5-490c-9ab2-5801d9cfd628"
                 },
                 {
-                    "description": "Pad 22 [DRV_UART_RX] of U1 on B.Cu",
+                    "description": "Track [DRV_EN] on B.Cu, length 1.1314 mm",
                     "pos": {
-                        "x": 119.55,
-                        "y": 172.35
+                        "x": 123.4,
+                        "y": 165.55
                     },
-                    "uuid": "792fd62a-ace6-4980-9912-9585ca47a80e"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 14 [DRV_UART_RX] of U2 on B.Cu",
-                    "pos": {
-                        "x": 134.0,
-                        "y": 162.45
-                    },
-                    "uuid": "1cde69e7-dcb0-46ab-a702-e87a9696ab44"
-                },
-                {
-                    "description": "Pad 2 [DRV_UART_RX] of R24 on B.Cu",
-                    "pos": {
-                        "x": 122.49,
-                        "y": 163.25
-                    },
-                    "uuid": "9bdcb93a-6a14-45f9-81d9-d6de6aafd539"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 21 [DRV_UART_TX] of U1 on B.Cu",
-                    "pos": {
-                        "x": 119.55,
-                        "y": 171.5
-                    },
-                    "uuid": "78042fca-4860-4d3c-8907-3b43ee4a5298"
-                },
-                {
-                    "description": "Pad 1 [DRV_UART_TX] of R24 on B.Cu",
-                    "pos": {
-                        "x": 123.51,
-                        "y": 163.25
-                    },
-                    "uuid": "a958ffec-2c05-470d-bf7f-e367e7b034c9"
+                    "uuid": "e925cfea-6e59-49b3-ac35-307a0cba4726"
                 }
             ],
             "severity": "error",
@@ -319,15 +181,15 @@
                         "x": 137.95,
                         "y": 161.0
                     },
-                    "uuid": "8e0aeced-1273-4b53-b355-7e8f846a09c5"
+                    "uuid": "d8dcf1d7-c0b2-4860-b20f-0f21152d5f88"
                 },
                 {
                     "description": "Pad 1 [DRV_VCP] of C20 on B.Cu",
                     "pos": {
-                        "x": 141.75,
-                        "y": 163.02
+                        "x": 138.48,
+                        "y": 166.75
                     },
-                    "uuid": "459c5550-7092-4f3e-bcc9-f22020454f3e"
+                    "uuid": "7702ae40-fa7d-48a6-8b89-9602ab94e6f3"
                 }
             ],
             "severity": "error",
@@ -337,20 +199,20 @@
             "description": "Missing connection between items",
             "items": [
                 {
-                    "description": "Pad 15 [ENC_B] of U1 on B.Cu",
+                    "description": "Pad 14 [ENC_A] of U1 on B.Cu",
                     "pos": {
-                        "x": 118.5,
+                        "x": 117.65,
                         "y": 166.2
                     },
-                    "uuid": "821a8d01-be70-4b5c-8e9d-363f76ac90cb"
+                    "uuid": "bd3f3ea9-6d41-4c1b-92dd-6d9a8c2ec3ba"
                 },
                 {
-                    "description": "Track [ENC_B] on F.Cu, length 3.5000 mm",
+                    "description": "Track [ENC_A] on B.Cu, length 0.5657 mm",
                     "pos": {
-                        "x": 127.15,
-                        "y": 165.65
+                        "x": 134.1,
+                        "y": 169.65
                     },
-                    "uuid": "ab10d2a4-e572-4c90-b27f-c09178ef9495"
+                    "uuid": "0eb24205-d0f8-4b16-a303-3348fe1fd49e"
                 }
             ],
             "severity": "error",
@@ -360,43 +222,20 @@
             "description": "Missing connection between items",
             "items": [
                 {
-                    "description": "Pad 16 [ENC_SW] of U1 on B.Cu",
-                    "pos": {
-                        "x": 119.55,
-                        "y": 167.25
-                    },
-                    "uuid": "5c9aa885-fbfc-4337-b7b8-4ff29de81ff7"
-                },
-                {
-                    "description": "Pad 1 [ENC_SW] of C34 on B.Cu",
-                    "pos": {
-                        "x": 142.25,
-                        "y": 174.92
-                    },
-                    "uuid": "be14ca5f-44e4-420d-b966-7bdea0a02dff"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "PTH pad 3 [I2C_SDA] of J5",
+                    "description": "PTH pad 4 [I2C_SCL] of J5",
                     "pos": {
                         "x": 175.055,
-                        "y": 153.25
+                        "y": 154.5
                     },
-                    "uuid": "cad15992-921f-4766-b2b9-414740c09986"
+                    "uuid": "c9646150-a5d1-4de1-95a2-6d5c4bb9470c"
                 },
                 {
-                    "description": "Track [I2C_SDA] on B.Cu, length 1.0914 mm",
+                    "description": "Track [I2C_SCL] on B.Cu, length 0.8627 mm",
                     "pos": {
-                        "x": 119.95,
-                        "y": 152.96
+                        "x": 116.19,
+                        "y": 159.1966
                     },
-                    "uuid": "4ad0aa30-14fd-4486-b08a-f9f4fdca6315"
+                    "uuid": "38e68d54-97a1-4d0a-92fd-26ab0c12cca0"
                 }
             ],
             "severity": "error",
@@ -406,20 +245,20 @@
             "description": "Missing connection between items",
             "items": [
                 {
-                    "description": "Track [MOT_B2] on B.Cu, length 1.2767 mm",
+                    "description": "Pad 36 [OLED_RST] of U1 on B.Cu",
                     "pos": {
-                        "x": 137.45,
-                        "y": 185.475
+                        "x": 114.25,
+                        "y": 180.2
                     },
-                    "uuid": "e7ea78d4-e2cd-448c-a6f4-2b6e31b0d245"
+                    "uuid": "17056b58-7835-459f-b687-5b368741f18f"
                 },
                 {
-                    "description": "Track [MOT_B2] on B.Cu, length 0.8485 mm",
+                    "description": "PTH pad 7 [OLED_RST] of J5",
                     "pos": {
-                        "x": 138.2,
-                        "y": 186.35
+                        "x": 175.055,
+                        "y": 158.25
                     },
-                    "uuid": "6b6dbebf-7f59-4b5c-b0f8-dc2b8dfe70e5"
+                    "uuid": "7b5d03a1-3c4f-4b9c-9cc3-e0d8229f61f2"
                 }
             ],
             "severity": "error",
@@ -434,7 +273,7 @@
                         "x": 119.55,
                         "y": 169.8
                     },
-                    "uuid": "51db61af-f3da-4960-8a30-275ddea0b146"
+                    "uuid": "7ba62587-4924-4758-a799-7026cfc99f7f"
                 },
                 {
                     "description": "Pad 8 [SCALE_A0] of U3 on B.Cu",
@@ -442,30 +281,7 @@
                         "x": 164.8625,
                         "y": 174.475
                     },
-                    "uuid": "ff34de1a-ed9d-4fa1-994d-89a5bd43c6ac"
-                }
-            ],
-            "severity": "error",
-            "type": "unconnected_items"
-        },
-        {
-            "description": "Missing connection between items",
-            "items": [
-                {
-                    "description": "Pad 8 [SCALE_DOUT] of U1 on B.Cu",
-                    "pos": {
-                        "x": 112.55,
-                        "y": 166.2
-                    },
-                    "uuid": "b6732348-7fa7-4cf5-8053-3651f19f219f"
-                },
-                {
-                    "description": "Pad 24 [SCALE_DOUT] of U3 on B.Cu",
-                    "pos": {
-                        "x": 159.1375,
-                        "y": 169.925
-                    },
-                    "uuid": "b510d175-6e24-4eed-a45e-37968d341228"
+                    "uuid": "971c3c0f-f50e-41d0-aa1c-5d13847637dd"
                 }
             ],
             "severity": "error",
@@ -480,7 +296,7 @@
                         "x": 114.25,
                         "y": 166.2
                     },
-                    "uuid": "311919bd-98d6-41c3-813f-c9768d2435f2"
+                    "uuid": "4789cb73-a0c2-4ae4-ae50-9dbfab6a1d72"
                 },
                 {
                     "description": "Pad 21 [SCALE_SPEED] of U3 on B.Cu",
@@ -488,7 +304,7 @@
                         "x": 159.1375,
                         "y": 171.875
                     },
-                    "uuid": "beb8afee-f00e-4b9a-aa08-d09161936f63"
+                    "uuid": "4380a257-92a1-4508-9bad-2006c8b7ae27"
                 }
             ],
             "severity": "error",
@@ -503,7 +319,7 @@
                         "x": 119.55,
                         "y": 168.1
                     },
-                    "uuid": "a2dc928c-c2d4-4e88-bbd6-a2595964d55e"
+                    "uuid": "0c47ebb2-82d7-4f0a-8989-42f16572b765"
                 },
                 {
                     "description": "Pad 16 [STEP] of U2 on B.Cu",
@@ -511,7 +327,7 @@
                         "x": 133.05,
                         "y": 161.0
                     },
-                    "uuid": "8f2bc46f-0f0a-4d5e-b539-fb49fb9ba017"
+                    "uuid": "5255cf73-e379-43d0-b895-bff80c58afe6"
                 }
             ],
             "severity": "error",
@@ -521,20 +337,20 @@
             "description": "Missing connection between items",
             "items": [
                 {
-                    "description": "Track [USB_PGOOD] on B.Cu, length 1.4525 mm",
+                    "description": "Track [VBUS] on B.Cu, length 0.0125 mm",
                     "pos": {
-                        "x": 155.2025,
-                        "y": 159.7125
+                        "x": 125.1,
+                        "y": 174.05
                     },
-                    "uuid": "0173c313-67c1-4525-8ccc-163e0af10f76"
+                    "uuid": "67b6618d-db89-408b-84c1-fe36e08c8228"
                 },
                 {
-                    "description": "Pad 35 [USB_PGOOD] of U1 on B.Cu",
+                    "description": "Track [VBUS] on F.Cu, length 1.7678 mm",
                     "pos": {
-                        "x": 115.1,
-                        "y": 180.2
+                        "x": 121.0,
+                        "y": 183.5
                     },
-                    "uuid": "db815adc-82ad-4980-9ece-a997a1939b2d"
+                    "uuid": "8f7ba48b-29ba-41f6-8a07-df23b7e8e558"
                 }
             ],
             "severity": "error",
@@ -546,12 +362,12 @@
             "description": "Track has unconnected end",
             "items": [
                 {
-                    "description": "Track [EN] on B.Cu, length 1.6000 mm",
+                    "description": "Track [EN] on B.Cu, length 0.5000 mm",
                     "pos": {
-                        "x": 108.3,
-                        "y": 160.2
+                        "x": 109.6,
+                        "y": 162.1
                     },
-                    "uuid": "eb4df101-f399-42c3-86c8-0724bdf6ce41"
+                    "uuid": "ba97c6fa-f0e4-4bc2-9794-3b33e4a7491b"
                 }
             ],
             "severity": "warning",
@@ -561,12 +377,12 @@
             "description": "Track has unconnected end",
             "items": [
                 {
-                    "description": "Track [ENC_B_RAW] on B.Cu, length 1.2000 mm",
+                    "description": "Track [ENC_B_RAW] on B.Cu, length 1.4500 mm",
                     "pos": {
-                        "x": 134.4,
-                        "y": 179.2
+                        "x": 133.199999,
+                        "y": 180.65
                     },
-                    "uuid": "6b08e44b-7c16-4c7f-b5a7-088dd6adc209"
+                    "uuid": "c0f42002-0774-47ad-b839-5a8bb09ec749"
                 }
             ],
             "severity": "warning",
@@ -576,12 +392,12 @@
             "description": "Track has unconnected end",
             "items": [
                 {
-                    "description": "Track [MOT_B2] on B.Cu, length 0.8485 mm",
+                    "description": "Track [USB_DM] on F.Cu, length 1.2728 mm",
                     "pos": {
-                        "x": 138.2,
-                        "y": 186.35
+                        "x": 127.35,
+                        "y": 149.8
                     },
-                    "uuid": "6b6dbebf-7f59-4b5c-b0f8-dc2b8dfe70e5"
+                    "uuid": "6939ee12-9a2d-41b1-a074-42fdc0e2f4fe"
                 }
             ],
             "severity": "warning",
@@ -591,12 +407,12 @@
             "description": "Track has unconnected end",
             "items": [
                 {
-                    "description": "Track [MOT_B2] on B.Cu, length 0.4392 mm",
+                    "description": "Track [USB_DM] on B.Cu, length 1.3435 mm",
                     "pos": {
-                        "x": 137.0108,
-                        "y": 184.1983
+                        "x": 116.5,
+                        "y": 131.85
                     },
-                    "uuid": "7295f067-8acf-4fbe-914e-90d877f2ff58"
+                    "uuid": "9959654f-1d9f-4bef-acc7-03b21f9930e8"
                 }
             ],
             "severity": "warning",
@@ -606,42 +422,12 @@
             "description": "Track has unconnected end",
             "items": [
                 {
-                    "description": "Track [MOT_B2] on B.Cu, length 1.0500 mm",
+                    "description": "Track [VBAT] on B.Cu, length 2.6850 mm",
                     "pos": {
-                        "x": 131.8,
-                        "y": 172.0
+                        "x": 162.26,
+                        "y": 146.685
                     },
-                    "uuid": "b5f04a2d-9d64-4a2f-ae4d-091330b5f3c2"
-                }
-            ],
-            "severity": "warning",
-            "type": "track_dangling"
-        },
-        {
-            "description": "Via is not connected or connected on only one layer",
-            "items": [
-                {
-                    "description": "Via [SCALE_SCLK] on F.Cu - B.Cu",
-                    "pos": {
-                        "x": 151.1463,
-                        "y": 185.7352
-                    },
-                    "uuid": "a4314607-294a-4341-882f-b339ca1a7a42"
-                }
-            ],
-            "severity": "warning",
-            "type": "via_dangling"
-        },
-        {
-            "description": "Track has unconnected end",
-            "items": [
-                {
-                    "description": "Track [SCALE_SCLK] on B.Cu, length 5.6136 mm",
-                    "pos": {
-                        "x": 107.6414,
-                        "y": 181.0818
-                    },
-                    "uuid": "db4c67c5-c5b8-4a57-b884-48b477365409"
+                    "uuid": "79c02954-76ae-49eb-98ad-58292a05da20"
                 }
             ],
             "severity": "warning",
@@ -656,22 +442,7 @@
                         "x": 169.4892,
                         "y": 139.825
                     },
-                    "uuid": "25de4c39-25b9-4e34-909d-a1ceaf5232ea"
-                }
-            ],
-            "severity": "warning",
-            "type": "track_dangling"
-        },
-        {
-            "description": "Track has unconnected end",
-            "items": [
-                {
-                    "description": "Track [VBAT] on B.Cu, length 2.8100 mm",
-                    "pos": {
-                        "x": 162.26,
-                        "y": 146.81
-                    },
-                    "uuid": "e11bb1bd-3f19-44d9-b9c6-7cc50b11973a"
+                    "uuid": "feb2ab92-3f76-49d0-ba43-0bfd2ffad5c8"
                 }
             ],
             "severity": "warning",
@@ -686,7 +457,7 @@
                         "x": 100.0,
                         "y": 100.0
                     },
-                    "uuid": "f2e089ed-f23c-45aa-808d-6dfea2a9619c"
+                    "uuid": "71921a49-1e67-41f1-b54c-fc23b7932d86"
                 },
                 {
                     "description": "Segment of U1 on B.Silkscreen",
@@ -694,7 +465,7 @@
                         "x": 99.4,
                         "y": 165.125
                     },
-                    "uuid": "8478a132-564c-4937-8521-224de463950f"
+                    "uuid": "7084efa1-1978-4616-82e3-cd8b926bb1df"
                 }
             ],
             "severity": "warning",
@@ -709,7 +480,7 @@
                         "x": 100.0,
                         "y": 100.0
                     },
-                    "uuid": "f2e089ed-f23c-45aa-808d-6dfea2a9619c"
+                    "uuid": "71921a49-1e67-41f1-b54c-fc23b7932d86"
                 },
                 {
                     "description": "Segment of U1 on B.Silkscreen",
@@ -717,7 +488,7 @@
                         "x": 99.65,
                         "y": 181.0
                     },
-                    "uuid": "4d50bf23-bbeb-4eb3-b6dc-b1d38d766487"
+                    "uuid": "5c23f524-15e5-40e0-9eec-16aaf3a72b84"
                 }
             ],
             "severity": "warning",
@@ -732,7 +503,7 @@
                         "x": 100.0,
                         "y": 100.0
                     },
-                    "uuid": "f2e089ed-f23c-45aa-808d-6dfea2a9619c"
+                    "uuid": "71921a49-1e67-41f1-b54c-fc23b7932d86"
                 },
                 {
                     "description": "Segment of U1 on B.Silkscreen",
@@ -740,7 +511,7 @@
                         "x": 120.35,
                         "y": 165.4
                     },
-                    "uuid": "083f9351-0f98-4c88-96ed-c7e7a44054ea"
+                    "uuid": "5e61e229-7110-4137-8aba-83cac96c2c17"
                 }
             ],
             "severity": "warning",
@@ -755,7 +526,7 @@
                         "x": 127.4,
                         "y": 186.69
                     },
-                    "uuid": "3a82ca9b-8733-4666-8b43-37d744cb6e6b"
+                    "uuid": "661689ff-669d-4088-980e-6e840d1ee325"
                 }
             ],
             "severity": "warning",
@@ -770,26 +541,11 @@
                         "x": 110.0,
                         "y": 173.2
                     },
-                    "uuid": "838d70e7-0642-4014-8991-9212d2f3c920"
+                    "uuid": "c269a77a-a81b-4c52-b206-4b2b764297fa"
                 }
             ],
             "severity": "warning",
             "type": "lib_footprint_mismatch"
-        },
-        {
-            "description": "Silkscreen clipped by solder mask",
-            "items": [
-                {
-                    "description": "PCB text 'USB' on B.Silkscreen",
-                    "pos": {
-                        "x": 132.399999,
-                        "y": 179.635
-                    },
-                    "uuid": "31bdaa97-69ba-46a5-ba3e-6c9c1377c429"
-                }
-            ],
-            "severity": "warning",
-            "type": "silk_over_copper"
         },
         {
             "description": "Silkscreen clipped by solder mask",
@@ -800,7 +556,7 @@
                         "x": 141.2,
                         "y": 181.58
                     },
-                    "uuid": "a250d84d-591f-4ea5-b6b7-fc41a7178d85"
+                    "uuid": "1bb5a98e-347c-469c-a9c6-4372422c9b9c"
                 }
             ],
             "severity": "warning",
@@ -815,7 +571,7 @@
                         "x": 144.2,
                         "y": 183.025
                     },
-                    "uuid": "c624208a-762a-4a9e-9dcc-b75dbde0db57"
+                    "uuid": "bf538e11-f0ae-4e9f-81fb-ce06c5d0959f"
                 }
             ],
             "severity": "warning",
@@ -830,7 +586,7 @@
                         "x": 147.51,
                         "y": 183.015
                     },
-                    "uuid": "5971db25-dcab-49bb-8ca0-1ce758ddc1aa"
+                    "uuid": "f4c6041d-c3a4-4c0f-a6e0-48c6fed9c2f3"
                 }
             ],
             "severity": "warning",

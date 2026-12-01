@@ -19,7 +19,10 @@ SHARE = next(p for p in (os.environ.get('KICAD_SHARE', ''), '/Applications/KiCad
 GAP = 0.45           # extra space between two courtyards: room for a track, or a plane via beside a pad
 # Routing room kept free around the fine-pitch chips (mm beyond their courtyard): their pins must be able
 # to fan out. Without it the charger's battery pins ended up walled in by its own decoupling.
-MOAT = {'U4': 1.8, 'U5': 2.0, 'U6': 1.5, 'U2': 2.0, 'U3': 1.2, 'U1': 1.2, 'U8': 0.8, 'U9': 0.9, 'Q1': 0.9, 'Q2': 0.8, 'Q4': 0.9}
+MOAT = {'U4': 2.0, 'U5': 2.0, 'U6': 0.7, 'U2': 2.6, 'U3': 1.2, 'U8': 0.8, 'U9': 0.9, 'Q1': 0.9, 'Q2': 0.8, 'Q4': 0.9,
+        # the radio module, per side (left, bottom, right, top): nothing on the antenna side, the full band where
+        # its busy pin rows are, less below it where the USB parts need the space
+        'U1': (0.0, 1.6, 2.6, 2.6)}
 STEP = 0.25          # search grid
 EDGE = 0.6           # courtyard to board edge
 W, H = D.BOARD['w'], D.BOARD['h']
@@ -78,7 +81,10 @@ def main():
     def commit(ref, x, y, rot, side):
         court, body, pads = shape(comps[ref], rot, side)
         place[ref] = (round(x, 3), round(y, 3), rot, side)
-        (rear if side == 'B' else front).append(moved(court, x, y, MOAT.get(ref, 0.0)))
+        m = MOAT.get(ref, 0.0); box = moved(court, x, y)
+        if isinstance(m, tuple): box = (box[0] - m[0], box[1] - m[1], box[2] + m[2], box[3] + m[3])
+        else: box = (box[0] - m, box[1] - m, box[2] + m, box[3] + m)
+        (rear if side == 'B' else front).append(box)
         for num, px, py, r, hole in pads:
             padpos[(ref, num)] = (x + px, y + py)
             if hole and ref not in VIA_PARTS: through.append((x + px - r, y + py - r, x + px + r, y + py + r))

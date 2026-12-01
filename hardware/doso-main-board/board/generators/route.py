@@ -419,7 +419,7 @@ class Router:
                     self.add_via('GND', ix, iy); placed += 1
         return placed
 
-    def reserve(self, refs, length=1.3):
+    def reserve(self, refs, length=1.3, long_refs=('U1', 'U2'), long_length=2.3):
         """Keep the exit lane in front of every signal and power pin of the fine-pitch parts free of other
         nets' tracks and vias for the stages run by this script. Nothing is drawn: the lane is only marked as
         belonging to the pin's net, so that plane vias and power tracks laid first cannot wall a pin in.
@@ -441,10 +441,10 @@ class Router:
                     if wide > tall: dx, dy, half = (1 if cx > fx else -1), 0, wide / 2
                     else: dx, dy, half = 0, (1 if cy > fy else -1), tall / 2
                     l = p['layers'][0]
-                    a = cell(cx + dx * half, cy + dy * half); n = int(length / G)
+                    a = cell(cx + dx * half, cy + dy * half); n = int((long_length if ref in long_refs else length) / G)
                     for i in range(n + 1):
                         ix, iy = a[0] + dx * i, a[1] + dy * i
-                        if not (2 <= ix < NX - 2 and 2 <= iy < NY - 2): break
+                        if not (7 <= ix < NX - 7 and 7 <= iy < NY - 7): break
                         sub = self.own[l, iy - 2:iy + 3, ix - 2:ix + 3]
                         if ((sub != 0) & (sub != code)).any(): break
                         sub[sub == 0] = code
