@@ -40,11 +40,14 @@ Bare-board prices read from PCBWay's instant quote on 2026-12-01 for 5 pieces at
 finish: **4 layers 32.20 USD, 6 layers 172.11 USD**. With ENIG, 4 layers, 0.3 mm holes, 5 pieces at the final
 94 x 90 mm the same page gave **62.04 USD**, plus 26.55 USD DHL to the US (88.59 USD). The tab is on the right-hand
 edge on purpose: on the top edge the board would be 80 x 104 mm, over PCBWay's 100 mm step, and the same quote
-read 104.76 USD. Assembly is extra and not in any of these figures.
+read 104.76 USD. Assembly is extra and not in those figures.
+With assembly of 2 boards added, the same page showed on 2026-12-01: boards 62.04, assembly labour 88.00 (44.00 each,
+shown discounted from 142.00), shipping 28.95 offset by an order discount, **150.04 USD before the parts**, which
+PCBWay prices after reviewing the BOM.
 
 ## 2. Assembly quote form
 
-- Turnkey (PCBWay buys the parts), 5 boards.
+- Turnkey (PCBWay buys the parts). **Assemble 2 boards only; the other 3 of the 5 ship bare** (Kingpin, 2026-12-01).
 - Parts on both sides: every SMD part and six through-hole parts are on the **bottom**; one through-hole
   part (the knob, SW1) is on the **top**.
 - 111 placements, 59 BOM lines: 103 SMD, 8 through-hole (BT1, J2, J3, J4, J5, J6, J7, SW1).
@@ -52,10 +55,10 @@ read 104.76 USD. Assembly is extra and not in any of these figures.
 - Smallest parts: 0402 passives; finest pitch 0.5 mm (QFN-28, QFN-16, USB-C, VSON-10); one module with a
   pad grid underneath (U1, ESP32-S3-MINI-1).
 
-### Assembly notes for the form (516 characters, limit 600)
+### Assembly notes for the form (575 characters, limit 600)
 
 ```
-Turnkey, 5 pcs. All SMD parts are on the BOTTOM side. Through-hole: BT1, J2, J3, J4, J5, J6, J7 on the bottom; SW1 (knob) on the TOP, soldered from the bottom. Do NOT fit R34, R35 (not in BOM/CPL). TP1-TP4 are bare test pads. Polarity: D1-D4, C18 per silkscreen and assembly PDF. BT1: plus end at the '+' mark, fit it last. Leave the snap-off tab on the board edge attached. Load cell (last BOM line): solder its 4 leads to tab holes W1-W4; we will send the wire colours. Please confirm any substitute before buying.
+QUOTE REQUEST. Turnkey. Assemble 2 pcs only; the other 3 boards ship bare. All SMD parts are on the BOTTOM side. Through-hole: BT1, J2, J3, J4, J5, J6, J7 on the bottom; SW1 (knob) on the TOP, soldered from the bottom. Do NOT fit R34, R35 (not in BOM/CPL). TP1-TP4 are bare test pads. Polarity: D1-D4, C18 per silkscreen and assembly PDF. BT1: plus end at the '+' mark, fit it last. Leave the snap-off tab on the board edge attached. Load cell (last BOM line): solder its 4 leads to tab holes W1-W4; we will send the wire colours. Please confirm any substitute before buying.
 ```
 
 ### Fuller notes, to send when PCBWay reviews the order
