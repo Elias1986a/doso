@@ -28,6 +28,7 @@ ZH = 162.0                      # underside of the head: pad top + 136 mm bay + 
 ZT = 276.0                      # top of the head
 FLOOR = ZH + WALL               # head floor, top face
 COL_Y = 50.0                    # front face of the column
+ZC = ZH - 8.2                   # top of the column; the head's rails and rear block hang 8.2 mm below its floor
 S = math.sqrt(0.5)
 N = (0.0, S, S)                 # disc axis, pointing up and to the rear
 U = (0.0, -S, S)                # up the slope of the plate (toward the front)
@@ -66,23 +67,24 @@ def mirror2(f):
 
 # ================================================================ STAND (base + column, prints floor down)
 box("Base block", -HW, YF, 0, HW, YR, HB, new="Stand")
-box("Column", -HW, COL_Y, HB, HW, YR, ZH, body="Stand")
+box("Column", -HW, COL_Y, HB, HW, YR, ZC, body="Stand")
 box("Pad well", -41, -41, 3, 41, 41, HB, "cut", "Stand")
 box("Cell seat", -7, 13, 3, 7, 25, 5, body="Stand")                  # fixed end of the TAL221 (M3 threads, cable)
 for sx in (1, -1):
     for sy in (1, -1):                                               # overload stops under the pad corners
         cyl(f"Overload stop {sx}{sy}", (33 * sx, 33 * sy, 3), 8, PAD_TOP - 3 - 3 - 0.8, body="Stand")   # 0.8 mm gap: GUESS
-box("Column cavity", -IW, COL_Y + WALL, 4, IW, YR - WALL, ZH + 1, "cut", "Stand")
-box("Cable tunnel", -5, 41, 4, 5, COL_Y + WALL, 11, "cut", "Stand")
+box("Column cavity", -IW, COL_Y + WALL, 4, IW, YR - WALL, ZC + 1, "cut", "Stand")
+box("Cable tunnel", -6, 41, 4, 6, COL_Y + WALL, 11, "cut", "Stand")          # passes a JST PH 4 plug
+# holder for the snap-off tab board (12 x 22 x 1.6, factory-soldered to the cell's 110 mm leads): it stands on its long
+# edge beside the cell, in a slit 1.5 mm into the floor, plug pointing sideways
+for i, y0 in enumerate((3, 26)): box(f"Tab holder {i}", 12, y0, 3, 18, y0 + 4, 9, body="Stand")
+box("Tab slit", 14.1, 4.6, 1.5, 15.9, 28.4, 10, "cut", "Stand")
 POSTS = [(sx * (IW - 3.5), y) for sx in (1, -1) for y in (COL_Y + WALL + 3.5, YR - WALL - 3.5)]
 for i, (x, y) in enumerate(POSTS):
-    box(f"Column post {i}", x - 3.5, y - 3.5, 4, x + 3.5, y + 3.5, ZH, body="Stand")
-    cyl(f"Column post pilot {i}", (x, y, ZH - 12), 2.6, 13, "cut", "Stand")
-box("Cover rebate", -38, 57, -1, 38, 81, 2, "cut", "Stand")
-box("Service opening", -30, 60, 0, 30, 78, 5, "cut", "Stand")
+    box(f"Column post {i}", x - 3.5, y - 3.5, 4, x + 3.5, y + 3.5, ZC, body="Stand")
+    cyl(f"Column post pilot {i}", (x, y, ZC - 12), 2.6, 13, "cut", "Stand")
+box("Service opening", -30, 60, -1, 30, 78, 5, "cut", "Stand")     # open underneath: the rear USB socket goes in here
 for sx in (1, -1):
-    box(f"Cover boss {sx}", 33.5 * sx - 3, 65, 4, 33.5 * sx + 3, 73, 10, body="Stand")
-    cyl(f"Cover pilot {sx}", (33.5 * sx, 69, 1.5), 2.6, 8, "cut", "Stand")
     cyl(f"Cell screw {sx}", (3 * sx, 20, -1), 3.4, 7, "cut", "Stand")          # into the cell's M3 threads
     cyl(f"Cell screw head {sx}", (3 * sx, 20, -1), 6.2, 2.8, "cut", "Stand")
     cyl(f"Pad screw access {sx}", (3 * sx, -20, -1), 6.5, 5, "cut", "Stand")  # for the screws into the pad
@@ -95,16 +97,19 @@ box("USB socket slot", -4.6, 74, 7.3, 4.6, 77, 10.7, "cut", "Stand")
 box("Pad plate", -40, -40, PAD_TOP - 3, 40, 40, PAD_TOP, new="Pad")
 box("Pad boss", -7, -24, 11, 7, -16, PAD_TOP - 3, body="Pad")
 for sx in (1, -1): cyl(f"Pad pilot {sx}", (3 * sx, -20, 10.9), 2.6, 6, "cut", "Pad")
-box("Base cover plate", -37.8, 57.2, 0, 37.8, 80.8, 2, new="BaseCover")
-for sx in (1, -1): cyl(f"Base cover hole {sx}", (33.5 * sx, 69, -1), 3.4, 4, "cut", "BaseCover")
 
 # ================================================================ HEAD (prints floor down)
 box("Head block", -HW, YF, ZH, HW, YR, ZT, new="Head")
 box("Head cavity", -IW, YF + WALL, FLOOR, IW, YR - WALL, ZT + 1, "cut", "Head")
 cyl("Outlet hole", (0, 0, ZH - 1), 24.6, 5, "cut", "Head")
-box("Cable opening", -28, 58, ZH - 1, 28, 73, FLOOR + 1, "cut", "Head")
-for i, (x, y) in enumerate(POSTS): cyl(f"Column screw hole {i}", (x, y, ZH - 1), 3.4, 5, "cut", "Head")
-RAIL_SCREWS = [(41 * sx, y) for sx in (1, -1) for y in (-28, 40)]
+# rails for the slide-on adapters and the block that sits on the column, all part of the head.
+# Printed floor down on these: the floor between the rails is a 77 mm bridge 6.6 mm above the bed (support from the bed).
+box("Column seat", -HW, COL_Y, ZC, HW, YR, ZH, body="Head")
+for sx in (1, -1):
+    box(f"Rail skirt {sx}", min(38.5 * sx, HW * sx), YF, ZC, max(38.5 * sx, HW * sx), COL_Y, ZH, body="Head")
+    box(f"Rail ledge {sx}", min(35 * sx, 38.5 * sx), YF, ZC, max(35 * sx, 38.5 * sx), COL_Y, ZC + 3, body="Head")
+box("Cable opening", -28, 58, ZC - 1, 28, 73, FLOOR + 1, "cut", "Head")
+for i, (x, y) in enumerate(POSTS): cyl(f"Column screw hole {i}", (x, y, ZC - 1), 3.4, 13, "cut", "Head")
 for sx in (1, -1):
     x0, x1 = (30, IW) if sx > 0 else (-IW, -30)
     box(f"Board shelf {sx}", x0, YF + WALL, FLOOR, x1, -22, BOARD_Z, body="Head")              # bottom edge of the board sits here
@@ -120,9 +125,6 @@ for sx in (1, -1):
     box(f"Cover magnet boss {sx}", b0, YF + WALL, 262, b1, -35, ZT, body="Head")
     add("solid.chamfer", edges=[[36.1 * sx, -38.3, 262]], distance=7.9, body="Head", name=f"Cover magnet boss gusset {sx}")
     cyl(f"Cover magnet pocket {sx}", (40.1 * sx, -38.3, ZT - 2.2), 6.2, 3, "cut", "Head")
-for i, (x, y) in enumerate(RAIL_SCREWS):
-    cyl(f"Rail screw hole {i}", (x, y, ZH - 1), 3.4, 5, "cut", "Head")
-    if y < 0: cyl(f"Rail screw access {i}", (x, y, FLOOR), 6.5, 5, "cut", "Head")
 # screen window: the module's viewing area (57.01 x 29.49) plus 0.25 all round. The module is drawn turned 180 degrees
 # (plug toward the board's cable notch), so the viewing area sits 3.93 mm below the module's centre.
 MOD_ZC = BOARD_Z + (29.5 + 69.0) / 2
@@ -137,14 +139,6 @@ for sx in (1, -1):
     off = 41.1 if sx > 0 else -IW
     poly(f"Hopper rail profile {sx}", "YZ", [(6, UND(6)), (77.36, FLOOR), (73.36, FLOOR), (6, UND(6) - 4)], offset=off)
     extrude(f"Hopper rail {sx}", f"Hopper rail profile {sx}", 3, body="Head")
-
-# ================================================================ RAIL FRAME (prints plate down) for the slide-on adapters
-box("Rail plate", -HW, YF, ZH - 1.6, HW, COL_Y, ZH, new="RailFrame")
-box("Rail plate window", -33, -36, ZH - 3, 33, 44, ZH + 1, "cut", "RailFrame")
-for sx in (1, -1):
-    box(f"Rail skirt {sx}", min(38.5 * sx, HW * sx), YF, ZH - 8.2, max(38.5 * sx, HW * sx), COL_Y, ZH - 1.6, body="RailFrame")
-    box(f"Rail ledge {sx}", min(35 * sx, 38.5 * sx), YF, ZH - 8.2, max(35 * sx, 38.5 * sx), COL_Y, ZH - 5.2, body="RailFrame")
-for i, (x, y) in enumerate(RAIL_SCREWS): cyl(f"Rail pilot {i}", (x, y, ZH - 7), 2.6, 8, "cut", "RailFrame")
 
 # ================================================================ HOPPER PIECE (prints plate down): plate, flush disc surround, pipe
 TOP = lambda y: 253.778 - y                                                       # surface level with the top of the disc
@@ -229,8 +223,9 @@ for sx in (1, -1):
     cyl(f"Ear pilot {sx}", (36.5 * sx, FY1 + 0.1, BOARD_Z + 86.5), 2.6, 7, "cut", "ScreenFrame", axis=(0, -1, 0))
 
 # ================================================================ bought parts, for the fit check only
-REF = ["LoadCell", "Board", "Battery", "Screen", "Knob", "Disc", "Motor", "Slide", "Cup"]
+REF = ["LoadCell", "TabBoard", "Board", "Battery", "Screen", "Knob", "Disc", "Motor", "Slide", "Cup"]
 box("Load cell TAL221", -6, -23.5, 5, 6, 23.5, 11, new="LoadCell")
+box("Tab board", 14.2, 5, 1.5, 15.8, 27, 13.5, new="TabBoard")
 box("Main board", -40, BOARD_Y, BOARD_Z, 40, BOARD_Y + 1.6, BOARD_Z + 90, new="Board")
 box("18650 holder", -38.5, BOARD_Y + 1.6, BOARD_Z + 62.15, 38.5, BOARD_Y + 19.6, BOARD_Z + 82.85, new="Battery")
 box("OLED module", -30.75, YF + WALL, MOD_ZC - 19.75, 30.75, FY0, MOD_ZC + 19.75, new="Screen")
@@ -246,8 +241,8 @@ cyl("Slide spout", (0, 0, 120), 21.2, ZH - 4.9 - 120 + 0.5, body="Slide")
 cyl("Slide bore", (0, 0, 119), 18, 46, "cut", "Slide")
 cyl("Cup for scale", (0, 0, PAD_TOP), 70, 95, new="Cup")
 
-COLORS = {"#e9e4da": ["Stand", "Head", "Lid", "BoardCover", "RailFrame", "BaseCover"], "#c9772e": ["Hopper"], "#f2c14e": ["Disc"],
-          "#33373d": ["Motor", "Knob"], "#1f7a4d": ["Board"], "#2f6fb5": ["Battery"], "#101418": ["Screen"],
+COLORS = {"#e9e4da": ["Stand", "Head", "Lid", "BoardCover"], "#c9772e": ["Hopper"], "#f2c14e": ["Disc"],
+          "#33373d": ["Motor", "Knob"], "#1f7a4d": ["Board", "TabBoard"], "#2f6fb5": ["Battery"], "#101418": ["Screen"],
           "#8a8f98": ["Pad"], "#c43c3c": ["LoadCell"], "#5aa9a3": ["Slide"], "#d9a441": ["ScreenFrame", "Hood"]}
 for col, bodies in COLORS.items(): add("appearance.assign", bodies=bodies, color=col)
 add("appearance.assign", bodies=["Cup"], color="#ffffff", opacity=0.25)
@@ -255,8 +250,8 @@ if "--see-through" in sys.argv: add("appearance.assign", bodies=["Stand", "Head"
 EXPLODED = "--exploded" in sys.argv
 if EXPLODED:                                   # picture only: parts pulled apart, written to its own file
     mv = lambda bodies, t: add("solid.move", bodies=bodies, translate=list(t))
-    mv(["Pad"], (0, 0, 28)); mv(["LoadCell"], (0, 0, 12)); mv(["BaseCover"], (0, 0, -22))
-    mv(["RailFrame"], (0, 0, 22)); mv(["Slide"], (0, -70, 22)); mv(["Head"], (0, 0, 50))
+    mv(["Pad"], (0, 0, 28)); mv(["LoadCell", "TabBoard"], (0, 0, 12))
+    mv(["Slide"], (0, -80, 50)); mv(["Head"], (0, 0, 50))
     mv(["Hopper"], (0, 0, 175)); mv(["Motor"], (0, 0, 175)); mv(["Disc"], along((0, 0, 175), N, 28)); mv(["Hood"], along((0, 0, 175), N, 60))
     mv(["Board", "Battery"], (0, -75, 50)); mv(["ScreenFrame"], (0, -95, 50)); mv(["Screen"], (0, -112, 50)); mv(["Knob"], (0, -125, 50))
     mv(["BoardCover"], (0, -20, 255)); mv(["Lid"], (0, 20, 262))

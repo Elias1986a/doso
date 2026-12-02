@@ -21,16 +21,7 @@
   {
    "command": "file.save_mesh",
    "params": {
-    "path": "print/housing-v2/h03_base_cover.stl",
-    "bodies": [
-     "BaseCover"
-    ]
-   }
-  },
-  {
-   "command": "file.save_mesh",
-   "params": {
-    "path": "print/housing-v2/h04_head.stl",
+    "path": "print/housing-v2/h03_head.stl",
     "bodies": [
      "Head"
     ]
@@ -39,16 +30,7 @@
   {
    "command": "file.save_mesh",
    "params": {
-    "path": "print/housing-v2/h05_rail_frame.stl",
-    "bodies": [
-     "RailFrame"
-    ]
-   }
-  },
-  {
-   "command": "file.save_mesh",
-   "params": {
-    "path": "print/housing-v2/h06_hopper.stl",
+    "path": "print/housing-v2/h04_hopper.stl",
     "bodies": [
      "Hopper"
     ]
@@ -57,7 +39,16 @@
   {
    "command": "file.save_mesh",
    "params": {
-    "path": "print/housing-v2/h07_board_cover.stl",
+    "path": "print/housing-v2/h05_hood.stl",
+    "bodies": [
+     "Hood"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h06_board_cover.stl",
     "bodies": [
      "BoardCover"
     ]
@@ -66,7 +57,7 @@
   {
    "command": "file.save_mesh",
    "params": {
-    "path": "print/housing-v2/h08_lid.stl",
+    "path": "print/housing-v2/h07_lid.stl",
     "bodies": [
      "Lid"
     ]
@@ -75,18 +66,9 @@
   {
    "command": "file.save_mesh",
    "params": {
-    "path": "print/housing-v2/h09_screen_frame.stl",
+    "path": "print/housing-v2/h08_screen_frame.stl",
     "bodies": [
      "ScreenFrame"
-    ]
-   }
-  },
-  {
-   "command": "file.save_mesh",
-   "params": {
-    "path": "print/housing-v2/h10_hood.stl",
-    "bodies": [
-     "Hood"
     ]
    }
   }
