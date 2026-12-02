@@ -87,7 +87,6 @@ box("Tab slit", 14.1, 4.6, 1.5, 15.9, 28.4, 10, "cut", "Stand")
 POSTS = [(sx * (IW - 3.5), y) for sx in (1, -1) for y in (COL_Y + WALL + 3.5, YR - WALL - 3.5)]
 for i, (x, y) in enumerate(POSTS):
     box(f"Column post {i}", x - 3.5, y - 3.5, 4, x + 3.5, y + 3.5, ZH, body="Stand")      # top 8.2 mm is a peg into the head
-    cyl(f"Column post pilot {i}", (x, y, ZH - 14), 2.6, 15, "cut", "Stand")
 box("Service opening", -30, 60, -1, 30, 78, 5, "cut", "Stand")     # open underneath: the rear USB socket goes in here
 for sx in (1, -1):
     cyl(f"Cell screw {sx}", (3 * sx, 20, -1), 3.4, 7, "cut", "Stand")          # into the cell's M3 threads
@@ -116,7 +115,14 @@ for sx in (1, -1):
 box("Cable opening", -28, 58, ZC - 1, 28, 73, FLOOR + 1, "cut", "Head")
 for i, (x, y) in enumerate(POSTS):
     box(f"Peg socket {i}", x - 3.7, y - 3.7, ZC - 1, x + 3.7, y + 3.7, ZH, "cut", "Head")       # 0.2 mm play all round
-    cyl(f"Column screw hole {i}", (x, y, ZH - 1), 3.4, 5, "cut", "Head")
+# The head is held by two M3 screws through its rear face into the two rear pegs. They are reachable from outside
+# with everything assembled, and they hold the rear down, which is where the overhanging head pulls up.
+JOINT_Z = ZC + 4.1
+for sx in (1, -1):
+    x = POSTS[1][0] * sx
+    cyl(f"Joint screw hole {sx}", (x, YR + 1, JOINT_Z), 3.4, WALL + 2, "cut", "Head", axis=(0, -1, 0))
+    cyl(f"Joint screw head recess {sx}", (x, YR + 1, JOINT_Z), 6.2, 2.2, "cut", "Head", axis=(0, -1, 0))
+    cyl(f"Joint screw pilot {sx}", (x, YR - WALL + 0.1, JOINT_Z), 2.6, 7, "cut", "Stand", axis=(0, -1, 0))
 for sx in (1, -1):
     x0, x1 = (30, IW) if sx > 0 else (-IW, -30)
     box(f"Board shelf {sx}", x0, YFH + WALL, FLOOR, x1, -22 + DF, BOARD_Z, body="Head")              # bottom edge of the board sits here
@@ -144,7 +150,7 @@ cyl("Knob recess", (0, YFH - 1, KNOB_Z), 24, 2.2, "cut", "Head", axis=(0, 1, 0))
 UND = lambda y: 241.76 - y                                                        # underside of the plate
 for sx in (1, -1):
     off = 41.1 if sx > 0 else -IW
-    poly(f"Hopper rail profile {sx}", "YZ", [(6, UND(6)), (77.36, FLOOR), (73.36, FLOOR), (6, UND(6) - 4)], offset=off)
+    poly(f"Hopper rail profile {sx}", "YZ", [(6, UND(6)), (72, UND(72)), (72, UND(72) - 4), (6, UND(6) - 4)], offset=off)
     extrude(f"Hopper rail {sx}", f"Hopper rail profile {sx}", 3, body="Head")
 
 # ================================================================ HOPPER PIECE (prints plate down): plate, flush disc surround, pipe
@@ -193,7 +199,6 @@ for sx in (1, -1): cyl(f"Hood peg socket {sx}", along(along((15 * sx, C[1], C[2]
 cyl("Pipe collar", (0, 0, FLOOR), 32, 2, body="Hopper")
 cyl("Pipe collar bore", (0, 0, FLOOR - 1), 20, 4, "cut", "Hopper")
 for sx in (1, -1):
-    cyl(f"Column screw head room {sx}", (POSTS[1][0] * sx, POSTS[1][1], FLOOR - 0.1), 7, 3.3, "cut", "Hopper")
     box(f"Lid magnet boss {sx}", min(30 * sx, 38 * sx), 4.4, 266, max(30 * sx, 38 * sx), 11, ZT, body="Hopper")
     cyl(f"Lid magnet pocket {sx}", (34 * sx, 7.7, ZT - 2.2), 6.2, 3, "cut", "Hopper")
 
