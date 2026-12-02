@@ -232,6 +232,14 @@ box("OLED module", -30.75, YF + WALL, MOD_ZC - 19.75, 30.75, FY0, MOD_ZC + 19.75
 cyl("Knob shaft", (0, BOARD_Y, KNOB_Z), 6, 15, new="Knob", axis=(0, -1, 0))
 cyl("Knob cap", (0, YF + 0.7, KNOB_Z), 22, 9, body="Knob", axis=(0, -1, 0))
 cyl("Disc 86 mm", along(C, N, 0.5), 86, 5, new="Disc", axis=N)
+# the existing disc (cad/07_disc.step): 12 pockets cut into the rim, and a hub for the motor shaft
+cyl("Disc hub", along(C, N, 5.5), 16, 11, body="Disc", axis=N)
+add("sketch.create", plane=dict(origin=list(along(C, N, 0.5)), x_dir=[1, 0, 0], y_dir=list(U)), name="Disc pockets")
+for k in range(12):
+    t = math.radians(90 + 30 * k); r = (math.cos(t), math.sin(t)); q = (-r[1], r[0])
+    add("sketch.line", points=[[r[0] * rr + q[0] * w, r[1] * rr + q[1] * w] for rr, w in ((34.2, -7.5), (46, -7.5), (46, 7.5), (34.2, 7.5))], closed=True)
+add("sketch.finish")
+extrude("Disc pockets cut", "Disc pockets", 12, "cut", "Disc", direction="symmetric")
 add("sketch.create", plane=dict(origin=list(along(C, N, -3)), x_dir=[1, 0, 0], y_dir=list(U)), name="Motor face")
 add("sketch.rectangle.center", center=[0, 0], corner=[21.15, 21.15])
 add("sketch.finish")
