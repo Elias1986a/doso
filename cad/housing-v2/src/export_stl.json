@@ -71,6 +71,15 @@
      "ScreenFrame"
     ]
    }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h10_slide_bean_vault.stl",
+    "bodies": [
+     "Slide"
+    ]
+   }
   }
  ]
 }

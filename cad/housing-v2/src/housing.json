@@ -6564,15 +6564,33 @@
    }
   },
   {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -15,
+     -52.0,
+     157.1
+    ],
+    "length": 30,
+    "width": 8.0,
+    "height": 3.0,
+    "name": "Slide finger tab",
+    "operation": "join",
+    "targets": [
+     "Slide"
+    ]
+   }
+  },
+  {
    "command": "solid.cylinder",
    "params": {
     "base": [
      0,
      0,
-     120
+     146.0
     ],
-    "diameter": 21.2,
-    "height": 37.599999999999994,
+    "diameter": 24.6,
+    "height": 11.599999999999994,
     "name": "Slide spout",
     "operation": "join",
     "targets": [
@@ -6586,10 +6604,10 @@
     "base": [
      0,
      0,
-     119
+     145.0
     ],
-    "diameter": 18,
-    "height": 46,
+    "diameter": 20.6,
+    "height": 18.0,
     "name": "Slide bore",
     "operation": "cut",
     "targets": [
@@ -6605,9 +6623,9 @@
      0,
      18.0
     ],
-    "diameter": 70,
-    "height": 95,
-    "name": "Cup for scale",
+    "diameter": 32.5,
+    "height": 125.0,
+    "name": "Tube for scale",
     "operation": "new",
     "body_name": "Cup"
    }
@@ -6728,16 +6746,196 @@
    }
   },
   {
-   "command": "appearance.assign",
+   "command": "solid.move",
    "params": {
     "bodies": [
-     "Stand",
-     "Head",
-     "Lid",
+     "Pad"
+    ],
+    "translate": [
+     0,
+     0,
+     28
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "LoadCell",
+     "TabBoard"
+    ],
+    "translate": [
+     0,
+     0,
+     12
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Slide"
+    ],
+    "translate": [
+     0,
+     -80,
+     50
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Head"
+    ],
+    "translate": [
+     0,
+     0,
+     50
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Hopper"
+    ],
+    "translate": [
+     0,
+     0,
+     175
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Motor"
+    ],
+    "translate": [
+     0,
+     0,
+     175
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Disc"
+    ],
+    "translate": [
+     0.0,
+     19.79898987322333,
+     194.79898987322332
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Hood"
+    ],
+    "translate": [
+     0.0,
+     42.42640687119285,
+     217.42640687119285
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Board",
+     "Battery"
+    ],
+    "translate": [
+     0,
+     -75,
+     50
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "ScreenFrame"
+    ],
+    "translate": [
+     0,
+     -95,
+     50
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Screen"
+    ],
+    "translate": [
+     0,
+     -112,
+     50
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Knob"
+    ],
+    "translate": [
+     0,
+     -125,
+     50
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
      "BoardCover"
     ],
-    "color": "#e9e4da",
-    "opacity": 0.3
+    "translate": [
+     0,
+     -20,
+     255
+    ]
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Lid"
+    ],
+    "translate": [
+     0,
+     20,
+     262
+    ]
+   }
+  },
+  {
+   "command": "browser.visibility",
+   "params": {
+    "visible": false,
+    "items": [
+     "Cup"
+    ]
    }
   },
   {

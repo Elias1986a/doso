@@ -9,7 +9,8 @@ OUT = Path(__file__).resolve().parents[3] / "print" / "housing-v2"
 TURN = {"h01_stand": 0, "h03_head": 0, "h04_hopper": 0,      # print as they sit in the machine
         "h02_pad": 180, "h06_board_cover": 180, "h07_lid": 180,   # top face down
         "h05_hood": 225,                                     # top face down, pegs up
-        "h08_screen_frame": 270}                             # board side down, pegs up
+        "h08_screen_frame": 270,
+        "h10_slide_bean_vault": 180}                         # plate down, spout up                             # board side down, pegs up
 for name, deg in TURN.items():
     p = OUT / f"{name}.stl"; d = bytearray(p.read_bytes()); n = struct.unpack_from("<I", d, 80)[0]
     c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))

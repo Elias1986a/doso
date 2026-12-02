@@ -282,10 +282,15 @@ add("sketch.finish")
 extrude("Motor 17HS08", "Motor face", 21.5, new="Motor")
 cyl("Motor shaft", along(C, N, -3), 5, 20, body="Motor", axis=N)          # GUESS: 20 mm shaft; the hub's grub screws sit 14.5 mm up it
 cyl("Disc bore", along(C, N, -1), 5.2, 20, "cut", "Disc", axis=N)
+# Slide-on adapter for a dose tube: a plate that rides on the head's rails with a short spout under the outlet.
+# Sized for the Craiglyn Bean Vault (GUESS from the maker's page: 125 mm tall, 32.5 mm across). Prints plate down.
+TUBE_H = 125.0
+SPOUT_TIP = PAD_TOP + TUBE_H + 3                                     # 3 mm of air above the tube's rim
 box("Slide plate", -38.2, YFH, ZH - 4.9, 38.2, COL_Y - 0.3, ZH - 1.9, new="Slide")
-cyl("Slide spout", (0, 0, 120), 21.2, ZH - 4.9 - 120 + 0.5, body="Slide")
-cyl("Slide bore", (0, 0, 119), 18, 46, "cut", "Slide")
-cyl("Cup for scale", (0, 0, PAD_TOP), 70, 95, new="Cup")
+box("Slide finger tab", -15, YFH - 8, ZH - 4.9, 15, YFH, ZH - 1.9, body="Slide")
+cyl("Slide spout", (0, 0, SPOUT_TIP), 24.6, ZH - 4.9 - SPOUT_TIP + 0.5, body="Slide")
+cyl("Slide bore", (0, 0, SPOUT_TIP - 1), 20.6, ZH - SPOUT_TIP + 2, "cut", "Slide")
+cyl("Tube for scale", (0, 0, PAD_TOP), 32.5, TUBE_H, new="Cup")
 
 COLORS = {"#e9e4da": ["Stand", "Head", "Lid", "BoardCover"], "#c9772e": ["Hopper"], "#f2c14e": ["Disc"],
           "#33373d": ["Motor", "Knob"], "#1f7a4d": ["Board", "TabBoard"], "#101418": ["Screen"],
