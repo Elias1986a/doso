@@ -125,11 +125,12 @@ cyl("Pipe socket", (0, 0, FLOOR), 39, SOCKET_H, body="Head")
 cyl("Pipe socket bore", (0, 0, FLOOR), 32.3, SOCKET_H + 1, "cut", "Head")
 add("solid.chamfer", edges=[[16.15, 0, FLOOR + SOCKET_H]], distance=1.2, body="Head", name="Pipe socket lead-in")
 # rails for the slide-on adapters and the block that sits on the column, all part of the head.
-# Printed floor down on these: the floor between the rails is a 77 mm bridge 6.6 mm above the bed (support from the bed).
+# Printed floor down on these: the floor between the rails is a 52 mm bridge, 8.2 mm above the bed.
+RAIL_HW = 26.0        # half the gap between the rails: the floor above it is a 52 mm bridge, shorter than the screen window's
 box("Column seat", -HW, COL_Y, ZC, HW, YR, ZH, body="Head")
 for sx in (1, -1):
-    box(f"Rail skirt {sx}", min(38.5 * sx, HW * sx), YFH, ZC, max(38.5 * sx, HW * sx), COL_Y, ZH, body="Head")
-    box(f"Rail ledge {sx}", min(35 * sx, 38.5 * sx), YFH, ZC, max(35 * sx, 38.5 * sx), COL_Y, ZC + 3, body="Head")
+    box(f"Rail skirt {sx}", min(RAIL_HW * sx, HW * sx), YFH, ZC, max(RAIL_HW * sx, HW * sx), COL_Y, ZH, body="Head")
+    box(f"Rail ledge {sx}", min((RAIL_HW - 3.5) * sx, RAIL_HW * sx), YFH, ZC, max((RAIL_HW - 3.5) * sx, RAIL_HW * sx), COL_Y, ZC + 3, body="Head")
 box("Cable opening", -28, 58, ZC - 1, 28, 73, FLOOR + 1, "cut", "Head")
 for i, (x, y) in enumerate(POSTS):
     box(f"Peg socket {i}", x - 3.7, y - 3.7, ZC - 1, x + 3.7, y + 3.7, ZH, "cut", "Head")       # 0.2 mm play all round
@@ -150,6 +151,7 @@ for sx in (1, -1):
     if sx > 0:                                                                               # gap for the screen cable at the notch
         box("Board guide R low", g0, BOARD_Y, BOARD_Z, g1, -22 + DF, BOARD_Z + 27, body="Head")
         box("Board guide R high", g0, BOARD_Y, BOARD_Z + 46, g1, -22 + DF, BOARD_Z + 90, body="Head")
+        add("solid.chamfer", edges=[[40.5, (BOARD_Y - 22 + DF) / 2, BOARD_Z + 46]], distance=3.5, body="Head", name="Board guide R high slope")   # no ledge to droop
     else:
         box("Board guide L", g0, BOARD_Y, BOARD_Z, g1, -22 + DF, BOARD_Z + 90, body="Head")
     b0, b1 = (36.1, IW) if sx > 0 else (-IW, -36.1)
@@ -286,7 +288,7 @@ cyl("Disc bore", along(C, N, -1), 5.2, 20, "cut", "Disc", axis=N)
 # Sized for the Craiglyn Bean Vault (GUESS from the maker's page: 125 mm tall, 32.5 mm across). Prints plate down.
 TUBE_H = 125.0
 SPOUT_TIP = PAD_TOP + TUBE_H + 3                                     # 3 mm of air above the tube's rim
-box("Slide plate", -38.2, YFH, ZH - 4.9, 38.2, COL_Y - 0.3, ZH - 1.9, new="Slide")
+box("Slide plate", -(RAIL_HW - 0.3), YFH, ZH - 4.9, RAIL_HW - 0.3, COL_Y - 0.3, ZH - 1.9, new="Slide")
 box("Slide finger tab", -15, YFH - 8, ZH - 4.9, 15, YFH, ZH - 1.9, body="Slide")
 cyl("Slide spout", (0, 0, SPOUT_TIP), 24.6, ZH - 4.9 - SPOUT_TIP + 0.5, body="Slide")
 cyl("Slide bore", (0, 0, SPOUT_TIP - 1), 20.6, ZH - SPOUT_TIP + 2, "cut", "Slide")

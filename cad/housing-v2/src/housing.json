@@ -664,11 +664,11 @@
    "command": "solid.box",
    "params": {
     "corner": [
-     38.5,
+     26.0,
      -44.0,
      153.8
     ],
-    "length": 8.0,
+    "length": 20.5,
     "width": 94.0,
     "height": 8.199999999999989,
     "name": "Rail skirt 1",
@@ -682,7 +682,7 @@
    "command": "solid.box",
    "params": {
     "corner": [
-     35,
+     22.5,
      -44.0,
      153.8
     ],
@@ -704,7 +704,7 @@
      -44.0,
      153.8
     ],
-    "length": 8.0,
+    "length": 20.5,
     "width": 94.0,
     "height": 8.199999999999989,
     "name": "Rail skirt -1",
@@ -718,7 +718,7 @@
    "command": "solid.box",
    "params": {
     "corner": [
-     -38.5,
+     -26.0,
      -44.0,
      153.8
     ],
@@ -1042,6 +1042,21 @@
     "targets": [
      "Head"
     ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      40.5,
+      -28.05,
+      214.0
+     ]
+    ],
+    "distance": 3.5,
+    "body": "Head",
+    "name": "Board guide R high slope"
    }
   },
   {
@@ -6551,11 +6566,11 @@
    "command": "solid.box",
    "params": {
     "corner": [
-     -38.2,
+     -25.7,
      -44.0,
      157.1
     ],
-    "length": 76.4,
+    "length": 51.4,
     "width": 93.7,
     "height": 3.0,
     "name": "Slide plate",
@@ -6746,196 +6761,16 @@
    }
   },
   {
-   "command": "solid.move",
+   "command": "appearance.assign",
    "params": {
     "bodies": [
-     "Pad"
-    ],
-    "translate": [
-     0,
-     0,
-     28
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "LoadCell",
-     "TabBoard"
-    ],
-    "translate": [
-     0,
-     0,
-     12
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Slide"
-    ],
-    "translate": [
-     0,
-     -80,
-     50
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Head"
-    ],
-    "translate": [
-     0,
-     0,
-     50
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Hopper"
-    ],
-    "translate": [
-     0,
-     0,
-     175
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Motor"
-    ],
-    "translate": [
-     0,
-     0,
-     175
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Disc"
-    ],
-    "translate": [
-     0.0,
-     19.79898987322333,
-     194.79898987322332
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Hood"
-    ],
-    "translate": [
-     0.0,
-     42.42640687119285,
-     217.42640687119285
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Board",
-     "Battery"
-    ],
-    "translate": [
-     0,
-     -75,
-     50
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "ScreenFrame"
-    ],
-    "translate": [
-     0,
-     -95,
-     50
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Screen"
-    ],
-    "translate": [
-     0,
-     -112,
-     50
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Knob"
-    ],
-    "translate": [
-     0,
-     -125,
-     50
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
+     "Stand",
+     "Head",
+     "Lid",
      "BoardCover"
     ],
-    "translate": [
-     0,
-     -20,
-     255
-    ]
-   }
-  },
-  {
-   "command": "solid.move",
-   "params": {
-    "bodies": [
-     "Lid"
-    ],
-    "translate": [
-     0,
-     20,
-     262
-    ]
-   }
-  },
-  {
-   "command": "browser.visibility",
-   "params": {
-    "visible": false,
-    "items": [
-     "Cup"
-    ]
+    "color": "#e9e4da",
+    "opacity": 0.3
    }
   },
   {
