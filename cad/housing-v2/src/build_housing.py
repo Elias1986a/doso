@@ -244,6 +244,8 @@ add("sketch.create", plane=dict(origin=list(along(C, N, -3)), x_dir=[1, 0, 0], y
 add("sketch.rectangle.center", center=[0, 0], corner=[21.15, 21.15])
 add("sketch.finish")
 extrude("Motor 17HS08", "Motor face", 21.5, new="Motor")
+cyl("Motor shaft", along(C, N, -3), 5, 20, body="Motor", axis=N)          # GUESS: 20 mm shaft; the hub's grub screws sit 14.5 mm up it
+cyl("Disc bore", along(C, N, -1), 5.2, 20, "cut", "Disc", axis=N)
 box("Slide plate", -38.2, YF, ZH - 4.9, 38.2, COL_Y - 0.3, ZH - 1.9, new="Slide")
 cyl("Slide spout", (0, 0, 120), 21.2, ZH - 4.9 - 120 + 0.5, body="Slide")
 cyl("Slide bore", (0, 0, 119), 18, 46, "cut", "Slide")

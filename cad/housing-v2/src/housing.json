@@ -3161,6 +3161,50 @@
    }
   },
   {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     44.878679656440355,
+     196.87867965644037
+    ],
+    "diameter": 5,
+    "height": 20,
+    "name": "Motor shaft",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "join",
+    "targets": [
+     "Motor"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     46.292893218813454,
+     198.29289321881345
+    ],
+    "diameter": 5.2,
+    "height": 20,
+    "name": "Disc bore",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Disc"
+    ]
+   }
+  },
+  {
    "command": "solid.box",
    "params": {
     "corner": [
