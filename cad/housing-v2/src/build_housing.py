@@ -131,16 +131,12 @@ box("Screen window", -28.75, YF - 1, WIN_ZC - 15, 28.75, YF + WALL + 1, WIN_ZC +
 KNOB_Z = BOARD_Z + 14
 cyl("Knob hole", (0, YF - 1, KNOB_Z), 9.5, 5, "cut", "Head", axis=(0, 1, 0))
 cyl("Knob recess", (0, YF - 1, KNOB_Z), 24, 2.2, "cut", "Head", axis=(0, 1, 0))     # shaft stands 5.1 mm proud of the face
-# rails and screw bosses that carry the hopper piece along both side walls
+# rails that carry the hopper piece along both side walls; it lowers in and stays by its own weight, no screws
 UND = lambda y: 241.76 - y                                                        # underside of the plate
 for sx in (1, -1):
     off = 41.1 if sx > 0 else -IW
     poly(f"Hopper rail profile {sx}", "YZ", [(6, UND(6)), (77.36, FLOOR), (73.36, FLOOR), (6, UND(6) - 4)], offset=off)
     extrude(f"Hopper rail {sx}", f"Hopper rail profile {sx}", 3, body="Head")
-    off = 36.1 if sx > 0 else -IW
-    poly(f"Hopper boss profile {sx}", "YZ", [(6, UND(6)), (14, UND(14)), (14, UND(14) - 12), (6, UND(6) - 12)], offset=off)
-    extrude(f"Hopper boss {sx}", f"Hopper boss profile {sx}", 8, body="Head")
-    cyl(f"Hopper boss pilot {sx}", (40.1 * sx, 10, 220), 2.6, 16, "cut", "Head")
 
 # ================================================================ RAIL FRAME (prints plate down) for the slide-on adapters
 box("Rail plate", -HW, YF, ZH - 1.6, HW, COL_Y, ZH, new="RailFrame")
@@ -192,12 +188,10 @@ add("sketch.create", plane=dict(origin=list(H), x_dir=[1, 0, 0], y_dir=list(U)),
 add("sketch.rectangle.center", center=[0, 0], corner=[POCKET_W / 2, (POCKET_R1 - POCKET_R0) / 2])
 add("sketch.finish")
 extrude("Drop hole, pocket shaped", "Drop hole", 8, "cut", "Hopper", direction="symmetric")
-for sx in (1, -1): cyl(f"Hood pilot {sx}", along((15 * sx, C[1], C[2]), U, 52), 2.6, 5.4, "cut", "Hopper", axis=N)
+for sx in (1, -1): cyl(f"Hood peg socket {sx}", along(along((15 * sx, C[1], C[2]), U, 52), N, 1.4), 3.2, 4.2, "cut", "Hopper", axis=N)
 cyl("Pipe collar", (0, 0, FLOOR), 32, 2, body="Hopper")
 cyl("Pipe collar bore", (0, 0, FLOOR - 1), 20, 4, "cut", "Hopper")
 for sx in (1, -1):
-    cyl(f"Screw seat {sx}", (40.1 * sx, 10, 237.5), 6.5, 30, "cut", "Hopper")
-    cyl(f"Screw hole {sx}", (40.1 * sx, 10, 225), 3.4, 14, "cut", "Hopper")
     cyl(f"Column screw head room {sx}", (POSTS[1][0] * sx, POSTS[1][1], FLOOR - 0.1), 7, 3.3, "cut", "Hopper")
     box(f"Lid magnet boss {sx}", min(30 * sx, 38 * sx), 4.4, 266, max(30 * sx, 38 * sx), 11, ZT, body="Hopper")
     cyl(f"Lid magnet pocket {sx}", (34 * sx, 7.7, ZT - 2.2), 6.2, 3, "cut", "Hopper")
@@ -209,7 +203,7 @@ add("sketch.rectangle.two_point", p0=[-24, 20], p1=[24, 58])
 add("sketch.finish")
 extrude("Hood plate", "Hood outline", 3, new="Hood", direction="negative")
 cyl("Hood clearance over the disc", along(C, N, 5.4), 89, 0.8, "cut", "Hood", axis=N)      # 0.7 mm above the disc
-for sx in (1, -1): cyl(f"Hood screw hole {sx}", along(along((15 * sx, C[1], C[2]), U, 52), N, 5), 3.4, 4, "cut", "Hood", axis=N)
+for sx in (1, -1): cyl(f"Hood peg {sx}", along(along((15 * sx, C[1], C[2]), U, 52), N, 1.6), 3.0, 4.0, body="Hood", axis=N)   # push fit, no screws
 
 # ================================================================ COVERS (print top face down) and screen frame
 box("Board cover plate", -HW, YF, ZT, HW, 3.2, ZT + 3, new="BoardCover")
@@ -258,6 +252,15 @@ COLORS = {"#e9e4da": ["Stand", "Head", "Lid", "BoardCover", "RailFrame", "BaseCo
 for col, bodies in COLORS.items(): add("appearance.assign", bodies=bodies, color=col)
 add("appearance.assign", bodies=["Cup"], color="#ffffff", opacity=0.25)
 if "--see-through" in sys.argv: add("appearance.assign", bodies=["Stand", "Head", "Lid", "BoardCover"], color="#e9e4da", opacity=0.3)
+EXPLODED = "--exploded" in sys.argv
+if EXPLODED:                                   # picture only: parts pulled apart, written to its own file
+    mv = lambda bodies, t: add("solid.move", bodies=bodies, translate=list(t))
+    mv(["Pad"], (0, 0, 28)); mv(["LoadCell"], (0, 0, 12)); mv(["BaseCover"], (0, 0, -22))
+    mv(["RailFrame"], (0, 0, 22)); mv(["Slide"], (0, -70, 22)); mv(["Head"], (0, 0, 50))
+    mv(["Hopper"], (0, 0, 175)); mv(["Motor"], (0, 0, 175)); mv(["Disc"], along((0, 0, 175), N, 28)); mv(["Hood"], along((0, 0, 175), N, 60))
+    mv(["Board", "Battery"], (0, -75, 50)); mv(["ScreenFrame"], (0, -95, 50)); mv(["Screen"], (0, -112, 50)); mv(["Knob"], (0, -125, 50))
+    mv(["BoardCover"], (0, -20, 255)); mv(["Lid"], (0, 20, 262))
+    add("browser.visibility", visible=False, items=["Cup"])
 add("browser.visibility", visible=False, folder="sketches")
 add("browser.visibility", visible=False, folder="origin")
 add("inspect.interference")
@@ -266,7 +269,8 @@ if __name__ == "__main__":
     script = OUT / "src" / "housing.json"
     script.write_text(json.dumps({"commands": cmds}, indent=1))
     res = OUT / "src" / "last-run.json"
-    r = subprocess.run([CLI, "run", str(script), "--save", str(OUT / "doso-housing-v2.sc"), "--out", str(OUT / "doso-housing-v2.step"),
+    name = "doso-housing-v2-exploded" if EXPLODED else "doso-housing-v2"
+    r = subprocess.run([CLI, "run", str(script), "--save", str(OUT / f"{name}.sc"), "--out", str(OUT / f"{name}.step"),
                         "--quiet", "--results", "--json-out", str(res)], capture_output=True, text=True)
     print("exit", r.returncode); print(r.stderr[-1500:])
     try:
