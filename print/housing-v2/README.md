@@ -35,7 +35,7 @@ The gap between the head's rails is 52 mm, so an insert's plate is 51.4 mm wide.
 
 The coupler comes up through the opening under the column, slides back between two spring arms and snaps in. Build it with `build_housing.py --usb-coupler`. The coupler's leg thickness is drawn as 7 mm and has not been measured. Not printed.
 
-The standard `h01_stand` keeps the first rear opening, which was drawn before a part was chosen.
+The standard `h01_stand` has a plain 16 x 7 mm hole through the rear wall for a USB-C cable, with nothing behind it.
 
 ## Print status
 
@@ -47,6 +47,6 @@ The standard `h01_stand` keeps the first rear opening, which was drawn before a 
 
 ## Not checked yet
 
-- The rear USB opening in the stand is a guess until the socket and magnetic nub are chosen.
+- The rear USB hole in the stand is 16 x 7 mm. The stand printed on 2026-12-02 is the earlier version, which had a 9.2 x 3.4 mm slot behind the hole that stopped a USB-C cable. The file here has that slot removed and has not been reprinted.
 - The motor shaft is drawn 20 mm long. The disc's grub screws sit 14.5 mm up from the motor's face.
 - Magnets are 6 x 2 mm discs, eight in total.

@@ -106,10 +106,9 @@ for sx in (1, -1):
     cyl(f"Cell screw head {sx}", (3 * sx, 20, -1), 6.2, 2.8, "cut", "Stand")
     cyl(f"Pad screw access {sx}", (3 * sx, -20, -1), 6.5, 5, "cut", "Stand")  # for the screws into the pad
 if not COUPLER:
-    # rear USB: recess for a magnetic nub, socket of a panel extension behind it. All GUESS: this is the stand as first printed.
-    box("USB shroud", -10, 74.6, 4, 10, YR - WALL, 14, body="Stand")
-    box("USB nub recess", -8, 76.6, 5.5, 8, YR + 1, 12.5, "cut", "Stand")
-    box("USB socket slot", -4.6, 74, 7.3, 4.6, 77, 10.7, "cut", "Stand")
+    # rear USB: a plain hole through the rear wall for a USB-C cable, nothing behind it (Kingpin, 2026-12-02:
+    # the first print had a smaller slot behind the recess that stopped the cable).
+    box("USB cable hole", -8, YR - WALL - 1, 5.5, 8, YR + 1, 12.5, "cut", "Stand")
 else:
     # Alternative (Kingpin, 2026-12-02): a 90 degree USB-C female-to-female coupler, short leg out the back, long leg up the
     # column. It comes up through the opening under the column, slides back between two spring arms and snaps in.
