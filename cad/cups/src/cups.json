@@ -1,0 +1,1560 @@
+{
+ "commands": [
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 0.0,
+    "name": "Cup20 outside level 0"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -36.0,
+      0.0
+     ],
+     [
+      -48.0,
+      20.7846
+     ],
+     [
+      -72.0,
+      20.7846
+     ],
+     [
+      -84.0,
+      0.0
+     ],
+     [
+      -72.0,
+      -20.7846
+     ],
+     [
+      -48.0,
+      -20.7846
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 9.3333,
+    "name": "Cup20 outside level 1"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -37.5,
+      4.3301
+     ],
+     [
+      -52.5,
+      21.6506
+     ],
+     [
+      -75.0,
+      17.3205
+     ],
+     [
+      -82.5,
+      -4.3301
+     ],
+     [
+      -67.5,
+      -21.6506
+     ],
+     [
+      -45.0,
+      -17.3205
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 18.6667,
+    "name": "Cup20 outside level 2"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -39.0,
+      8.6603
+     ],
+     [
+      -57.0,
+      22.5167
+     ],
+     [
+      -78.0,
+      13.8564
+     ],
+     [
+      -81.0,
+      -8.6603
+     ],
+     [
+      -63.0,
+      -22.5167
+     ],
+     [
+      -42.0,
+      -13.8564
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 28.0,
+    "name": "Cup20 outside level 3"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -40.5,
+      12.9904
+     ],
+     [
+      -61.5,
+      23.3827
+     ],
+     [
+      -81.0,
+      10.3923
+     ],
+     [
+      -79.5,
+      -12.9904
+     ],
+     [
+      -58.5,
+      -23.3827
+     ],
+     [
+      -39.0,
+      -10.3923
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 37.3333,
+    "name": "Cup20 outside level 4"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -42.0,
+      17.3205
+     ],
+     [
+      -66.0,
+      24.2487
+     ],
+     [
+      -84.0,
+      6.9282
+     ],
+     [
+      -78.0,
+      -17.3205
+     ],
+     [
+      -54.0,
+      -24.2487
+     ],
+     [
+      -36.0,
+      -6.9282
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 46.6667,
+    "name": "Cup20 outside level 5"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -43.5,
+      21.6506
+     ],
+     [
+      -70.5,
+      25.1147
+     ],
+     [
+      -87.0,
+      3.4641
+     ],
+     [
+      -76.5,
+      -21.6506
+     ],
+     [
+      -49.5,
+      -25.1147
+     ],
+     [
+      -33.0,
+      -3.4641
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 56.0,
+    "name": "Cup20 outside level 6"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -45.0,
+      25.9808
+     ],
+     [
+      -75.0,
+      25.9808
+     ],
+     [
+      -90.0,
+      0.0
+     ],
+     [
+      -75.0,
+      -25.9808
+     ],
+     [
+      -45.0,
+      -25.9808
+     ],
+     [
+      -30.0,
+      0.0
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Cup20 outside level 0"
+     },
+     {
+      "sketch": "Cup20 outside level 1"
+     },
+     {
+      "sketch": "Cup20 outside level 2"
+     },
+     {
+      "sketch": "Cup20 outside level 3"
+     },
+     {
+      "sketch": "Cup20 outside level 4"
+     },
+     {
+      "sketch": "Cup20 outside level 5"
+     },
+     {
+      "sketch": "Cup20 outside level 6"
+     }
+    ],
+    "operation": "new",
+    "body_name": "Cup20",
+    "name": "Cup20 outside"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 2.4,
+    "name": "Cup20 inside level 0"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -38.6456,
+      1.0277
+     ],
+     [
+      -50.2129,
+      19.0073
+     ],
+     [
+      -71.5672,
+      17.9796
+     ],
+     [
+      -81.3544,
+      -1.0277
+     ],
+     [
+      -69.7871,
+      -19.0073
+     ],
+     [
+      -48.4328,
+      -17.9796
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 11.5,
+    "name": "Cup20 inside level 1"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -39.9205,
+      4.9246
+     ],
+     [
+      -54.2251,
+      19.8517
+     ],
+     [
+      -74.3046,
+      14.9271
+     ],
+     [
+      -80.0795,
+      -4.9246
+     ],
+     [
+      -65.7749,
+      -19.8517
+     ],
+     [
+      -45.6954,
+      -14.9271
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 20.6,
+    "name": "Cup20 inside level 2"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -41.1954,
+      8.8215
+     ],
+     [
+      -58.2373,
+      20.6961
+     ],
+     [
+      -77.042,
+      11.8746
+     ],
+     [
+      -78.8046,
+      -8.8215
+     ],
+     [
+      -61.7627,
+      -20.6961
+     ],
+     [
+      -42.958,
+      -11.8746
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 29.7,
+    "name": "Cup20 inside level 3"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -42.4702,
+      12.7184
+     ],
+     [
+      -62.2495,
+      21.5404
+     ],
+     [
+      -79.7793,
+      8.8221
+     ],
+     [
+      -77.5298,
+      -12.7184
+     ],
+     [
+      -57.7505,
+      -21.5404
+     ],
+     [
+      -40.2207,
+      -8.8221
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 38.8,
+    "name": "Cup20 inside level 4"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -43.7451,
+      16.6152
+     ],
+     [
+      -66.2618,
+      22.3848
+     ],
+     [
+      -82.5167,
+      5.7696
+     ],
+     [
+      -76.2549,
+      -16.6152
+     ],
+     [
+      -53.7382,
+      -22.3848
+     ],
+     [
+      -37.4833,
+      -5.7696
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 47.9,
+    "name": "Cup20 inside level 5"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -45.0199,
+      20.5121
+     ],
+     [
+      -70.274,
+      23.2292
+     ],
+     [
+      -85.254,
+      2.7171
+     ],
+     [
+      -74.9801,
+      -20.5121
+     ],
+     [
+      -49.726,
+      -23.2292
+     ],
+     [
+      -34.746,
+      -2.7171
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 57.0,
+    "name": "Cup20 inside level 6"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -46.2948,
+      24.409
+     ],
+     [
+      -74.2862,
+      24.0736
+     ],
+     [
+      -87.9914,
+      -0.3354
+     ],
+     [
+      -73.7052,
+      -24.409
+     ],
+     [
+      -45.7138,
+      -24.0736
+     ],
+     [
+      -32.0086,
+      0.3354
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Cup20 inside level 0"
+     },
+     {
+      "sketch": "Cup20 inside level 1"
+     },
+     {
+      "sketch": "Cup20 inside level 2"
+     },
+     {
+      "sketch": "Cup20 inside level 3"
+     },
+     {
+      "sketch": "Cup20 inside level 4"
+     },
+     {
+      "sketch": "Cup20 inside level 5"
+     },
+     {
+      "sketch": "Cup20 inside level 6"
+     }
+    ],
+    "operation": "cut",
+    "targets": [
+     "Cup20"
+    ],
+    "name": "Cup20 inside"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -85.7,
+     -44.0,
+     157.1
+    ],
+    "length": 51.4,
+    "width": 93.7,
+    "height": 3,
+    "operation": "new",
+    "body_name": "Slide20",
+    "name": "Slide20 plate"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -75.0,
+     -52.0,
+     157.1
+    ],
+    "length": 30,
+    "width": 8,
+    "height": 3,
+    "operation": "join",
+    "targets": [
+     "Slide20"
+    ],
+    "name": "Slide20 finger tab"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -60.0,
+     0,
+     82.0
+    ],
+    "diameter": 24.6,
+    "height": 75.6,
+    "operation": "join",
+    "targets": [
+     "Slide20"
+    ],
+    "name": "Slide20 spout"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -60.0,
+     0,
+     81.0
+    ],
+    "diameter": 20.6,
+    "height": 82.0,
+    "operation": "cut",
+    "targets": [
+     "Slide20"
+    ],
+    "name": "Slide20 bore"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Cup20"
+    ],
+    "translate": [
+     0,
+     0,
+     18.0
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 0.0,
+    "name": "Cup60 outside level 0"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      94.0,
+      0.0
+     ],
+     [
+      77.0,
+      29.4449
+     ],
+     [
+      43.0,
+      29.4449
+     ],
+     [
+      26.0,
+      0.0
+     ],
+     [
+      43.0,
+      -29.4449
+     ],
+     [
+      77.0,
+      -29.4449
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 14.0,
+    "name": "Cup60 outside level 1"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      91.6667,
+      5.7735
+     ],
+     [
+      70.8333,
+      30.3109
+     ],
+     [
+      39.1667,
+      24.5374
+     ],
+     [
+      28.3333,
+      -5.7735
+     ],
+     [
+      49.1667,
+      -30.3109
+     ],
+     [
+      80.8333,
+      -24.5374
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 28.0,
+    "name": "Cup60 outside level 2"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      89.3333,
+      11.547
+     ],
+     [
+      64.6667,
+      31.1769
+     ],
+     [
+      35.3333,
+      19.6299
+     ],
+     [
+      30.6667,
+      -11.547
+     ],
+     [
+      55.3333,
+      -31.1769
+     ],
+     [
+      84.6667,
+      -19.6299
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 42.0,
+    "name": "Cup60 outside level 3"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      87.0,
+      17.3205
+     ],
+     [
+      58.5,
+      32.0429
+     ],
+     [
+      31.5,
+      14.7224
+     ],
+     [
+      33.0,
+      -17.3205
+     ],
+     [
+      61.5,
+      -32.0429
+     ],
+     [
+      88.5,
+      -14.7224
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 56.0,
+    "name": "Cup60 outside level 4"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      84.6667,
+      23.094
+     ],
+     [
+      52.3333,
+      32.909
+     ],
+     [
+      27.6667,
+      9.815
+     ],
+     [
+      35.3333,
+      -23.094
+     ],
+     [
+      67.6667,
+      -32.909
+     ],
+     [
+      92.3333,
+      -9.815
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 70.0,
+    "name": "Cup60 outside level 5"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      82.3333,
+      28.8675
+     ],
+     [
+      46.1667,
+      33.775
+     ],
+     [
+      23.8333,
+      4.9075
+     ],
+     [
+      37.6667,
+      -28.8675
+     ],
+     [
+      73.8333,
+      -33.775
+     ],
+     [
+      96.1667,
+      -4.9075
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 84.0,
+    "name": "Cup60 outside level 6"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      80.0,
+      34.641
+     ],
+     [
+      40.0,
+      34.641
+     ],
+     [
+      20.0,
+      0.0
+     ],
+     [
+      40.0,
+      -34.641
+     ],
+     [
+      80.0,
+      -34.641
+     ],
+     [
+      100.0,
+      0.0
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Cup60 outside level 0"
+     },
+     {
+      "sketch": "Cup60 outside level 1"
+     },
+     {
+      "sketch": "Cup60 outside level 2"
+     },
+     {
+      "sketch": "Cup60 outside level 3"
+     },
+     {
+      "sketch": "Cup60 outside level 4"
+     },
+     {
+      "sketch": "Cup60 outside level 5"
+     },
+     {
+      "sketch": "Cup60 outside level 6"
+     }
+    ],
+    "operation": "new",
+    "body_name": "Cup60",
+    "name": "Cup60 outside"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 2.4,
+    "name": "Cup60 inside level 0"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      91.3236,
+      0.9326
+     ],
+     [
+      74.8541,
+      27.5933
+     ],
+     [
+      43.5305,
+      26.6607
+     ],
+     [
+      28.6764,
+      -0.9326
+     ],
+     [
+      45.1459,
+      -27.5933
+     ],
+     [
+      76.4695,
+      -26.6607
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 16.1667,
+    "name": "Cup60 inside level 1"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      89.2184,
+      6.2821
+     ],
+     [
+      69.1687,
+      28.4449
+     ],
+     [
+      39.9503,
+      22.1628
+     ],
+     [
+      30.7816,
+      -6.2821
+     ],
+     [
+      50.8313,
+      -28.4449
+     ],
+     [
+      80.0497,
+      -22.1628
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 29.9333,
+    "name": "Cup60 inside level 2"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      87.1132,
+      11.6316
+     ],
+     [
+      63.4833,
+      29.2965
+     ],
+     [
+      36.3701,
+      17.6649
+     ],
+     [
+      32.8868,
+      -11.6316
+     ],
+     [
+      56.5167,
+      -29.2965
+     ],
+     [
+      83.6299,
+      -17.6649
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 43.7,
+    "name": "Cup60 inside level 3"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      85.008,
+      16.9811
+     ],
+     [
+      57.7979,
+      30.1481
+     ],
+     [
+      32.7899,
+      13.167
+     ],
+     [
+      34.992,
+      -16.9811
+     ],
+     [
+      62.2021,
+      -30.1481
+     ],
+     [
+      87.2101,
+      -13.167
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 57.4667,
+    "name": "Cup60 inside level 4"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      82.9028,
+      22.3306
+     ],
+     [
+      52.1125,
+      30.9997
+     ],
+     [
+      29.2097,
+      8.6691
+     ],
+     [
+      37.0972,
+      -22.3306
+     ],
+     [
+      67.8875,
+      -30.9997
+     ],
+     [
+      90.7903,
+      -8.6691
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 71.2333,
+    "name": "Cup60 inside level 5"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      80.7976,
+      27.6801
+     ],
+     [
+      46.4271,
+      31.8513
+     ],
+     [
+      25.6295,
+      4.1712
+     ],
+     [
+      39.2024,
+      -27.6801
+     ],
+     [
+      73.5729,
+      -31.8513
+     ],
+     [
+      94.3705,
+      -4.1712
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "offset": 85.0,
+    "name": "Cup60 inside level 6"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      78.6924,
+      33.0296
+     ],
+     [
+      40.7417,
+      32.7029
+     ],
+     [
+      22.0493,
+      -0.3267
+     ],
+     [
+      41.3076,
+      -33.0296
+     ],
+     [
+      79.2583,
+      -32.7029
+     ],
+     [
+      97.9507,
+      0.3267
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.loft",
+   "params": {
+    "sections": [
+     {
+      "sketch": "Cup60 inside level 0"
+     },
+     {
+      "sketch": "Cup60 inside level 1"
+     },
+     {
+      "sketch": "Cup60 inside level 2"
+     },
+     {
+      "sketch": "Cup60 inside level 3"
+     },
+     {
+      "sketch": "Cup60 inside level 4"
+     },
+     {
+      "sketch": "Cup60 inside level 5"
+     },
+     {
+      "sketch": "Cup60 inside level 6"
+     }
+    ],
+    "operation": "cut",
+    "targets": [
+     "Cup60"
+    ],
+    "name": "Cup60 inside"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     34.3,
+     -44.0,
+     157.1
+    ],
+    "length": 51.4,
+    "width": 93.7,
+    "height": 3,
+    "operation": "new",
+    "body_name": "Slide60",
+    "name": "Slide60 plate"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     45.0,
+     -52.0,
+     157.1
+    ],
+    "length": 30,
+    "width": 8,
+    "height": 3,
+    "operation": "join",
+    "targets": [
+     "Slide60"
+    ],
+    "name": "Slide60 finger tab"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     60.0,
+     0,
+     110.0
+    ],
+    "diameter": 24.6,
+    "height": 47.599999999999994,
+    "operation": "join",
+    "targets": [
+     "Slide60"
+    ],
+    "name": "Slide60 spout"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     60.0,
+     0,
+     109.0
+    ],
+    "diameter": 20.6,
+    "height": 54.0,
+    "operation": "cut",
+    "targets": [
+     "Slide60"
+    ],
+    "name": "Slide60 bore"
+   }
+  },
+  {
+   "command": "solid.move",
+   "params": {
+    "bodies": [
+     "Cup60"
+    ],
+    "translate": [
+     0,
+     0,
+     18.0
+    ]
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Cup20",
+     "Cup60"
+    ],
+    "color": "#c9772e"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Slide20",
+     "Slide60"
+    ],
+    "color": "#5aa9a3"
+   }
+  },
+  {
+   "command": "browser.visibility",
+   "params": {
+    "visible": false,
+    "folder": "sketches"
+   }
+  },
+  {
+   "command": "browser.visibility",
+   "params": {
+    "visible": false,
+    "folder": "origin"
+   }
+  }
+ ]
+}

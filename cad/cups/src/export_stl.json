@@ -1,0 +1,40 @@
+{
+ "commands": [
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/cups/c01_cup_20g.stl",
+    "bodies": [
+     "Cup20"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/cups/c02_cup_60g.stl",
+    "bodies": [
+     "Cup60"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/cups/c03_slide_cup_20g.stl",
+    "bodies": [
+     "Slide20"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/cups/c04_slide_cup_60g.stl",
+    "bodies": [
+     "Slide60"
+    ]
+   }
+  }
+ ]
+}
