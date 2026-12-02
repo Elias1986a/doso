@@ -66,16 +66,18 @@ def extrude(name, sketch, dist, op="join", body=None, new=None, direction=None):
     if new: p.update(operation="new", body_name=new)
     else:   p.update(operation=op, targets=[body])
     add("solid.extrude", **p)
-# Magnet seat with crush ribs: a 6 x 2 mm disc magnet presses in and four thin ribs deform to grip it.
-MAG_D, MAG_POCKET, MAG_GRIP, MAG_RIB, MAG_DEPTH = 6.0, 6.4, 5.8, 0.6, 2.2     # pocket is loose; ribs leave 5.8 mm, 0.1 mm crush each side
+# Magnet seat with crush ribs, the way Kingpin's GRID project does it: the hole is bigger than the magnet and its edge
+# is one smooth wave with 8 bumps. The bump tips are slightly tighter than the magnet, so they squash as it presses in
+# and the scraped plastic goes into the low spots between them.
+MAG_D, MAG_SLACK, MAG_SQUEEZE, MAG_BUMPS, MAG_DEPTH = 6.0, 0.5, 0.1, 8, 2.2    # wall 6.5 mm, across the tips 5.9 mm
 def magnet_seat(name, body, x, y, z0, z1):
-    """Pocket from z0 to z1 (open at whichever end leaves the body) with four crush ribs."""
-    cyl(f"{name} pocket", (x, y, min(z0, z1)), MAG_POCKET, abs(z1 - z0), "cut", body)
-    lo, hi = sorted((z0, z1))
-    r0, r1, w = MAG_GRIP / 2, MAG_POCKET / 2 + 0.2, MAG_RIB / 2
-    for i, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
-        if dx: box(f"{name} rib {i}", x + min(dx * r0, dx * r1), y - w, lo, x + max(dx * r0, dx * r1), y + w, hi, body=body)
-        else:  box(f"{name} rib {i}", x - w, y + min(dy * r0, dy * r1), lo, x + w, y + max(dy * r0, dy * r1), hi, body=body)
+    """Wavy pocket from z0 (the open face) to z1."""
+    r_out, r_tip = (MAG_D + MAG_SLACK) / 2, (MAG_D - MAG_SQUEEZE) / 2
+    mid, amp, n = (r_out + r_tip) / 2, (r_out - r_tip) / 2, 96
+    pts = [(x + (mid + amp * math.cos(MAG_BUMPS * t)) * math.cos(t), y + (mid + amp * math.cos(MAG_BUMPS * t)) * math.sin(t))
+           for t in (2 * math.pi * i / n for i in range(n))]
+    poly(f"{name} outline", "XY", [(round(px, 4), round(py, 4)) for px, py in pts], offset=z0)
+    extrude(f"{name} pocket", f"{name} outline", abs(z1 - z0), "cut", body, direction="positive" if z1 > z0 else "negative")
 def along(p, v, t): return tuple(a + b * t for a, b in zip(p, v))
 def mirror2(f):
     for sx in (1, -1): f(sx)
@@ -149,7 +151,7 @@ for sx in (1, -1):
     b0, b1 = (36.1, IW) if sx > 0 else (-IW, -36.1)
     box(f"Cover magnet boss {sx}", b0, YFH + WALL, 262, b1, -34.3 + DF, ZT, body="Head")
     add("solid.chamfer", edges=[[36.1 * sx, -38.3 + DF, 262]], distance=7.9, body="Head", name=f"Cover magnet boss gusset {sx}")
-    magnet_seat(f"Cover magnet {sx}", "Head", 40.1 * sx, -38.3 + DF, ZT - MAG_DEPTH, ZT)
+    magnet_seat(f"Cover magnet {sx}", "Head", 40.1 * sx, -38.3 + DF, ZT, ZT - MAG_DEPTH)
 # screen window: the module's viewing area (57.01 x 29.49) plus 0.25 all round. The module is drawn turned 180 degrees
 # (plug toward the board's cable notch), so the viewing area sits 3.93 mm below the module's centre.
 MOD_ZC = BOARD_Z + (29.5 + 69.0) / 2
@@ -213,7 +215,7 @@ cyl("Pipe collar bore", (0, 0, FLOOR), 20, 3, "cut", "Hopper")
 for sx in (1, -1):
     box(f"Lid magnet boss {sx}", min(30 * sx, 38 * sx), 4.4, 266, max(30 * sx, 38 * sx), 11.8, ZT, body="Hopper")
     add("solid.chamfer", edges=[[34 * sx, 11.8, 266]], distance=7.3, body="Hopper", name=f"Lid magnet boss gusset {sx}")   # prints without support
-    magnet_seat(f"Lid magnet {sx}", "Hopper", 34 * sx, 7.7, ZT - MAG_DEPTH, ZT)
+    magnet_seat(f"Lid magnet {sx}", "Hopper", 34 * sx, 7.7, ZT, ZT - MAG_DEPTH)
 
 # ================================================================ HOOD (prints flat): roof over the top of the disc
 # With the hopper full, beans lie over the drop hole. The hood lets only the bean inside a pocket reach it.
