@@ -1,0 +1,3241 @@
+{
+ "commands": [
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     -44.0,
+     0
+    ],
+    "length": 93.0,
+    "width": 129.0,
+    "height": 16.0,
+    "name": "Base block",
+    "operation": "new",
+    "body_name": "Stand"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     50.0,
+     16.0
+    ],
+    "length": 93.0,
+    "width": 35.0,
+    "height": 146.0,
+    "name": "Column",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -41,
+     -41,
+     3
+    ],
+    "length": 82,
+    "width": 82,
+    "height": 13.0,
+    "name": "Pad well",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -7,
+     13,
+     3
+    ],
+    "length": 14,
+    "width": 12,
+    "height": 2,
+    "name": "Cell seat",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     33,
+     33,
+     3
+    ],
+    "diameter": 8,
+    "height": 11.2,
+    "name": "Overload stop 11",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     33,
+     -33,
+     3
+    ],
+    "diameter": 8,
+    "height": 11.2,
+    "name": "Overload stop 1-1",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -33,
+     33,
+     3
+    ],
+    "diameter": 8,
+    "height": 11.2,
+    "name": "Overload stop -11",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -33,
+     -33,
+     3
+    ],
+    "diameter": 8,
+    "height": 11.2,
+    "name": "Overload stop -1-1",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     52.4,
+     4
+    ],
+    "length": 88.2,
+    "width": 30.199999999999996,
+    "height": 159.0,
+    "name": "Column cavity",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -5,
+     41,
+     4
+    ],
+    "length": 10,
+    "width": 11.399999999999999,
+    "height": 7,
+    "name": "Cable tunnel",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     37.1,
+     52.4,
+     4
+    ],
+    "length": 7.0,
+    "width": 7.0,
+    "height": 158.0,
+    "name": "Column post 0",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.6,
+     55.9,
+     150.0
+    ],
+    "diameter": 2.6,
+    "height": 13,
+    "name": "Column post pilot 0",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     37.1,
+     75.6,
+     4
+    ],
+    "length": 7.0,
+    "width": 7.0,
+    "height": 158.0,
+    "name": "Column post 1",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.6,
+     79.1,
+     150.0
+    ],
+    "diameter": 2.6,
+    "height": 13,
+    "name": "Column post pilot 1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     52.4,
+     4
+    ],
+    "length": 7.0,
+    "width": 7.0,
+    "height": 158.0,
+    "name": "Column post 2",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.6,
+     55.9,
+     150.0
+    ],
+    "diameter": 2.6,
+    "height": 13,
+    "name": "Column post pilot 2",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     75.6,
+     4
+    ],
+    "length": 7.0,
+    "width": 7.0,
+    "height": 158.0,
+    "name": "Column post 3",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.6,
+     79.1,
+     150.0
+    ],
+    "diameter": 2.6,
+    "height": 13,
+    "name": "Column post pilot 3",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -38,
+     57,
+     -1
+    ],
+    "length": 76,
+    "width": 24,
+    "height": 3,
+    "name": "Cover rebate",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -30,
+     60,
+     0
+    ],
+    "length": 60,
+    "width": 18,
+    "height": 5,
+    "name": "Service opening",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30.5,
+     65,
+     4
+    ],
+    "length": 6.0,
+    "width": 8,
+    "height": 6,
+    "name": "Cover boss 1",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     33.5,
+     69,
+     1.5
+    ],
+    "diameter": 2.6,
+    "height": 8,
+    "name": "Cover pilot 1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3,
+     20,
+     -1
+    ],
+    "diameter": 3.4,
+    "height": 7,
+    "name": "Cell screw 1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3,
+     20,
+     -1
+    ],
+    "diameter": 6.2,
+    "height": 2.8,
+    "name": "Cell screw head 1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3,
+     -20,
+     -1
+    ],
+    "diameter": 6.5,
+    "height": 5,
+    "name": "Pad screw access 1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -36.5,
+     65,
+     4
+    ],
+    "length": 6.0,
+    "width": 8,
+    "height": 6,
+    "name": "Cover boss -1",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -33.5,
+     69,
+     1.5
+    ],
+    "diameter": 2.6,
+    "height": 8,
+    "name": "Cover pilot -1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -3,
+     20,
+     -1
+    ],
+    "diameter": 3.4,
+    "height": 7,
+    "name": "Cell screw -1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -3,
+     20,
+     -1
+    ],
+    "diameter": 6.2,
+    "height": 2.8,
+    "name": "Cell screw head -1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -3,
+     -20,
+     -1
+    ],
+    "diameter": 6.5,
+    "height": 5,
+    "name": "Pad screw access -1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -10,
+     74.6,
+     4
+    ],
+    "length": 20,
+    "width": 8.0,
+    "height": 10,
+    "name": "USB shroud",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -8,
+     76.6,
+     5.5
+    ],
+    "length": 16,
+    "width": 9.400000000000006,
+    "height": 7.0,
+    "name": "USB nub recess",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -4.6,
+     74,
+     7.3
+    ],
+    "length": 9.2,
+    "width": 3,
+    "height": 3.3999999999999995,
+    "name": "USB socket slot",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -40,
+     15.0
+    ],
+    "length": 80,
+    "width": 80,
+    "height": 3.0,
+    "name": "Pad plate",
+    "operation": "new",
+    "body_name": "Pad"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -7,
+     -24,
+     11
+    ],
+    "length": 14,
+    "width": 8,
+    "height": 4.0,
+    "name": "Pad boss",
+    "operation": "join",
+    "targets": [
+     "Pad"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3,
+     -20,
+     10.9
+    ],
+    "diameter": 2.6,
+    "height": 6,
+    "name": "Pad pilot 1",
+    "operation": "cut",
+    "targets": [
+     "Pad"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -3,
+     -20,
+     10.9
+    ],
+    "diameter": 2.6,
+    "height": 6,
+    "name": "Pad pilot -1",
+    "operation": "cut",
+    "targets": [
+     "Pad"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -37.8,
+     57.2,
+     0
+    ],
+    "length": 75.6,
+    "width": 23.599999999999994,
+    "height": 2,
+    "name": "Base cover plate",
+    "operation": "new",
+    "body_name": "BaseCover"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     33.5,
+     69,
+     -1
+    ],
+    "diameter": 3.4,
+    "height": 4,
+    "name": "Base cover hole 1",
+    "operation": "cut",
+    "targets": [
+     "BaseCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -33.5,
+     69,
+     -1
+    ],
+    "diameter": 3.4,
+    "height": 4,
+    "name": "Base cover hole -1",
+    "operation": "cut",
+    "targets": [
+     "BaseCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     -44.0,
+     162.0
+    ],
+    "length": 93.0,
+    "width": 129.0,
+    "height": 114.0,
+    "name": "Head block",
+    "operation": "new",
+    "body_name": "Head"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -41.6,
+     164.4
+    ],
+    "length": 88.2,
+    "width": 124.19999999999999,
+    "height": 112.6,
+    "name": "Head cavity",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     161.0
+    ],
+    "diameter": 24.6,
+    "height": 5,
+    "name": "Outlet hole",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -28,
+     58,
+     161.0
+    ],
+    "length": 56,
+    "width": 15,
+    "height": 4.400000000000006,
+    "name": "Cable opening",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.6,
+     55.9,
+     161.0
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "name": "Column screw hole 0",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.6,
+     79.1,
+     161.0
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "name": "Column screw hole 1",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.6,
+     55.9,
+     161.0
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "name": "Column screw hole 2",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.6,
+     79.1,
+     161.0
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "name": "Column screw hole 3",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     -41.6,
+     164.4
+    ],
+    "length": 14.100000000000001,
+    "width": 19.6,
+    "height": 3.5999999999999943,
+    "name": "Board shelf 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     -41.6,
+     168.0
+    ],
+    "length": 14.100000000000001,
+    "width": 7.5,
+    "height": 4.0,
+    "name": "Board front stop 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     -32.300000000000004,
+     168.0
+    ],
+    "length": 10,
+    "width": 1.0000000000000036,
+    "height": 0.5999999999999943,
+    "name": "Board keeper bump 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     40.5,
+     -34.1,
+     168.0
+    ],
+    "length": 3.6000000000000014,
+    "width": 12.100000000000001,
+    "height": 27.0,
+    "name": "Board guide R low",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     40.5,
+     -34.1,
+     214.0
+    ],
+    "length": 3.6000000000000014,
+    "width": 12.100000000000001,
+    "height": 44.0,
+    "name": "Board guide R high",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     36.1,
+     -41.6,
+     262
+    ],
+    "length": 8.0,
+    "width": 6.600000000000001,
+    "height": 14.0,
+    "name": "Cover magnet boss 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      36.1,
+      -38.3,
+      262
+     ]
+    ],
+    "distance": 7.9,
+    "body": "Head",
+    "name": "Cover magnet boss gusset 1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.1,
+     -38.3,
+     273.8
+    ],
+    "diameter": 6.2,
+    "height": 3,
+    "name": "Cover magnet pocket 1",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -41.6,
+     164.4
+    ],
+    "length": 14.100000000000001,
+    "width": 19.6,
+    "height": 3.5999999999999943,
+    "name": "Board shelf -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -41.6,
+     168.0
+    ],
+    "length": 14.100000000000001,
+    "width": 7.5,
+    "height": 4.0,
+    "name": "Board front stop -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -32.300000000000004,
+     168.0
+    ],
+    "length": 10,
+    "width": 1.0000000000000036,
+    "height": 0.5999999999999943,
+    "name": "Board keeper bump -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -34.1,
+     168.0
+    ],
+    "length": 3.6000000000000014,
+    "width": 12.100000000000001,
+    "height": 90.0,
+    "name": "Board guide L",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -41.6,
+     262
+    ],
+    "length": 8.0,
+    "width": 6.600000000000001,
+    "height": 14.0,
+    "name": "Cover magnet boss -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      -36.1,
+      -38.3,
+      262
+     ]
+    ],
+    "distance": 7.9,
+    "body": "Head",
+    "name": "Cover magnet boss gusset -1"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.1,
+     -38.3,
+     273.8
+    ],
+    "diameter": 6.2,
+    "height": 3,
+    "name": "Cover magnet pocket -1",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     41,
+     -28,
+     161.0
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "name": "Rail screw hole 0",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     41,
+     -28,
+     164.4
+    ],
+    "diameter": 6.5,
+    "height": 5,
+    "name": "Rail screw access 0",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     41,
+     40,
+     161.0
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "name": "Rail screw hole 1",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -41,
+     -28,
+     161.0
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "name": "Rail screw hole 2",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -41,
+     -28,
+     164.4
+    ],
+    "diameter": 6.5,
+    "height": 5,
+    "name": "Rail screw access 2",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -41,
+     40,
+     161.0
+    ],
+    "diameter": 3.4,
+    "height": 5,
+    "name": "Rail screw hole 3",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -28.75,
+     -45.0,
+     198.32
+    ],
+    "length": 57.5,
+    "width": 4.399999999999999,
+    "height": 30.0,
+    "name": "Screen window",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     -45.0,
+     182.0
+    ],
+    "diameter": 9.5,
+    "height": 5,
+    "name": "Knob hole",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     -45.0,
+     182.0
+    ],
+    "diameter": 24,
+    "height": 2.2,
+    "name": "Knob recess",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Hopper rail profile 1",
+    "offset": 41.1
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      6,
+      235.76
+     ],
+     [
+      77.36,
+      164.4
+     ],
+     [
+      73.36,
+      164.4
+     ],
+     [
+      6,
+      231.76
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hopper rail profile 1",
+    "distance": 3,
+    "name": "Hopper rail 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Hopper boss profile 1",
+    "offset": 36.1
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      6,
+      235.76
+     ],
+     [
+      14,
+      227.76
+     ],
+     [
+      14,
+      215.76
+     ],
+     [
+      6,
+      223.76
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hopper boss profile 1",
+    "distance": 8,
+    "name": "Hopper boss 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.1,
+     10,
+     220
+    ],
+    "diameter": 2.6,
+    "height": 16,
+    "name": "Hopper boss pilot 1",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Hopper rail profile -1",
+    "offset": -44.1
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      6,
+      235.76
+     ],
+     [
+      77.36,
+      164.4
+     ],
+     [
+      73.36,
+      164.4
+     ],
+     [
+      6,
+      231.76
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hopper rail profile -1",
+    "distance": 3,
+    "name": "Hopper rail -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Hopper boss profile -1",
+    "offset": -44.1
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      6,
+      235.76
+     ],
+     [
+      14,
+      227.76
+     ],
+     [
+      14,
+      215.76
+     ],
+     [
+      6,
+      223.76
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hopper boss profile -1",
+    "distance": 8,
+    "name": "Hopper boss -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.1,
+     10,
+     220
+    ],
+    "diameter": 2.6,
+    "height": 16,
+    "name": "Hopper boss pilot -1",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     -44.0,
+     160.4
+    ],
+    "length": 93.0,
+    "width": 94.0,
+    "height": 1.5999999999999943,
+    "name": "Rail plate",
+    "operation": "new",
+    "body_name": "RailFrame"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -33,
+     -36,
+     159.0
+    ],
+    "length": 66,
+    "width": 80,
+    "height": 4.0,
+    "name": "Rail plate window",
+    "operation": "cut",
+    "targets": [
+     "RailFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     38.5,
+     -44.0,
+     153.8
+    ],
+    "length": 8.0,
+    "width": 94.0,
+    "height": 6.599999999999994,
+    "name": "Rail skirt 1",
+    "operation": "join",
+    "targets": [
+     "RailFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     35,
+     -44.0,
+     153.8
+    ],
+    "length": 3.5,
+    "width": 94.0,
+    "height": 3.0,
+    "name": "Rail ledge 1",
+    "operation": "join",
+    "targets": [
+     "RailFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     -44.0,
+     153.8
+    ],
+    "length": 8.0,
+    "width": 94.0,
+    "height": 6.599999999999994,
+    "name": "Rail skirt -1",
+    "operation": "join",
+    "targets": [
+     "RailFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -38.5,
+     -44.0,
+     153.8
+    ],
+    "length": 3.5,
+    "width": 94.0,
+    "height": 3.0,
+    "name": "Rail ledge -1",
+    "operation": "join",
+    "targets": [
+     "RailFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     41,
+     -28,
+     155.0
+    ],
+    "diameter": 2.6,
+    "height": 8,
+    "name": "Rail pilot 0",
+    "operation": "cut",
+    "targets": [
+     "RailFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     41,
+     40,
+     155.0
+    ],
+    "diameter": 2.6,
+    "height": 8,
+    "name": "Rail pilot 1",
+    "operation": "cut",
+    "targets": [
+     "RailFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -41,
+     -28,
+     155.0
+    ],
+    "diameter": 2.6,
+    "height": 8,
+    "name": "Rail pilot 2",
+    "operation": "cut",
+    "targets": [
+     "RailFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -41,
+     40,
+     155.0
+    ],
+    "diameter": 2.6,
+    "height": 8,
+    "name": "Rail pilot 3",
+    "operation": "cut",
+    "targets": [
+     "RailFrame"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Hopper profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      4.4,
+      249.378
+     ],
+     [
+      4.4,
+      276.0
+     ],
+     [
+      2,
+      276.0
+     ],
+     [
+      2,
+      239.76
+     ],
+     [
+      77.36,
+      164.4
+     ],
+     [
+      82.5,
+      164.4
+     ],
+     [
+      82.5,
+      171.278
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hopper profile",
+    "distance": 87.8,
+    "name": "Hopper plate and partition",
+    "direction": "symmetric",
+    "operation": "new",
+    "body_name": "Hopper"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Corner ramp profile",
+    "offset": 47
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -43.9,
+      -164.4
+     ],
+     [
+      -43.9,
+      -219.9
+     ],
+     [
+      0,
+      -176
+     ],
+     [
+      43.9,
+      -219.9
+     ],
+     [
+      43.9,
+      -164.4
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Corner ramp profile",
+    "distance": 35.5,
+    "name": "Corner ramps",
+    "operation": "new",
+    "body_name": "Ramps"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Ramp trim below"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      40,
+      150
+     ],
+     [
+      40,
+      213.778
+     ],
+     [
+      103.77799999999999,
+      150
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Ramp trim below",
+    "distance": 100,
+    "name": "Ramps trimmed to the plate",
+    "direction": "symmetric",
+    "operation": "cut",
+    "targets": [
+     "Ramps"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Ramp trim above"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      40,
+      192
+     ],
+     [
+      40,
+      300
+     ],
+     [
+      90,
+      300
+     ],
+     [
+      90,
+      242
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Ramp trim above",
+    "distance": 100,
+    "name": "Ramps trimmed to the lower half",
+    "direction": "symmetric",
+    "operation": "cut",
+    "targets": [
+     "Ramps"
+    ]
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Hopper",
+    "tools": [
+     "Ramps"
+    ],
+    "operation": "join",
+    "touching": "one_body",
+    "name": "Ramps joined"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     47.0,
+     199.0
+    ],
+    "diameter": 88,
+    "height": 80,
+    "name": "Disc recess",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     44.17157287525381,
+     196.17157287525382
+    ],
+    "diameter": 22.4,
+    "height": 6,
+    "name": "Motor pilot hole",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     15.5,
+     33.21141776686232,
+     207.1317279836453
+    ],
+    "diameter": 3.4,
+    "height": 6,
+    "name": "Motor screw hole 11",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     15.5,
+     55.1317279836453,
+     185.21141776686233
+    ],
+    "diameter": 3.4,
+    "height": 6,
+    "name": "Motor screw hole 1-1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -15.5,
+     33.21141776686232,
+     207.1317279836453
+    ],
+    "diameter": 3.4,
+    "height": 6,
+    "name": "Motor screw hole -11",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -15.5,
+     55.1317279836453,
+     185.21141776686233
+    ],
+    "diameter": 3.4,
+    "height": 6,
+    "name": "Motor screw hole -1-1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Chute path"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      21.544155877284286,
+      224.45584412271572
+     ],
+     [
+      8.201010126776668,
+      211.1126983722081
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.arc.tangent",
+   "params": {
+    "start": "l1.end",
+    "end": [
+     0.0,
+     191.31370849898477
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     "a1.end",
+     [
+      0,
+      162.0
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0.0,
+      21.544155877284286,
+      224.45584412271572
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0.0,
+      -0.7071067811865476,
+      0.7071067811865476
+     ]
+    },
+    "name": "Chute section"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 12
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 10
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.sweep",
+   "params": {
+    "sketch": "Chute section",
+    "profiles": [
+     {
+      "point": [
+       11,
+       0
+      ]
+     }
+    ],
+    "path_sketch": "Chute path",
+    "path": [
+     "l1",
+     "a1",
+     "l2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ],
+    "name": "Chute pipe"
+   }
+  },
+  {
+   "command": "solid.sweep",
+   "params": {
+    "sketch": "Chute section",
+    "profiles": [
+     {
+      "point": [
+       0,
+       0
+      ]
+     }
+    ],
+    "path_sketch": "Chute path",
+    "path": [
+     "l1",
+     "a1",
+     "l2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ],
+    "name": "Chute bore"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     164.4
+    ],
+    "diameter": 32,
+    "height": 2,
+    "name": "Pipe collar",
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     163.4
+    ],
+    "diameter": 20,
+    "height": 4,
+    "name": "Pipe collar bore",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.1,
+     10,
+     237.5
+    ],
+    "diameter": 6.5,
+    "height": 30,
+    "name": "Screw seat 1",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.1,
+     10,
+     225
+    ],
+    "diameter": 3.4,
+    "height": 14,
+    "name": "Screw hole 1",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.6,
+     79.1,
+     164.3
+    ],
+    "diameter": 7,
+    "height": 3.3,
+    "name": "Column screw head room 1",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     4.4,
+     266
+    ],
+    "length": 8,
+    "width": 6.6,
+    "height": 10.0,
+    "name": "Lid magnet boss 1",
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     34,
+     7.7,
+     273.8
+    ],
+    "diameter": 6.2,
+    "height": 3,
+    "name": "Lid magnet pocket 1",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.1,
+     10,
+     237.5
+    ],
+    "diameter": 6.5,
+    "height": 30,
+    "name": "Screw seat -1",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.1,
+     10,
+     225
+    ],
+    "diameter": 3.4,
+    "height": 14,
+    "name": "Screw hole -1",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.6,
+     79.1,
+     164.3
+    ],
+    "diameter": 7,
+    "height": 3.3,
+    "name": "Column screw head room -1",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -38,
+     4.4,
+     266
+    ],
+    "length": 8,
+    "width": 6.6,
+    "height": 10.0,
+    "name": "Lid magnet boss -1",
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -34,
+     7.7,
+     273.8
+    ],
+    "diameter": 6.2,
+    "height": 3,
+    "name": "Lid magnet pocket -1",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     -44.0,
+     276.0
+    ],
+    "length": 93.0,
+    "width": 47.2,
+    "height": 3.0,
+    "name": "Board cover plate",
+    "operation": "new",
+    "body_name": "BoardCover"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -43.9,
+     -0.4,
+     272.0
+    ],
+    "length": 87.8,
+    "width": 2.2,
+    "height": 4.0,
+    "name": "Board cover lip",
+    "operation": "join",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     -32.4,
+     259.0
+    ],
+    "length": 10,
+    "width": 9.799999999999997,
+    "height": 17.0,
+    "name": "Board lock finger 1",
+    "operation": "join",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.1,
+     -38.3,
+     275.9
+    ],
+    "diameter": 6.2,
+    "height": 2.3,
+    "name": "Board cover magnet pocket 1",
+    "operation": "cut",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -32.4,
+     259.0
+    ],
+    "length": 10,
+    "width": 9.799999999999997,
+    "height": 17.0,
+    "name": "Board lock finger -1",
+    "operation": "join",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.1,
+     -38.3,
+     275.9
+    ],
+    "diameter": 6.2,
+    "height": 2.3,
+    "name": "Board cover magnet pocket -1",
+    "operation": "cut",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     3.2,
+     276.0
+    ],
+    "length": 93.0,
+    "width": 81.8,
+    "height": 3.0,
+    "name": "Lid plate",
+    "operation": "new",
+    "body_name": "Lid"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -29,
+     4.6,
+     272.0
+    ],
+    "length": 58,
+    "width": 2.0,
+    "height": 4.0,
+    "name": "Lid front lip",
+    "operation": "join",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -43.9,
+     80.39999999999999,
+     272.0
+    ],
+    "length": 87.8,
+    "width": 2.0,
+    "height": 4.0,
+    "name": "Lid rear lip",
+    "operation": "join",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     34,
+     7.7,
+     275.9
+    ],
+    "diameter": 6.2,
+    "height": 2.3,
+    "name": "Lid magnet pocket 1",
+    "operation": "cut",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -34,
+     7.7,
+     275.9
+    ],
+    "diameter": 6.2,
+    "height": 2.3,
+    "name": "Lid magnet pocket -1",
+    "operation": "cut",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -30.75,
+     -37.6,
+     197.5
+    ],
+    "length": 61.5,
+    "width": 3.5,
+    "height": 39.5,
+    "name": "Screen frame ring",
+    "operation": "new",
+    "body_name": "ScreenFrame"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -24.75,
+     -38.6,
+     203.5
+    ],
+    "length": 49.5,
+    "width": 5.5,
+    "height": 27.5,
+    "name": "Screen frame opening",
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     22,
+     -38.6,
+     208.25
+    ],
+    "length": 9,
+    "width": 5.5,
+    "height": 16.0,
+    "name": "Screen plug relief",
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     27.75,
+     -37.6,
+     233.5
+    ],
+    "diameter": 2.3,
+    "height": 2.5,
+    "name": "Screen peg 11",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     27.75,
+     -37.6,
+     201.0
+    ],
+    "diameter": 2.3,
+    "height": 2.5,
+    "name": "Screen peg 1-1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     14,
+     -41.6,
+     236.99
+    ],
+    "length": 26,
+    "width": 7.5,
+    "height": 21.00999999999999,
+    "name": "Screen frame ear 1",
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     27.6,
+     -34.0,
+     240.5
+    ],
+    "diameter": 4,
+    "height": 2.4,
+    "name": "Holder post relief 1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     35.8,
+     -34.0,
+     240.5
+    ],
+    "diameter": 4,
+    "height": 2.6,
+    "name": "Holder pin relief 1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     36.5,
+     -34.0,
+     254.5
+    ],
+    "diameter": 2.6,
+    "height": 7,
+    "name": "Ear pilot 1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -27.75,
+     -37.6,
+     233.5
+    ],
+    "diameter": 2.3,
+    "height": 2.5,
+    "name": "Screen peg -11",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -27.75,
+     -37.6,
+     201.0
+    ],
+    "diameter": 2.3,
+    "height": 2.5,
+    "name": "Screen peg -1-1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -41.6,
+     236.99
+    ],
+    "length": 26,
+    "width": 7.5,
+    "height": 21.00999999999999,
+    "name": "Screen frame ear -1",
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -27.6,
+     -34.0,
+     240.5
+    ],
+    "diameter": 4,
+    "height": 2.4,
+    "name": "Holder post relief -1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -35.8,
+     -34.0,
+     240.5
+    ],
+    "diameter": 4,
+    "height": 2.6,
+    "name": "Holder pin relief -1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -36.5,
+     -34.0,
+     254.5
+    ],
+    "diameter": 2.6,
+    "height": 7,
+    "name": "Ear pilot -1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -6,
+     -23.5,
+     5
+    ],
+    "length": 12,
+    "width": 47.0,
+    "height": 6,
+    "name": "Load cell TAL221",
+    "operation": "new",
+    "body_name": "LoadCell"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -34.1,
+     168.0
+    ],
+    "length": 80,
+    "width": 1.6000000000000014,
+    "height": 90.0,
+    "name": "Main board",
+    "operation": "new",
+    "body_name": "Board"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -38.5,
+     -32.5,
+     230.15
+    ],
+    "length": 77.0,
+    "width": 18.0,
+    "height": 20.69999999999999,
+    "name": "18650 holder",
+    "operation": "new",
+    "body_name": "Battery"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -30.75,
+     -41.6,
+     197.5
+    ],
+    "length": 61.5,
+    "width": 4.0,
+    "height": 39.5,
+    "name": "OLED module",
+    "operation": "new",
+    "body_name": "Screen"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     -34.1,
+     182.0
+    ],
+    "diameter": 6,
+    "height": 15,
+    "name": "Knob shaft",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "new",
+    "body_name": "Knob"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     -43.3,
+     182.0
+    ],
+    "diameter": 22,
+    "height": 9,
+    "name": "Knob cap",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Knob"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     47.35355339059328,
+     199.35355339059328
+    ],
+    "diameter": 86,
+    "height": 5,
+    "name": "Disc 86 mm",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "new",
+    "body_name": "Disc"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0.0,
+      44.878679656440355,
+      196.87867965644037
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0.0,
+      -0.7071067811865476,
+      0.7071067811865476
+     ]
+    },
+    "name": "Motor face"
+   }
+  },
+  {
+   "command": "sketch.rectangle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "corner": [
+     21.15,
+     21.15
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Motor face",
+    "distance": 21.5,
+    "name": "Motor 17HS08",
+    "operation": "new",
+    "body_name": "Motor"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -38.2,
+     -44.0,
+     157.1
+    ],
+    "length": 76.4,
+    "width": 93.7,
+    "height": 3.0,
+    "name": "Slide plate",
+    "operation": "new",
+    "body_name": "Slide"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     120
+    ],
+    "diameter": 21.2,
+    "height": 37.599999999999994,
+    "name": "Slide spout",
+    "operation": "join",
+    "targets": [
+     "Slide"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     119
+    ],
+    "diameter": 18,
+    "height": 46,
+    "name": "Slide bore",
+    "operation": "cut",
+    "targets": [
+     "Slide"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     18.0
+    ],
+    "diameter": 70,
+    "height": 95,
+    "name": "Cup for scale",
+    "operation": "new",
+    "body_name": "Cup"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Stand",
+     "Head",
+     "Lid",
+     "BoardCover",
+     "RailFrame",
+     "BaseCover"
+    ],
+    "color": "#e9e4da"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Hopper"
+    ],
+    "color": "#c9772e"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Disc"
+    ],
+    "color": "#f2c14e"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Motor",
+     "Knob"
+    ],
+    "color": "#33373d"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Board"
+    ],
+    "color": "#1f7a4d"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Battery"
+    ],
+    "color": "#2f6fb5"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Screen"
+    ],
+    "color": "#101418"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Pad"
+    ],
+    "color": "#8a8f98"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "LoadCell"
+    ],
+    "color": "#c43c3c"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Slide"
+    ],
+    "color": "#5aa9a3"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "ScreenFrame"
+    ],
+    "color": "#d9a441"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Cup"
+    ],
+    "color": "#ffffff",
+    "opacity": 0.25
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Stand",
+     "Head",
+     "Lid",
+     "BoardCover"
+    ],
+    "color": "#e9e4da",
+    "opacity": 0.3
+   }
+  },
+  {
+   "command": "browser.visibility",
+   "params": {
+    "visible": false,
+    "folder": "sketches"
+   }
+  },
+  {
+   "command": "browser.visibility",
+   "params": {
+    "visible": false,
+    "folder": "origin"
+   }
+  },
+  {
+   "command": "inspect.interference",
+   "params": {}
+  }
+ ]
+}
