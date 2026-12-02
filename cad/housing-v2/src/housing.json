@@ -2013,12 +2013,12 @@
    "params": {
     "points": [
      [
-      21.544155877284286,
-      224.45584412271572
+      19.599612229021282,
+      226.4003877709787
      ],
      [
       8.201010126776668,
-      211.1126983722081
+      215.0017856687341
      ]
     ]
    }
@@ -2029,7 +2029,7 @@
     "start": "l1.end",
     "end": [
      0.0,
-     191.31370849898477
+     195.20279579551078
     ]
    }
   },
@@ -2055,8 +2055,8 @@
     "plane": {
      "origin": [
       0.0,
-      21.544155877284286,
-      224.45584412271572
+      19.599612229021282,
+      226.4003877709787
      ],
      "x_dir": [
       1,
@@ -2144,6 +2144,125 @@
      "Hopper"
     ],
     "name": "Chute bore"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     17.47829188546164,
+     224.27906742741908
+    ],
+    "diameter": 24,
+    "height": 3,
+    "name": "Plate under the drop hole",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0.0,
+      19.599612229021282,
+      226.4003877709787
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0.0,
+      -0.7071067811865476,
+      0.7071067811865476
+     ]
+    },
+    "name": "Drop hole"
+   }
+  },
+  {
+   "command": "sketch.rectangle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "corner": [
+     7.5,
+     4.75
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Drop hole",
+    "distance": 8,
+    "name": "Drop hole, pocket shaped",
+    "direction": "symmetric",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     15.0,
+     10.230447378299523,
+     235.76955262170048
+    ],
+    "diameter": 2.6,
+    "height": 5.4,
+    "name": "Hood pilot 1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -15.0,
+     10.230447378299523,
+     235.76955262170048
+    ],
+    "diameter": 2.6,
+    "height": 5.4,
+    "name": "Hood pilot -1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
    }
   },
   {
@@ -2349,6 +2468,123 @@
     "operation": "cut",
     "targets": [
      "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0.0,
+      50.889087296526014,
+      202.88908729652601
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0.0,
+      -0.7071067811865476,
+      0.7071067811865476
+     ]
+    },
+    "name": "Hood outline"
+   }
+  },
+  {
+   "command": "sketch.rectangle.two_point",
+   "params": {
+    "p0": [
+     -24,
+     20
+    ],
+    "p1": [
+     24,
+     58
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hood outline",
+    "distance": 3,
+    "name": "Hood plate",
+    "direction": "negative",
+    "operation": "new",
+    "body_name": "Hood"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     50.818376618407356,
+     202.81837661840737
+    ],
+    "diameter": 89,
+    "height": 0.8,
+    "name": "Hood clearance over the disc",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hood"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     15.0,
+     13.76598128423226,
+     239.30508652763322
+    ],
+    "diameter": 3.4,
+    "height": 4,
+    "name": "Hood screw hole 1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hood"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -15.0,
+     13.76598128423226,
+     239.30508652763322
+    ],
+    "diameter": 3.4,
+    "height": 4,
+    "name": "Hood screw hole -1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hood"
     ]
    }
   },
@@ -3191,7 +3427,8 @@
    "command": "appearance.assign",
    "params": {
     "bodies": [
-     "ScreenFrame"
+     "ScreenFrame",
+     "Hood"
     ],
     "color": "#d9a441"
    }

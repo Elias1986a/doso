@@ -80,6 +80,15 @@
      "ScreenFrame"
     ]
    }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h10_hood.stl",
+    "bodies": [
+     "Hood"
+    ]
+   }
   }
  ]
 }

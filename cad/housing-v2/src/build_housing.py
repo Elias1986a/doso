@@ -168,7 +168,10 @@ for a in (1, -1):
     for b in (1, -1):
         p = along((15.5 * a, C[1], C[2]), U, 15.5 * b)
         cyl(f"Motor screw hole {a}{b}", along(p, N, -4), 3.4, 6, "cut", "Hopper", axis=N)
-H = along(C, U, 36.0)                                                            # drop hole, at the top of the pocket circle
+# The disc's 12 pockets are notches in its rim: 15 mm wide, from 34.2 mm radius out to the rim at 43 (read from 07_disc.step).
+# The drop hole in the plate is that shape and no bigger; the pipe widens to 20 mm below it.
+POCKET_R0, POCKET_R1, POCKET_W = 34.0, 43.5, 15.0
+H = along(C, U, (POCKET_R0 + POCKET_R1) / 2)                                     # drop hole, at the top of the pocket circle
 add("sketch.create", plane="YZ", name="Chute path")
 RHO = 28.0
 by = RHO * (1 - S); straight = H[1] - by
@@ -184,6 +187,12 @@ add("sketch.finish")
 for nm, pt, op in (("Chute pipe", [11, 0], "join"), ("Chute bore", [0, 0], "cut")):
     add("solid.sweep", sketch="Chute section", profiles=[{"point": pt}], path_sketch="Chute path", path=["l1", "a1", "l2"],
         operation=op, targets=["Hopper"], name=nm)
+cyl("Plate under the drop hole", along(H, N, -3), 24, 3, body="Hopper", axis=N)
+add("sketch.create", plane=dict(origin=list(H), x_dir=[1, 0, 0], y_dir=list(U)), name="Drop hole")
+add("sketch.rectangle.center", center=[0, 0], corner=[POCKET_W / 2, (POCKET_R1 - POCKET_R0) / 2])
+add("sketch.finish")
+extrude("Drop hole, pocket shaped", "Drop hole", 8, "cut", "Hopper", direction="symmetric")
+for sx in (1, -1): cyl(f"Hood pilot {sx}", along((15 * sx, C[1], C[2]), U, 52), 2.6, 5.4, "cut", "Hopper", axis=N)
 cyl("Pipe collar", (0, 0, FLOOR), 32, 2, body="Hopper")
 cyl("Pipe collar bore", (0, 0, FLOOR - 1), 20, 4, "cut", "Hopper")
 for sx in (1, -1):
@@ -192,6 +201,15 @@ for sx in (1, -1):
     cyl(f"Column screw head room {sx}", (POSTS[1][0] * sx, POSTS[1][1], FLOOR - 0.1), 7, 3.3, "cut", "Hopper")
     box(f"Lid magnet boss {sx}", min(30 * sx, 38 * sx), 4.4, 266, max(30 * sx, 38 * sx), 11, ZT, body="Hopper")
     cyl(f"Lid magnet pocket {sx}", (34 * sx, 7.7, ZT - 2.2), 6.2, 3, "cut", "Hopper")
+
+# ================================================================ HOOD (prints flat): roof over the top of the disc
+# With the hopper full, beans lie over the drop hole. The hood lets only the bean inside a pocket reach it.
+add("sketch.create", plane=dict(origin=list(along(C, N, 5.5)), x_dir=[1, 0, 0], y_dir=list(U)), name="Hood outline")
+add("sketch.rectangle.two_point", p0=[-24, 20], p1=[24, 58])
+add("sketch.finish")
+extrude("Hood plate", "Hood outline", 3, new="Hood", direction="negative")
+cyl("Hood clearance over the disc", along(C, N, 5.4), 89, 0.8, "cut", "Hood", axis=N)      # 0.7 mm above the disc
+for sx in (1, -1): cyl(f"Hood screw hole {sx}", along(along((15 * sx, C[1], C[2]), U, 52), N, 5), 3.4, 4, "cut", "Hood", axis=N)
 
 # ================================================================ COVERS (print top face down) and screen frame
 box("Board cover plate", -HW, YF, ZT, HW, 3.2, ZT + 3, new="BoardCover")
@@ -236,7 +254,7 @@ cyl("Cup for scale", (0, 0, PAD_TOP), 70, 95, new="Cup")
 
 COLORS = {"#e9e4da": ["Stand", "Head", "Lid", "BoardCover", "RailFrame", "BaseCover"], "#c9772e": ["Hopper"], "#f2c14e": ["Disc"],
           "#33373d": ["Motor", "Knob"], "#1f7a4d": ["Board"], "#2f6fb5": ["Battery"], "#101418": ["Screen"],
-          "#8a8f98": ["Pad"], "#c43c3c": ["LoadCell"], "#5aa9a3": ["Slide"], "#d9a441": ["ScreenFrame"]}
+          "#8a8f98": ["Pad"], "#c43c3c": ["LoadCell"], "#5aa9a3": ["Slide"], "#d9a441": ["ScreenFrame", "Hood"]}
 for col, bodies in COLORS.items(): add("appearance.assign", bodies=bodies, color=col)
 add("appearance.assign", bodies=["Cup"], color="#ffffff", opacity=0.25)
 if "--see-through" in sys.argv: add("appearance.assign", bodies=["Stand", "Head", "Lid", "BoardCover"], color="#e9e4da", opacity=0.3)
