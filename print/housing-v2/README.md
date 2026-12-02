@@ -1,0 +1,44 @@
+# Housing v2 print files
+
+Current print files for the tower housing around the Doso main board. Every file opens in the slicer lying on its print side, so do not rotate them.
+
+They are written by `cad/housing-v2/src/build_housing.py`, then `export_stl.json` and `orient_stl.py` in the same folder. Change the script, not the STL files.
+
+## Parts
+
+| File | Part | How it prints | Supports |
+| --- | --- | --- | --- |
+| `h01_stand` | Base and column in one piece | Floor down, 162 mm tall, 5 walls | None |
+| `h02_pad` | Scale pad | Top face down | None |
+| `h03_head` | Head: holds the board and the hopper piece | Floor down, 122 mm tall, 5 walls | Slicer's automatic supports: under the floor between the rails, the top of the screen window, the four peg pockets |
+| `h04_hopper` | Hopper piece: plate, disc recess, corner ramps, downpipe | Standing, as it sits in the machine | None |
+| `h05_hood` | Hood over the top of the disc | Top face down, pegs up | None |
+| `h06_board_cover` | Cover over the board | Top face down | None |
+| `h07_lid` | Hopper lid | Top face down | None |
+| `h08_screen_frame` | Carries the screen on the board | Board side down, pegs up | None |
+| `h09_disc` | The original Doso disc, meshed fresh from `cad/07_disc.step` | Flat, hub up | None |
+| `h10_slide_bean_vault` | Slide-on insert for a dose tube | Plate down, spout up | None |
+
+Material used so far: PETG, 0.2 mm layers.
+
+## The insert changes with the cup or tube
+
+`h10_slide_bean_vault` is cut for one container: a tube 125 mm tall (the Craiglyn Bean Vault, from the maker's page, not measured). Its spout ends 3 mm above the tube's rim.
+
+For a different tube, cup or jar, set `TUBE_H` in `build_housing.py` to its height in mm and rebuild. Only the insert changes. The head, the rails and the outlet stay the same, so one housing takes any number of inserts.
+
+The gap between the head's rails is 52 mm, so an insert's plate is 51.4 mm wide. An insert from the earlier stand design (100 mm wide) does not fit.
+
+## Print status
+
+| Part | Status |
+| --- | --- |
+| Hopper piece | Printed 2026-12-02, no supports, came out clean. Magnets press into its seats and hold |
+| Disc, hood, stand | Printed 2026-12-02, fit not yet reported |
+| Head, insert, pad, covers, screen frame | Not printed yet |
+
+## Not checked yet
+
+- The rear USB opening in the stand is a guess until the socket and magnetic nub are chosen.
+- The motor shaft is drawn 20 mm long. The disc's grub screws sit 14.5 mm up from the motor's face.
+- Magnets are 6 x 2 mm discs, eight in total.
