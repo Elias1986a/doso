@@ -1,0 +1,13 @@
+{
+ "commands": [
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/alt/h01_stand_usb_coupler.stl",
+    "bodies": [
+     "Stand"
+    ]
+   }
+  }
+ ]
+}

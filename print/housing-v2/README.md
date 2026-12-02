@@ -29,6 +29,14 @@ For a different tube, cup or jar, set `TUBE_H` in `build_housing.py` to its heig
 
 The gap between the head's rails is 52 mm, so an insert's plate is 51.4 mm wide. An insert from the earlier stand design (100 mm wide) does not fit.
 
+## Alternative: rear USB through a coupler
+
+`alt/h01_stand_usb_coupler.stl` is a second version of the stand, not a replacement. Its rear port is a 90 degree USB-C female-to-female coupler (11.5 mm wide, 14.1 mm short leg, 19.9 mm long leg). The short leg points out of the back and the long leg points up the column.
+
+The coupler comes up through the opening under the column, slides back between two spring arms and snaps in. Build it with `build_housing.py --usb-coupler`. The coupler's leg thickness is drawn as 7 mm and has not been measured. Not printed.
+
+The standard `h01_stand` keeps the first rear opening, which was drawn before a part was chosen.
+
 ## Print status
 
 | Part | Status |

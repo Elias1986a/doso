@@ -23,6 +23,7 @@ WALL = 2.4
 IW = HW - WALL                  # inner half width, 44.1
 YF, YR = -44.0, 85.0            # front and rear faces
 BATTERY = "--no-battery" not in sys.argv
+COUPLER = "--usb-coupler" in sys.argv      # alternative stand: rear USB through a 90 degree female-to-female coupler
 # Without the 18 mm deep battery holder the motor plug J2 is the deepest thing behind the board (16 mm with its wires),
 # so the board and the head's front wall can sit 4.5 mm nearer the pipe. The base keeps its length: the pad sets it.
 DF = 0.0 if BATTERY else 4.5
@@ -99,15 +100,33 @@ box("Tab slit", 14.1, 4.6, 1.5, 15.9, 28.4, 10, "cut", "Stand")
 POSTS = [(sx * (IW - 3.5), y) for sx in (1, -1) for y in (COL_Y + WALL + 3.5, YR - WALL - 3.5)]
 for i, (x, y) in enumerate(POSTS):
     box(f"Column post {i}", x - 3.5, y - 3.5, 4, x + 3.5, y + 3.5, ZH, body="Stand")      # top 8.2 mm is a peg into the head
-box("Service opening", -30, 60, -1, 30, 78, 5, "cut", "Stand")     # open underneath: the rear USB socket goes in here
+if not COUPLER: box("Service opening", -30, 60, -1, 30, 78, 5, "cut", "Stand")     # open underneath: the rear USB socket goes in here
 for sx in (1, -1):
     cyl(f"Cell screw {sx}", (3 * sx, 20, -1), 3.4, 7, "cut", "Stand")          # into the cell's M3 threads
     cyl(f"Cell screw head {sx}", (3 * sx, 20, -1), 6.2, 2.8, "cut", "Stand")
     cyl(f"Pad screw access {sx}", (3 * sx, -20, -1), 6.5, 5, "cut", "Stand")  # for the screws into the pad
-# rear USB: recess for a magnetic nub, socket of a panel extension behind it. All GUESS until the parts are chosen.
-box("USB shroud", -10, 74.6, 4, 10, YR - WALL, 14, body="Stand")
-box("USB nub recess", -8, 76.6, 5.5, 8, YR + 1, 12.5, "cut", "Stand")
-box("USB socket slot", -4.6, 74, 7.3, 4.6, 77, 10.7, "cut", "Stand")
+if not COUPLER:
+    # rear USB: recess for a magnetic nub, socket of a panel extension behind it. All GUESS: this is the stand as first printed.
+    box("USB shroud", -10, 74.6, 4, 10, YR - WALL, 14, body="Stand")
+    box("USB nub recess", -8, 76.6, 5.5, 8, YR + 1, 12.5, "cut", "Stand")
+    box("USB socket slot", -4.6, 74, 7.3, 4.6, 77, 10.7, "cut", "Stand")
+else:
+    # Alternative (Kingpin, 2026-12-02): a 90 degree USB-C female-to-female coupler, short leg out the back, long leg up the
+    # column. It comes up through the opening under the column, slides back between two spring arms and snaps in.
+    CW, C_SHORT, C_LONG = 11.5, 14.1, 19.9        # measured by Kingpin: width, short leg, long leg
+    CT = 7.0                                      # GUESS: thickness of each leg, not measured
+    ZB, PLAY = 4.5, 0.2                           # underside of the coupler; play each side
+    hw = CW / 2 + PLAY
+    box("Service opening", -30, 52.6, -1, 30, 80, 5, "cut", "Stand")
+    box("Coupler opening", -hw, YR - WALL - 1, ZB - PLAY, hw, YR + 1, ZB + CT + PLAY, "cut", "Stand")
+    for sx in (1, -1):
+        box(f"Coupler arm {sx}", min(hw * sx, (hw + 1.2) * sx), 69.5, 0, max(hw * sx, (hw + 1.2) * sx), YR - WALL, ZB + CT, body="Stand")
+        box(f"Coupler ledge {sx}", min((hw - 1.0) * sx, hw * sx), 71.5, 0, max((hw - 1.0) * sx, hw * sx), 80, ZB - 0.1, body="Stand")
+        box(f"Coupler hook {sx}", min((hw - 0.6) * sx, hw * sx), 69.5, ZB, max((hw - 0.6) * sx, hw * sx), YR - C_SHORT - 0.2, ZB + CT, body="Stand")
+        add("solid.chamfer", edges=[[(hw - 0.6) * sx, 69.5, ZB + CT / 2]], distance=0.5, body="Stand", name=f"Coupler hook lead-in {sx}")
+    box("Coupler short leg", -CW / 2, YR - C_SHORT, ZB, CW / 2, YR, ZB + CT, new="Coupler")
+    box("Coupler long leg", -CW / 2, YR - C_SHORT, ZB, CW / 2, YR - C_SHORT + CT, ZB + C_LONG, body="Coupler")
+    add("appearance.assign", bodies=["Coupler"], color="#33373d")
 
 # ================================================================ PAD (prints top face down) and base cover
 box("Pad plate", -40, -40, PAD_TOP - 3, 40, 40, PAD_TOP, new="Pad")
@@ -318,7 +337,7 @@ if __name__ == "__main__":
     script = OUT / "src" / "housing.json"
     script.write_text(json.dumps({"commands": cmds}, indent=1))
     res = OUT / "src" / "last-run.json"
-    name = "doso-housing-v2" + ("" if BATTERY else "-no-battery") + ("-exploded" if EXPLODED else "")
+    name = "doso-housing-v2" + ("" if BATTERY else "-no-battery") + ("-usb-coupler" if COUPLER else "") + ("-exploded" if EXPLODED else "")
     r = subprocess.run([CLI, "run", str(script), "--save", str(OUT / f"{name}.sc"), "--out", str(OUT / f"{name}.step"),
                         "--quiet", "--results", "--json-out", str(res)], capture_output=True, text=True)
     print("exit", r.returncode); print(r.stderr[-1500:])
