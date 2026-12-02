@@ -582,11 +582,45 @@
     "base": [
      0,
      0,
-     161.0
+     152.8
     ],
-    "diameter": 24.6,
-    "height": 5,
+    "diameter": 20.6,
+    "height": 20,
     "name": "Outlet hole",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     164.4
+    ],
+    "diameter": 37,
+    "height": 2,
+    "name": "Pipe locating ring",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     164.4
+    ],
+    "diameter": 32.5,
+    "height": 3,
+    "name": "Pipe locating ring bore",
     "operation": "cut",
     "targets": [
      "Head"
@@ -1708,7 +1742,7 @@
      "a1.end",
      [
       0,
-      162.0
+      164.4
      ]
     ]
    }
@@ -1956,10 +1990,10 @@
     "base": [
      0,
      0,
-     163.4
+     164.4
     ],
     "diameter": 20,
-    "height": 4,
+    "height": 3,
     "name": "Pipe collar bore",
     "operation": "cut",
     "targets": [
@@ -1983,6 +2017,21 @@
     "targets": [
      "Hopper"
     ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      34,
+      11,
+      266
+     ]
+    ],
+    "distance": 6.5,
+    "body": "Hopper",
+    "name": "Lid magnet boss gusset 1"
    }
   },
   {
@@ -2018,6 +2067,21 @@
     "targets": [
      "Hopper"
     ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      -34,
+      11,
+      266
+     ]
+    ],
+    "distance": 6.5,
+    "body": "Hopper",
+    "name": "Lid magnet boss gusset -1"
    }
   },
   {
