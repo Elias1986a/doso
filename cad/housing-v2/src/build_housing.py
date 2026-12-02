@@ -118,8 +118,12 @@ for sx in (1, -1): cyl(f"Pad pilot {sx}", (3 * sx, -20, 10.9), 2.6, 6, "cut", "P
 box("Head block", -HW, YFH, ZH, HW, YR, ZT, new="Head")
 box("Head cavity", -IW, YFH + WALL, FLOOR, IW, YR - WALL, ZT + 1, "cut", "Head")
 cyl("Outlet hole", (0, 0, ZC - 1), 20.6, 20, "cut", "Head")                    # the pipe ends on the floor; this hole carries on from its bore
-cyl("Pipe locating ring", (0, 0, FLOOR), 37, 2, body="Head")
-cyl("Pipe locating ring bore", (0, 0, FLOOR), 32.5, 3, "cut", "Head")
+# Socket for the pipe: the collar drops 3.5 mm into this ring with 0.15 mm play a side, guided in by a 45 degree lead-in.
+# It does the job of a stub through the floor, but leaves the piece with a flat bottom so it prints without support.
+SOCKET_H = 3.5
+cyl("Pipe socket", (0, 0, FLOOR), 39, SOCKET_H, body="Head")
+cyl("Pipe socket bore", (0, 0, FLOOR), 32.3, SOCKET_H + 1, "cut", "Head")
+add("solid.chamfer", edges=[[16.15, 0, FLOOR + SOCKET_H]], distance=1.2, body="Head", name="Pipe socket lead-in")
 # rails for the slide-on adapters and the block that sits on the column, all part of the head.
 # Printed floor down on these: the floor between the rails is a 77 mm bridge 6.6 mm above the bed (support from the bed).
 box("Column seat", -HW, COL_Y, ZC, HW, YR, ZH, body="Head")
@@ -210,8 +214,9 @@ add("sketch.rectangle.center", center=[0, 0], corner=[POCKET_W / 2, (POCKET_R1 -
 add("sketch.finish")
 extrude("Drop hole, pocket shaped", "Drop hole", 8, "cut", "Hopper", direction="symmetric")
 for sx in (1, -1): cyl(f"Hood peg socket {sx}", along(along((15 * sx, C[1], C[2]), U, 52), N, 1.4), 3.2, 4.2, "cut", "Hopper", axis=N)
-cyl("Pipe collar", (0, 0, FLOOR), 32, 2, body="Hopper")
-cyl("Pipe collar bore", (0, 0, FLOOR), 20, 3, "cut", "Hopper")
+cyl("Pipe collar", (0, 0, FLOOR), 32, 3.5, body="Hopper")
+cyl("Pipe collar bore", (0, 0, FLOOR), 20, 4.5, "cut", "Hopper")
+add("solid.chamfer", edges=[[16, 0, FLOOR]], distance=0.6, body="Hopper", name="Pipe collar entry")
 for sx in (1, -1):
     box(f"Lid magnet boss {sx}", min(30 * sx, 38 * sx), 4.4, 266, max(30 * sx, 38 * sx), 11.8, ZT, body="Hopper")
     add("solid.chamfer", edges=[[34 * sx, 11.8, 266]], distance=7.3, body="Hopper", name=f"Lid magnet boss gusset {sx}")   # prints without support

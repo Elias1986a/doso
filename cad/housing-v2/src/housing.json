@@ -601,9 +601,9 @@
      0,
      164.4
     ],
-    "diameter": 37,
-    "height": 2,
-    "name": "Pipe locating ring",
+    "diameter": 39,
+    "height": 3.5,
+    "name": "Pipe socket",
     "operation": "join",
     "targets": [
      "Head"
@@ -618,13 +618,28 @@
      0,
      164.4
     ],
-    "diameter": 32.5,
-    "height": 3,
-    "name": "Pipe locating ring bore",
+    "diameter": 32.3,
+    "height": 4.5,
+    "name": "Pipe socket bore",
     "operation": "cut",
     "targets": [
      "Head"
     ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      16.15,
+      0,
+      167.9
+     ]
+    ],
+    "distance": 1.2,
+    "body": "Head",
+    "name": "Pipe socket lead-in"
    }
   },
   {
@@ -2776,7 +2791,7 @@
      164.4
     ],
     "diameter": 32,
-    "height": 2,
+    "height": 3.5,
     "name": "Pipe collar",
     "operation": "join",
     "targets": [
@@ -2793,12 +2808,27 @@
      164.4
     ],
     "diameter": 20,
-    "height": 3,
+    "height": 4.5,
     "name": "Pipe collar bore",
     "operation": "cut",
     "targets": [
      "Hopper"
     ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      16,
+      0,
+      164.4
+     ]
+    ],
+    "distance": 0.6,
+    "body": "Hopper",
+    "name": "Pipe collar entry"
    }
   },
   {
