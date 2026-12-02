@@ -1,21 +1,58 @@
-# Doso firmware 0.22
+# Doso firmware 0.23
 
-For the ESP32-C3 SuperMini, wired as in [docs/wiring.md](../docs/wiring.md). One file: [`bean_doser/bean_doser.ino`](bean_doser/bean_doser.ino).
+One file, [`bean_doser/bean_doser.ino`](bean_doser/bean_doser.ino), builds for two sets of hardware. It picks by the chip it is compiled for (`DOSO_BOARD` overrides).
+
+| | Doso main board (`DOSO_BOARD 1`) | Original build (`DOSO_BOARD 0`) |
+| --- | --- | --- |
+| Controller | ESP32-S3-MINI-1 on the board | ESP32-C3 SuperMini, wired as in [docs/wiring.md](../docs/wiring.md) |
+| Scale | ADS1232, 500 g cell **under the cup**, 80 readings a second | HX711, 1 kg cell **under the hopper**, 10 readings a second |
+| A dose is | the weight the cup has gained | the weight the hopper has lost |
+| Screen | Waveshare 2.42" SSD1309 on SPI, turned 180° in firmware (`OLED_ROTATION`) | 0.96" SSD1306 or 1.3" SH1106 on I2C |
+| Motor driver | TMC2209 on the board, current set over its UART (`MOTOR_IRUN`); the 12 V supply is switched on for a dose and off 4 s after | TMC2209 module, current set by its trimmer |
+| Power | No switch: hold the knob 3 s (or menu > Power off) to switch off, press to switch on. Switches itself off after 10 minutes untouched | Slide switch |
+| PlatformIO | `pio run -e doso_main` | `pio run -e esp32c3` |
+| Arduino IDE board | `ESP32S3 Dev Module` | `ESP32C3 Dev Module` |
+
+The main board's pins follow `hardware/doso-main-board/board/PINMAP.md`. **The main board build has not run on hardware yet**: it compiles, and its logic has been run on a desktop against a stand-in for the board. See "First power-up of a main board" below.
+
+The rest of this page says "hopper" where the original build weighs; on the main board read "pad" or "cup".
 
 ## Flashing
 
 **Arduino IDE**
 
 1. Install the ESP32 board package and the **U8g2** library (olikraus).
-2. Board: `ESP32C3 Dev Module`. Set **USB CDC On Boot: Enabled**.
-3. Open `bean_doser/bean_doser.ino`, plug the ESP32 in over USB-C with the doser's switch **off**, and upload.
+2. Board: see the table. Set **USB CDC On Boot: Enabled**.
+3. Open `bean_doser/bean_doser.ino`, plug in over USB-C (original build: with the doser's switch **off**), and upload.
 
 **PlatformIO**
 
 ```
 cd firmware
-pio run -t upload
+pio run -e doso_main -t upload      # or -e esp32c3
 ```
+
+## What is different on the main board
+
+- **Idle screen.** The bottom line shows what stands on the pad instead of what is left in the hopper. The doser no longer knows how full the hopper is, so an empty hopper shows up as "No beans or jammed" after the usual rescue attempts.
+- **Cup taken away.** If the pad gets more than 5 g lighter during a dose it stops with "Cup moved or removed".
+- **Too heavy.** A dose that would take the pad past 450 g is refused (the cell is good for 500 g).
+- **Low battery.** On battery under 3.3 V it refuses to run the motor: "Battery low: charge". On USB it always runs.
+- **Battery symbol.** A flash beside it means charging, a small plug means on USB and charged.
+- **Menu.** "Zero empty pad" replaces "Zero empty hopper". "Contact check" is gone (nothing that moves sits on the scale). "Power off" is new.
+- **Charging current from USB** stays at the board's 500 mA default. The board cannot tell a strong charger from a weak port, so the firmware does not ask for more.
+
+## First power-up of a main board
+
+Nothing here has been checked on a real board. In this order, with a serial monitor open at 115200:
+
+1. **Screen.** It should show the idle screen the right way up. Upside down: set `OLED_ROTATION` to `U8G2_R0`. Shifted two pixels sideways: use the `NONAME2` screen type (comment at the screen definition).
+2. **Scale.** "SCALE NOT ANSWERING" on the idle screen means no readings arrive. Otherwise menu > Scale test: press on the pad, the number must go **up** and come back. If it goes down, the cell is mounted upside down or its two signal wires are swapped.
+3. **Calibrate** with the pad empty (menu > Calibrate).
+4. **Motor.** Menu > Purge. Type `?` in the serial monitor afterwards: the status says whether the motor driver answered over its UART. If it did not, the motor current is whatever the chip powers up with: do not go on until that is fixed. If Purge carries beans the wrong way round, set `DIR_FORWARD` to 0.
+5. **Knob.** If turning right lowers the dose, set `ENC_REVERSE` to 1.
+6. **Scale noise with the motor supply on.** Scale test, note the noise figure; start a Purge and stop it, and within 4 s (while the 12 V supply is still up) look again. The board's notes ask for this check.
+7. **Speed test**, then a few doses checked on your own scale and entered as feedback.
 
 The first upload goes by cable. After that, updates can go over Wi-Fi (below), which matters because the USB port is not reachable once the unit is closed.
 
@@ -100,7 +137,11 @@ This mode has had little testing on hardware. Keep the cable route available unt
 | `BATTERY_SENSE` | 1 | 0 hides the battery symbol when no divider is fitted |
 | `FAST_RPM` | 30 | Burst speed until **Speed test** has chosen one for your unit (that choice is stored and wins) |
 | `SLOW_RPM` | 20 | Speed of short and rescue moves |
-| `HX_SPS` | 10 | 80 if you set the HX711 RATE pin high: every weighing then takes half as long |
+| `HX_SPS` | 10 (main board: 80) | Original build: 80 if you set the HX711 RATE pin high: every weighing then takes half as long. Main board: the firmware sets the ADS1232's speed pin itself |
+| `MOTOR_IRUN` | 16 | Main board: motor current, 0 to 31. 16 is about 0.5 A. On battery the board can only promise the motor 0.4 A at 12 V, so measure before raising it |
+| `OLED_ROTATION` | `U8G2_R2` | Main board: the screen is mounted upside down. `U8G2_R0` for the other way up |
+| `ENC_REVERSE` | 0 | 1 if the knob counts the wrong way round |
+| `POWER_OFF_MS` | 600000 | Main board: switches itself off after this long untouched (10 minutes) |
 | `MAX_FIRST_BURST` | 132 | Longest first burst of a dose, in pockets. 48 gives the old behaviour |
 | `LIVE_GUARD_G` | 1.5 | A long burst stops early when the running scale already shows the dose within this many grams |
 | `TILTED_HOPPER` | 1 | Leave at 1 for the hopper in this repository |
@@ -139,5 +180,6 @@ The dose report also counts **weighings that went up**: weights at rest that cam
 
 ```
 g++ -O2 -std=c++17 -DSIM_HAS_FASTRPM -o sim firmware/sim/sim.cpp      # add -DHX_SPS=80 for the 80 SPS build
+                                                                     # add -DDOSO_BOARD=1 -DHX_SPS=80 for the main board (scale under the cup)
 ./sim --doses 200            # also: --target 30  --yield 0.10  --rpm 45  --cold  --speedtest  -v  -t
 ```
