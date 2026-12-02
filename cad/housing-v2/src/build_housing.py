@@ -202,8 +202,12 @@ for sx in (1, -1):
 add("sketch.create", plane=dict(origin=list(along(C, N, 5.5)), x_dir=[1, 0, 0], y_dir=list(U)), name="Hood outline")
 add("sketch.rectangle.two_point", p0=[-24, 20], p1=[24, 58])
 add("sketch.finish")
-extrude("Hood plate", "Hood outline", 3, new="Hood", direction="negative")
-cyl("Hood clearance over the disc", along(C, N, 5.4), 89, 0.8, "cut", "Hood", axis=N)      # 0.7 mm above the disc
+# The pockets are 5 mm deep (the disc's thickness) and a bean is 4 to 7 mm thick, so a fat bean stands up to 2 mm proud.
+# HOOD_GAP lets it pass and still stops a second bean riding on top. GUESS: tune on the first print.
+HOOD_GAP = 2.5
+extrude("Hood plate", "Hood outline", 5, new="Hood", direction="negative")
+cyl("Hood clearance over the disc", along(C, N, 5.4), 89, HOOD_GAP + 0.1, "cut", "Hood", axis=N)
+add("solid.chamfer", edges=[list(along(along(C, U, 20), N, 5.5 + HOOD_GAP))], distance=2, body="Hood", name="Hood entry slope")
 for sx in (1, -1): cyl(f"Hood peg {sx}", along(along((15 * sx, C[1], C[2]), U, 52), N, 1.6), 3.0, 4.0, body="Hood", axis=N)   # push fit, no screws
 
 # ================================================================ COVERS (print top face down) and screen frame
