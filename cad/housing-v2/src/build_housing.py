@@ -22,6 +22,11 @@ W = 93.0; HW = W / 2            # outer width; set by the 86 mm disc
 WALL = 2.4
 IW = HW - WALL                  # inner half width, 44.1
 YF, YR = -44.0, 85.0            # front and rear faces
+BATTERY = "--no-battery" not in sys.argv
+# Without the 18 mm deep battery holder the motor plug J2 is the deepest thing behind the board (16 mm with its wires),
+# so the board and the head's front wall can sit 4.5 mm nearer the pipe. The base keeps its length: the pad sets it.
+DF = 0.0 if BATTERY else 4.5
+YFH = YF + DF                   # front face of the head
 HB = 16.0                       # base height
 PAD_TOP = HB + 2.0              # pad stands 2 mm proud
 ZH = 162.0                      # underside of the head: pad top + 136 mm bay + 8.2 mm rails
@@ -33,7 +38,7 @@ S = math.sqrt(0.5)
 N = (0.0, S, S)                 # disc axis, pointing up and to the rear
 U = (0.0, -S, S)                # up the slope of the plate (toward the front)
 C = (0.0, 47.0, 199.0)          # disc centre on the plate's top face
-BOARD_Y = -34.1                 # front face of the board: wall 2.4 + screen 4.0 + frame 3.5
+BOARD_Y = YFH + 9.9              # front face of the board: wall 2.4 + screen 4.0 + frame 3.5
 BOARD_Z = 168.0                 # bottom edge of the board
 
 cmds = []
@@ -81,8 +86,8 @@ for i, y0 in enumerate((3, 26)): box(f"Tab holder {i}", 12, y0, 3, 18, y0 + 4, 9
 box("Tab slit", 14.1, 4.6, 1.5, 15.9, 28.4, 10, "cut", "Stand")
 POSTS = [(sx * (IW - 3.5), y) for sx in (1, -1) for y in (COL_Y + WALL + 3.5, YR - WALL - 3.5)]
 for i, (x, y) in enumerate(POSTS):
-    box(f"Column post {i}", x - 3.5, y - 3.5, 4, x + 3.5, y + 3.5, ZC, body="Stand")
-    cyl(f"Column post pilot {i}", (x, y, ZC - 12), 2.6, 13, "cut", "Stand")
+    box(f"Column post {i}", x - 3.5, y - 3.5, 4, x + 3.5, y + 3.5, ZH, body="Stand")      # top 8.2 mm is a peg into the head
+    cyl(f"Column post pilot {i}", (x, y, ZH - 14), 2.6, 15, "cut", "Stand")
 box("Service opening", -30, 60, -1, 30, 78, 5, "cut", "Stand")     # open underneath: the rear USB socket goes in here
 for sx in (1, -1):
     cyl(f"Cell screw {sx}", (3 * sx, 20, -1), 3.4, 7, "cut", "Stand")          # into the cell's M3 threads
@@ -99,40 +104,42 @@ box("Pad boss", -7, -24, 11, 7, -16, PAD_TOP - 3, body="Pad")
 for sx in (1, -1): cyl(f"Pad pilot {sx}", (3 * sx, -20, 10.9), 2.6, 6, "cut", "Pad")
 
 # ================================================================ HEAD (prints floor down)
-box("Head block", -HW, YF, ZH, HW, YR, ZT, new="Head")
-box("Head cavity", -IW, YF + WALL, FLOOR, IW, YR - WALL, ZT + 1, "cut", "Head")
+box("Head block", -HW, YFH, ZH, HW, YR, ZT, new="Head")
+box("Head cavity", -IW, YFH + WALL, FLOOR, IW, YR - WALL, ZT + 1, "cut", "Head")
 cyl("Outlet hole", (0, 0, ZH - 1), 24.6, 5, "cut", "Head")
 # rails for the slide-on adapters and the block that sits on the column, all part of the head.
 # Printed floor down on these: the floor between the rails is a 77 mm bridge 6.6 mm above the bed (support from the bed).
 box("Column seat", -HW, COL_Y, ZC, HW, YR, ZH, body="Head")
 for sx in (1, -1):
-    box(f"Rail skirt {sx}", min(38.5 * sx, HW * sx), YF, ZC, max(38.5 * sx, HW * sx), COL_Y, ZH, body="Head")
-    box(f"Rail ledge {sx}", min(35 * sx, 38.5 * sx), YF, ZC, max(35 * sx, 38.5 * sx), COL_Y, ZC + 3, body="Head")
+    box(f"Rail skirt {sx}", min(38.5 * sx, HW * sx), YFH, ZC, max(38.5 * sx, HW * sx), COL_Y, ZH, body="Head")
+    box(f"Rail ledge {sx}", min(35 * sx, 38.5 * sx), YFH, ZC, max(35 * sx, 38.5 * sx), COL_Y, ZC + 3, body="Head")
 box("Cable opening", -28, 58, ZC - 1, 28, 73, FLOOR + 1, "cut", "Head")
-for i, (x, y) in enumerate(POSTS): cyl(f"Column screw hole {i}", (x, y, ZC - 1), 3.4, 13, "cut", "Head")
+for i, (x, y) in enumerate(POSTS):
+    box(f"Peg socket {i}", x - 3.7, y - 3.7, ZC - 1, x + 3.7, y + 3.7, ZH, "cut", "Head")       # 0.2 mm play all round
+    cyl(f"Column screw hole {i}", (x, y, ZH - 1), 3.4, 5, "cut", "Head")
 for sx in (1, -1):
     x0, x1 = (30, IW) if sx > 0 else (-IW, -30)
-    box(f"Board shelf {sx}", x0, YF + WALL, FLOOR, x1, -22, BOARD_Z, body="Head")              # bottom edge of the board sits here
-    box(f"Board front stop {sx}", x0, YF + WALL, BOARD_Z, x1, BOARD_Y, BOARD_Z + 4, body="Head")
+    box(f"Board shelf {sx}", x0, YFH + WALL, FLOOR, x1, -22 + DF, BOARD_Z, body="Head")              # bottom edge of the board sits here
+    box(f"Board front stop {sx}", x0, YFH + WALL, BOARD_Z, x1, BOARD_Y, BOARD_Z + 4, body="Head")
     box(f"Board keeper bump {sx}", min(30 * sx, 40 * sx), BOARD_Y + 1.8, BOARD_Z, max(30 * sx, 40 * sx), BOARD_Y + 2.8, BOARD_Z + 0.6, body="Head")
     g0, g1 = (40.5, IW) if sx > 0 else (-IW, -40.5)                                           # side guides; 0.5 mm play
     if sx > 0:                                                                               # gap for the screen cable at the notch
-        box("Board guide R low", g0, BOARD_Y, BOARD_Z, g1, -22, BOARD_Z + 27, body="Head")
-        box("Board guide R high", g0, BOARD_Y, BOARD_Z + 46, g1, -22, BOARD_Z + 90, body="Head")
+        box("Board guide R low", g0, BOARD_Y, BOARD_Z, g1, -22 + DF, BOARD_Z + 27, body="Head")
+        box("Board guide R high", g0, BOARD_Y, BOARD_Z + 46, g1, -22 + DF, BOARD_Z + 90, body="Head")
     else:
-        box("Board guide L", g0, BOARD_Y, BOARD_Z, g1, -22, BOARD_Z + 90, body="Head")
+        box("Board guide L", g0, BOARD_Y, BOARD_Z, g1, -22 + DF, BOARD_Z + 90, body="Head")
     b0, b1 = (36.1, IW) if sx > 0 else (-IW, -36.1)
-    box(f"Cover magnet boss {sx}", b0, YF + WALL, 262, b1, -35, ZT, body="Head")
-    add("solid.chamfer", edges=[[36.1 * sx, -38.3, 262]], distance=7.9, body="Head", name=f"Cover magnet boss gusset {sx}")
-    cyl(f"Cover magnet pocket {sx}", (40.1 * sx, -38.3, ZT - 2.2), 6.2, 3, "cut", "Head")
+    box(f"Cover magnet boss {sx}", b0, YFH + WALL, 262, b1, -35 + DF, ZT, body="Head")
+    add("solid.chamfer", edges=[[36.1 * sx, -38.3 + DF, 262]], distance=7.9, body="Head", name=f"Cover magnet boss gusset {sx}")
+    cyl(f"Cover magnet pocket {sx}", (40.1 * sx, -38.3 + DF, ZT - 2.2), 6.2, 3, "cut", "Head")
 # screen window: the module's viewing area (57.01 x 29.49) plus 0.25 all round. The module is drawn turned 180 degrees
 # (plug toward the board's cable notch), so the viewing area sits 3.93 mm below the module's centre.
 MOD_ZC = BOARD_Z + (29.5 + 69.0) / 2
 WIN_ZC = MOD_ZC - 3.93
-box("Screen window", -28.75, YF - 1, WIN_ZC - 15, 28.75, YF + WALL + 1, WIN_ZC + 15, "cut", "Head")
+box("Screen window", -28.75, YFH - 1, WIN_ZC - 15, 28.75, YFH + WALL + 1, WIN_ZC + 15, "cut", "Head")
 KNOB_Z = BOARD_Z + 14
-cyl("Knob hole", (0, YF - 1, KNOB_Z), 9.5, 5, "cut", "Head", axis=(0, 1, 0))
-cyl("Knob recess", (0, YF - 1, KNOB_Z), 24, 2.2, "cut", "Head", axis=(0, 1, 0))     # shaft stands 5.1 mm proud of the face
+cyl("Knob hole", (0, YFH - 1, KNOB_Z), 9.5, 5, "cut", "Head", axis=(0, 1, 0))
+cyl("Knob recess", (0, YFH - 1, KNOB_Z), 24, 2.2, "cut", "Head", axis=(0, 1, 0))     # shaft stands 5.1 mm proud of the face
 # rails that carry the hopper piece along both side walls; it lowers in and stays by its own weight, no screws
 UND = lambda y: 241.76 - y                                                        # underside of the plate
 for sx in (1, -1):
@@ -200,24 +207,24 @@ cyl("Hood clearance over the disc", along(C, N, 5.4), 89, 0.8, "cut", "Hood", ax
 for sx in (1, -1): cyl(f"Hood peg {sx}", along(along((15 * sx, C[1], C[2]), U, 52), N, 1.6), 3.0, 4.0, body="Hood", axis=N)   # push fit, no screws
 
 # ================================================================ COVERS (print top face down) and screen frame
-box("Board cover plate", -HW, YF, ZT, HW, 3.2, ZT + 3, new="BoardCover")
+box("Board cover plate", -HW, YFH, ZT, HW, 3.2, ZT + 3, new="BoardCover")
 box("Board cover lip", -43.9, -0.4, ZT - 4, 43.9, 1.8, ZT, body="BoardCover")
 for sx in (1, -1):
-    box(f"Board lock finger {sx}", min(30 * sx, 40 * sx), BOARD_Y + 1.7, BOARD_Z + 91, max(30 * sx, 40 * sx), -22.6, ZT, body="BoardCover")
-    cyl(f"Board cover magnet pocket {sx}", (40.1 * sx, -38.3, ZT - 0.1), 6.2, 2.3, "cut", "BoardCover")
+    box(f"Board lock finger {sx}", min(30 * sx, 40 * sx), BOARD_Y + 1.7, BOARD_Z + 91, max(30 * sx, 40 * sx), -22.6 + DF, ZT, body="BoardCover")
+    cyl(f"Board cover magnet pocket {sx}", (40.1 * sx, -38.3 + DF, ZT - 0.1), 6.2, 2.3, "cut", "BoardCover")
 box("Lid plate", -HW, 3.2, ZT, HW, YR, ZT + 3, new="Lid")
 box("Lid front lip", -29, 4.6, ZT - 4, 29, 6.6, ZT, body="Lid")
 box("Lid rear lip", -43.9, YR - WALL - 2.2, ZT - 4, 43.9, YR - WALL - 0.2, ZT, body="Lid")
 for sx in (1, -1): cyl(f"Lid magnet pocket {sx}", (34 * sx, 7.7, ZT - 0.1), 6.2, 2.3, "cut", "Lid")
 # screen frame: holds the Waveshare module 3.5 mm off the board, screwed to the board's two top mounting holes
-FY0, FY1 = YF + WALL + 4.0, BOARD_Y
+FY0, FY1 = YFH + WALL + 4.0, BOARD_Y
 box("Screen frame ring", -30.75, FY0, MOD_ZC - 19.75, 30.75, FY1, MOD_ZC + 19.75, new="ScreenFrame")
 box("Screen frame opening", -24.75, FY0 - 1, MOD_ZC - 13.75, 24.75, FY1 + 1, MOD_ZC + 13.75, "cut", "ScreenFrame")
 box("Screen plug relief", 22, FY0 - 1, MOD_ZC - 9, 31, FY1 + 1, MOD_ZC + 7, "cut", "ScreenFrame")     # GUESS: plug position scaled from the drawing
 for sx in (1, -1):
     for sz in (1, -1):
         cyl(f"Screen peg {sx}{sz}", (27.75 * sx, FY0, MOD_ZC + 16.25 * sz), 2.3, 2.5, body="ScreenFrame", axis=(0, -1, 0))
-    box(f"Screen frame ear {sx}", min(14 * sx, 40 * sx), YF + WALL, MOD_ZC + 19.75 - 0.01, max(14 * sx, 40 * sx), FY1, BOARD_Z + 90, body="ScreenFrame")
+    box(f"Screen frame ear {sx}", min(14 * sx, 40 * sx), YFH + WALL, MOD_ZC + 19.75 - 0.01, max(14 * sx, 40 * sx), FY1, BOARD_Z + 90, body="ScreenFrame")
     cyl(f"Holder post relief {sx}", (27.6 * sx, FY1 + 0.1, BOARD_Z + 72.5), 4, 2.4, "cut", "ScreenFrame", axis=(0, -1, 0))
     cyl(f"Holder pin relief {sx}", (35.8 * sx, FY1 + 0.1, BOARD_Z + 72.5), 4, 2.6, "cut", "ScreenFrame", axis=(0, -1, 0))
     cyl(f"Ear pilot {sx}", (36.5 * sx, FY1 + 0.1, BOARD_Z + 86.5), 2.6, 7, "cut", "ScreenFrame", axis=(0, -1, 0))
@@ -227,10 +234,10 @@ REF = ["LoadCell", "TabBoard", "Board", "Battery", "Screen", "Knob", "Disc", "Mo
 box("Load cell TAL221", -6, -23.5, 5, 6, 23.5, 11, new="LoadCell")
 box("Tab board", 14.2, 5, 1.5, 15.8, 27, 13.5, new="TabBoard")
 box("Main board", -40, BOARD_Y, BOARD_Z, 40, BOARD_Y + 1.6, BOARD_Z + 90, new="Board")
-box("18650 holder", -38.5, BOARD_Y + 1.6, BOARD_Z + 62.15, 38.5, BOARD_Y + 19.6, BOARD_Z + 82.85, new="Battery")
-box("OLED module", -30.75, YF + WALL, MOD_ZC - 19.75, 30.75, FY0, MOD_ZC + 19.75, new="Screen")
+if BATTERY: box("18650 holder", -38.5, BOARD_Y + 1.6, BOARD_Z + 62.15, 38.5, BOARD_Y + 19.6, BOARD_Z + 82.85, new="Battery")
+box("OLED module", -30.75, YFH + WALL, MOD_ZC - 19.75, 30.75, FY0, MOD_ZC + 19.75, new="Screen")
 cyl("Knob shaft", (0, BOARD_Y, KNOB_Z), 6, 15, new="Knob", axis=(0, -1, 0))
-cyl("Knob cap", (0, YF + 0.7, KNOB_Z), 22, 9, body="Knob", axis=(0, -1, 0))
+cyl("Knob cap", (0, YFH + 0.7, KNOB_Z), 22, 9, body="Knob", axis=(0, -1, 0))
 cyl("Disc 86 mm", along(C, N, 0.5), 86, 5, new="Disc", axis=N)
 # the existing disc (cad/07_disc.step): 12 pockets cut into the rim, and a hub for the motor shaft
 cyl("Disc hub", along(C, N, 5.5), 16, 11, body="Disc", axis=N)
@@ -246,16 +253,17 @@ add("sketch.finish")
 extrude("Motor 17HS08", "Motor face", 21.5, new="Motor")
 cyl("Motor shaft", along(C, N, -3), 5, 20, body="Motor", axis=N)          # GUESS: 20 mm shaft; the hub's grub screws sit 14.5 mm up it
 cyl("Disc bore", along(C, N, -1), 5.2, 20, "cut", "Disc", axis=N)
-box("Slide plate", -38.2, YF, ZH - 4.9, 38.2, COL_Y - 0.3, ZH - 1.9, new="Slide")
+box("Slide plate", -38.2, YFH, ZH - 4.9, 38.2, COL_Y - 0.3, ZH - 1.9, new="Slide")
 cyl("Slide spout", (0, 0, 120), 21.2, ZH - 4.9 - 120 + 0.5, body="Slide")
 cyl("Slide bore", (0, 0, 119), 18, 46, "cut", "Slide")
 cyl("Cup for scale", (0, 0, PAD_TOP), 70, 95, new="Cup")
 
 COLORS = {"#e9e4da": ["Stand", "Head", "Lid", "BoardCover"], "#c9772e": ["Hopper"], "#f2c14e": ["Disc"],
-          "#33373d": ["Motor", "Knob"], "#1f7a4d": ["Board", "TabBoard"], "#2f6fb5": ["Battery"], "#101418": ["Screen"],
+          "#33373d": ["Motor", "Knob"], "#1f7a4d": ["Board", "TabBoard"], "#101418": ["Screen"],
           "#8a8f98": ["Pad"], "#c43c3c": ["LoadCell"], "#5aa9a3": ["Slide"], "#d9a441": ["ScreenFrame", "Hood"]}
 for col, bodies in COLORS.items(): add("appearance.assign", bodies=bodies, color=col)
 add("appearance.assign", bodies=["Cup"], color="#ffffff", opacity=0.25)
+if BATTERY: add("appearance.assign", bodies=["Battery"], color="#2f6fb5")
 if "--see-through" in sys.argv: add("appearance.assign", bodies=["Stand", "Head", "Lid", "BoardCover"], color="#e9e4da", opacity=0.3)
 EXPLODED = "--exploded" in sys.argv
 if EXPLODED:                                   # picture only: parts pulled apart, written to its own file
@@ -263,7 +271,7 @@ if EXPLODED:                                   # picture only: parts pulled apar
     mv(["Pad"], (0, 0, 28)); mv(["LoadCell", "TabBoard"], (0, 0, 12))
     mv(["Slide"], (0, -80, 50)); mv(["Head"], (0, 0, 50))
     mv(["Hopper"], (0, 0, 175)); mv(["Motor"], (0, 0, 175)); mv(["Disc"], along((0, 0, 175), N, 28)); mv(["Hood"], along((0, 0, 175), N, 60))
-    mv(["Board", "Battery"], (0, -75, 50)); mv(["ScreenFrame"], (0, -95, 50)); mv(["Screen"], (0, -112, 50)); mv(["Knob"], (0, -125, 50))
+    mv(["Board", "Battery"] if BATTERY else ["Board"], (0, -75, 50)); mv(["ScreenFrame"], (0, -95, 50)); mv(["Screen"], (0, -112, 50)); mv(["Knob"], (0, -125, 50))
     mv(["BoardCover"], (0, -20, 255)); mv(["Lid"], (0, 20, 262))
     add("browser.visibility", visible=False, items=["Cup"])
 add("browser.visibility", visible=False, folder="sketches")
@@ -274,7 +282,7 @@ if __name__ == "__main__":
     script = OUT / "src" / "housing.json"
     script.write_text(json.dumps({"commands": cmds}, indent=1))
     res = OUT / "src" / "last-run.json"
-    name = "doso-housing-v2-exploded" if EXPLODED else "doso-housing-v2"
+    name = "doso-housing-v2" + ("" if BATTERY else "-no-battery") + ("-exploded" if EXPLODED else "")
     r = subprocess.run([CLI, "run", str(script), "--save", str(OUT / f"{name}.sc"), "--out", str(OUT / f"{name}.step"),
                         "--quiet", "--results", "--json-out", str(res)], capture_output=True, text=True)
     print("exit", r.returncode); print(r.stderr[-1500:])
