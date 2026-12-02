@@ -1,4 +1,4 @@
-# Doso firmware 0.23
+# Doso firmware 0.24
 
 One file, [`bean_doser/bean_doser.ino`](bean_doser/bean_doser.ino), builds for two sets of hardware. It picks by the chip it is compiled for (`DOSO_BOARD` overrides).
 
@@ -32,10 +32,25 @@ cd firmware
 pio run -e doso_main -t upload      # or -e esp32c3
 ```
 
+## Manual and auto mode (main board)
+
+Three presses of the knob switch between the two; the top line of the idle screen says which.
+
+- **MANUAL**: put a cup on the pad and press. This is how every earlier version worked.
+- **AUTO**: put a cup on the empty pad and the dose starts by itself, about a second after you let go. Anything between 5 and 300 g counts as a cup. Afterwards the cup has to come off before the next one can start a dose, so a full cup left standing never gets a second helping. Switching to AUTO with a cup already on the pad does not start one either. A press still stops a dose, and a press with a cup on the pad still starts one.
+
+In both modes:
+
+- **Cup lifted during a dose**: the disc stops and the screen shows PAUSED. Put the cup back and it carries on by itself; it weighs the cup again, so what is in it is counted exactly. If a different or emptied cup comes back it carries on from the count it had. A press also carries on, a hold ends the dose there, and after 60 seconds without the cup it ends by itself. Beans that fell on the bare pad in the half second before it stopped are weighed with the cup when it comes back: brush them off first.
+- **Hopper empty during a dose**: after the usual rescue attempts the screen shows "PAUSED, no beans: refill". Refill and press, and it finishes the dose from the count it had. It waits 5 minutes.
+- **Empty pad keeps itself at zero**: within 1 g of zero it is slowly pulled to zero, so drift cannot look like a cup.
+
+The doser switches itself off after 10 minutes untouched, and a cup cannot wake it: press the knob first.
+
 ## What is different on the main board
 
 - **Idle screen.** The bottom line shows what stands on the pad instead of what is left in the hopper. The doser no longer knows how full the hopper is, so an empty hopper shows up as "No beans or jammed" after the usual rescue attempts.
-- **Cup taken away.** If the pad gets more than 5 g lighter during a dose it stops with "Cup moved or removed".
+- **Cup taken away.** If the pad gets more than 5 g lighter during a dose, the dose pauses (see above).
 - **Too heavy.** A dose that would take the pad past 450 g is refused (the cell is good for 500 g).
 - **Low battery.** On battery under 3.3 V it refuses to run the motor: "Battery low: charge". On USB it always runs.
 - **Battery symbol.** A flash beside it means charging, a small plug means on USB and charged.
@@ -63,6 +78,7 @@ The first upload goes by cable. After that, updates can go over Wi-Fi (below), w
 | Turn | Set the dose in 0.1 g steps |
 | Press | Start, or stop a running dose |
 | Double press | Next of three saved presets |
+| Three presses | Main board: MANUAL / AUTO |
 | Hold | Menu |
 | Turn, right after a dose | Enter what your own scale shows for that dose (see Feedback) |
 
