@@ -95,6 +95,8 @@ const int PIN_HX_DT = 38, PIN_HX_SCK = 39;          // ADS1232 DRDY/DOUT and SCL
 const int PIN_SCALE_PDWN = 40, PIN_SCALE_SPEED = 41, PIN_SCALE_A0 = 42;   // ADS1232 power-down (low = off), 80/10 readings per second, cell 1/2
 const int PIN_STEP = 12, PIN_DIR = 11, PIN_EN = 16; // TMC2209 (EN is active low)
 const int PIN_DRV_TX = 13, PIN_DRV_RX = 14, PIN_DRV_DIAG = 15;   // TMC2209 one-wire UART (TX through 1k on the board) and DIAG
+const int PIN_SCALE_PWR = -1;                       // load cell supply switch (high = on). -1 = not on this board: the supply is always on.
+                                                    // A planned board change puts it on GPIO37: set 37 here once PINMAP.md says it landed
 const int PIN_BOOST_EN = 10;                        // high = 12 V motor supply on
 const int PIN_ENC_A = 17, PIN_ENC_B = 18, PIN_ENC_SW = 21;   // knob; the push also wakes the board from power-off
 const int PIN_VBAT = 1;                             // battery voltage through two equal resistors
@@ -325,6 +327,7 @@ static void scaleBegin() {                   // ADS1232 datasheet figure 8-6: PD
   pinMode(PIN_SCALE_PDWN, OUTPUT);  digitalWrite(PIN_SCALE_PDWN, LOW);
   pinMode(PIN_SCALE_SPEED, OUTPUT); digitalWrite(PIN_SCALE_SPEED, HX_SPS >= 40 ? HIGH : LOW);
   pinMode(PIN_SCALE_A0, OUTPUT);    digitalWrite(PIN_SCALE_A0, LOW);      // cell 1 (the plug marked CELL 1)
+  if (PIN_SCALE_PWR >= 0) { pinMode(PIN_SCALE_PWR, OUTPUT); digitalWrite(PIN_SCALE_PWR, HIGH); delay(5); }   // cell supply first, then the chip
   delay(2);
   digitalWrite(PIN_SCALE_PDWN, HIGH); delayMicroseconds(40);
   digitalWrite(PIN_SCALE_PDWN, LOW);  delayMicroseconds(40);
@@ -743,6 +746,7 @@ void powerOff() {
   while (digitalRead(PIN_ENC_SW) == LOW || millis() - t0 < 800) delay(10);   // let go first, or it would wake at once
   oled.setPowerSave(1);
   digitalWrite(PIN_SCALE_PDWN, LOW);                                       // ADS1232 off (the pin is also pulled low on the board)
+  if (PIN_SCALE_PWR >= 0) digitalWrite(PIN_SCALE_PWR, LOW);                // then the cell's supply
   rtc_gpio_pullup_en((gpio_num_t)PIN_ENC_SW); rtc_gpio_pulldown_dis((gpio_num_t)PIN_ENC_SW);
   esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_ENC_SW, 0);
   esp_deep_sleep_start();
