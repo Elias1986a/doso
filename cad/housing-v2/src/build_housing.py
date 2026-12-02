@@ -66,6 +66,16 @@ def extrude(name, sketch, dist, op="join", body=None, new=None, direction=None):
     if new: p.update(operation="new", body_name=new)
     else:   p.update(operation=op, targets=[body])
     add("solid.extrude", **p)
+# Magnet seat with crush ribs: a 6 x 2 mm disc magnet presses in and four thin ribs deform to grip it.
+MAG_D, MAG_POCKET, MAG_GRIP, MAG_RIB, MAG_DEPTH = 6.0, 6.4, 5.8, 0.6, 2.2     # pocket is loose; ribs leave 5.8 mm, 0.1 mm crush each side
+def magnet_seat(name, body, x, y, z0, z1):
+    """Pocket from z0 to z1 (open at whichever end leaves the body) with four crush ribs."""
+    cyl(f"{name} pocket", (x, y, min(z0, z1)), MAG_POCKET, abs(z1 - z0), "cut", body)
+    lo, hi = sorted((z0, z1))
+    r0, r1, w = MAG_GRIP / 2, MAG_POCKET / 2 + 0.2, MAG_RIB / 2
+    for i, (dx, dy) in enumerate(((1, 0), (-1, 0), (0, 1), (0, -1))):
+        if dx: box(f"{name} rib {i}", x + min(dx * r0, dx * r1), y - w, lo, x + max(dx * r0, dx * r1), y + w, hi, body=body)
+        else:  box(f"{name} rib {i}", x - w, y + min(dy * r0, dy * r1), lo, x + w, y + max(dy * r0, dy * r1), hi, body=body)
 def along(p, v, t): return tuple(a + b * t for a, b in zip(p, v))
 def mirror2(f):
     for sx in (1, -1): f(sx)
@@ -137,9 +147,9 @@ for sx in (1, -1):
     else:
         box("Board guide L", g0, BOARD_Y, BOARD_Z, g1, -22 + DF, BOARD_Z + 90, body="Head")
     b0, b1 = (36.1, IW) if sx > 0 else (-IW, -36.1)
-    box(f"Cover magnet boss {sx}", b0, YFH + WALL, 262, b1, -35 + DF, ZT, body="Head")
+    box(f"Cover magnet boss {sx}", b0, YFH + WALL, 262, b1, -34.3 + DF, ZT, body="Head")
     add("solid.chamfer", edges=[[36.1 * sx, -38.3 + DF, 262]], distance=7.9, body="Head", name=f"Cover magnet boss gusset {sx}")
-    cyl(f"Cover magnet pocket {sx}", (40.1 * sx, -38.3 + DF, ZT - 2.2), 6.2, 3, "cut", "Head")
+    magnet_seat(f"Cover magnet {sx}", "Head", 40.1 * sx, -38.3 + DF, ZT - MAG_DEPTH, ZT)
 # screen window: the module's viewing area (57.01 x 29.49) plus 0.25 all round. The module is drawn turned 180 degrees
 # (plug toward the board's cable notch), so the viewing area sits 3.93 mm below the module's centre.
 MOD_ZC = BOARD_Z + (29.5 + 69.0) / 2
@@ -201,9 +211,9 @@ for sx in (1, -1): cyl(f"Hood peg socket {sx}", along(along((15 * sx, C[1], C[2]
 cyl("Pipe collar", (0, 0, FLOOR), 32, 2, body="Hopper")
 cyl("Pipe collar bore", (0, 0, FLOOR), 20, 3, "cut", "Hopper")
 for sx in (1, -1):
-    box(f"Lid magnet boss {sx}", min(30 * sx, 38 * sx), 4.4, 266, max(30 * sx, 38 * sx), 11, ZT, body="Hopper")
-    add("solid.chamfer", edges=[[34 * sx, 11, 266]], distance=6.5, body="Hopper", name=f"Lid magnet boss gusset {sx}")   # prints without support
-    cyl(f"Lid magnet pocket {sx}", (34 * sx, 7.7, ZT - 2.2), 6.2, 3, "cut", "Hopper")
+    box(f"Lid magnet boss {sx}", min(30 * sx, 38 * sx), 4.4, 266, max(30 * sx, 38 * sx), 11.8, ZT, body="Hopper")
+    add("solid.chamfer", edges=[[34 * sx, 11.8, 266]], distance=7.3, body="Hopper", name=f"Lid magnet boss gusset {sx}")   # prints without support
+    magnet_seat(f"Lid magnet {sx}", "Hopper", 34 * sx, 7.7, ZT - MAG_DEPTH, ZT)
 
 # ================================================================ HOOD (prints flat): roof over the top of the disc
 # With the hopper full, beans lie over the drop hole. The hood lets only the bean inside a pocket reach it.
@@ -223,11 +233,11 @@ box("Board cover plate", -HW, YFH, ZT, HW, 3.2, ZT + 3, new="BoardCover")
 box("Board cover lip", -43.9, -0.4, ZT - 4, 43.9, 1.8, ZT, body="BoardCover")
 for sx in (1, -1):
     box(f"Board lock finger {sx}", min(30 * sx, 40 * sx), BOARD_Y + 1.7, BOARD_Z + 91, max(30 * sx, 40 * sx), -22.6 + DF, ZT, body="BoardCover")
-    cyl(f"Board cover magnet pocket {sx}", (40.1 * sx, -38.3 + DF, ZT - 0.1), 6.2, 2.3, "cut", "BoardCover")
+    magnet_seat(f"Board cover magnet {sx}", "BoardCover", 40.1 * sx, -38.3 + DF, ZT, ZT + MAG_DEPTH)
 box("Lid plate", -HW, 3.2, ZT, HW, YR, ZT + 3, new="Lid")
 box("Lid front lip", -29, 4.6, ZT - 4, 29, 6.6, ZT, body="Lid")
 box("Lid rear lip", -43.9, YR - WALL - 2.2, ZT - 4, 43.9, YR - WALL - 0.2, ZT, body="Lid")
-for sx in (1, -1): cyl(f"Lid magnet pocket {sx}", (34 * sx, 7.7, ZT - 0.1), 6.2, 2.3, "cut", "Lid")
+for sx in (1, -1): magnet_seat(f"Lid top magnet {sx}", "Lid", 34 * sx, 7.7, ZT, ZT + MAG_DEPTH)
 # screen frame: holds the Waveshare module 3.5 mm off the board, screwed to the board's two top mounting holes
 FY0, FY1 = YFH + WALL + 4.0, BOARD_Y
 box("Screen frame ring", -30.75, FY0, MOD_ZC - 19.75, 30.75, FY1, MOD_ZC + 19.75, new="ScreenFrame")
