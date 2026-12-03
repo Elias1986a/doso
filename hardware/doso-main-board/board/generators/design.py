@@ -726,15 +726,16 @@ assert all(c['mpn'] or not c['bom'] for c in COMPONENTS), [c['ref'] for c in COM
 # Parts that are not soldered to the board. 'bom' = PCBWay buys it with the rest and ships it loose (or
 # fits it, see the note); 'outside' = bought by hand.
 EXTERNAL = [
-    dict(item='Load cell', mpn='SEN-14728', mfr='SparkFun', how='bom', qty=1,
-         desc='TAL221 mini straight bar load cell, 500 g, four flying leads',
-         note='Mouser stock 2026-12-01: 69. Leads are soldered to W1 to W4 on the snap-off tab. Wire colours and the '
-              '1 kg sibling were NOT confirmed from a datasheet (the usual bar-cell colours are red E+, black E-, '
-              'white A-, green A+): confirm before the order'),
-    dict(item='Load cell cable', mpn='not chosen', mfr='', how='outside', qty=1,
-         desc='JST PH 4-circuit cable, socket to socket, pin 1 to pin 1, about 150 mm (tab J7 to CELL 1)',
-         note='no ready-made part was found in stock at Mouser on 2026-12-01; JST PHR-4 housings (2,109) and crimped '
-              'leads are. J7 and J3 have the same pin order, so a cable that reverses the pins must not be used'),
+    dict(item='Load cell', mpn='SEN-14728', mfr='SparkFun', how='outside', qty=1,
+         desc='TAL221 mini straight bar load cell, 500 g, four flying leads (110 mm, bare ends)',
+         note='Kingpin 2026-12-03: bought by him, not by PCBWay, and not soldered to the tab. He crimps a JST PH '
+              '4-way plug onto the leads: pin 1 red E+, 2 green A+, 3 white A-, 4 black E- (colours from the '
+              'SparkFun product page, read 2026-12-03). The tab stays on the board as a solder fallback. '
+              'The 1 kg sibling was not confirmed'),
+    dict(item='Load cell cable', mpn='made by hand', mfr='', how='outside', qty=1,
+         desc='JST PH 4-circuit extension, pin 1 to pin 1, about 150 mm (the cell\'s own PH plug to CELL 1, J3)',
+         note='made by Kingpin from a PH crimp kit; the cell\'s own leads are 110 mm and do not reach. '
+              'A cable that reverses the pins must not be used'),
     dict(item='Screen cable', mpn='15134-0701', mfr='Molex', how='outside', qty=1,
          desc='PicoBlade 7-circuit cable assembly, socket to socket, 100 mm',
          note='Mouser stock 2026-12-01: 2,294 (150 mm 15134-0702: 1,981). Whether it wires pin 1 to pin 1 or reversed '

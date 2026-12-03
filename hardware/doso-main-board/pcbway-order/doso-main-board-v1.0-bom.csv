@@ -58,4 +58,3 @@ Item,Designator,Qty,Manufacturer,Mfg Part #,Description / Value,Package / Footpr
 57,U7,1,Texas Instruments,LP5907MFX-3.0/NOPB,quiet 3.0 V for the ADC and load cell (LP5907MFX-3.0),SOT-23-5,SMD,see design.py PARTS (stock snapshot 2026-12-01)
 58,U8,1,STMicroelectronics,USBLC6-2SC6,USB ESD protection,SOT-23-6,SMD,see design.py PARTS (stock snapshot 2026-12-01)
 59,U9,1,Fortune Semiconductor,DW01A,one-cell Li-ion protection,SOT-23-6,SMD,see design.py PARTS (stock snapshot 2026-12-01)
-60,(not on the board) Load cell,1,SparkFun,SEN-14728,"TAL221 mini straight bar load cell, 500 g, four flying leads. Mouser stock 2026-12-01: 69. Leads are soldered to W1 to W4 on the snap-off tab. Wire colours and the 1 kg sibling were NOT confirmed from a datasheet (the usual bar-cell colours are red E+, black E-, white A-, green A+): confirm before the order",loose part,off-board,Mouser
