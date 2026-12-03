@@ -17,15 +17,6 @@
      "BoardCover"
     ]
    }
-  },
-  {
-   "command": "file.save_mesh",
-   "params": {
-    "path": "print/housing-v2/alt/h10_slide_bean_vault_no_battery.stl",
-    "bodies": [
-     "Slide"
-    ]
-   }
   }
  ]
 }
