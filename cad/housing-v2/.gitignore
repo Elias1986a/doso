@@ -1,0 +1,6 @@
+.~*.lock
+_disc_tmp.step
+*-exploded.*
+*.bak
+*-no-battery.*
+*-usb-coupler.*

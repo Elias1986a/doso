@@ -1,0 +1,85 @@
+{
+ "commands": [
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h01_stand.stl",
+    "bodies": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h02_pad.stl",
+    "bodies": [
+     "Pad"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h03_head.stl",
+    "bodies": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h04_hopper.stl",
+    "bodies": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h05_hood.stl",
+    "bodies": [
+     "Hood"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h06_board_cover.stl",
+    "bodies": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h07_lid.stl",
+    "bodies": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h08_screen_frame.stl",
+    "bodies": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/h10_slide_bean_vault.stl",
+    "bodies": [
+     "Slide"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,6734 @@
+{
+ "commands": [
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     -44.0,
+     0
+    ],
+    "length": 93.0,
+    "width": 129.0,
+    "height": 16.0,
+    "name": "Base block",
+    "operation": "new",
+    "body_name": "Stand"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     50.0,
+     16.0
+    ],
+    "length": 93.0,
+    "width": 35.0,
+    "height": 137.8,
+    "name": "Column",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -41,
+     -41,
+     3
+    ],
+    "length": 82,
+    "width": 82,
+    "height": 13.0,
+    "name": "Pad well",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -7,
+     13,
+     3
+    ],
+    "length": 14,
+    "width": 12,
+    "height": 2,
+    "name": "Cell seat",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     33,
+     33,
+     3
+    ],
+    "diameter": 8,
+    "height": 11.2,
+    "name": "Overload stop 11",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     33,
+     -33,
+     3
+    ],
+    "diameter": 8,
+    "height": 11.2,
+    "name": "Overload stop 1-1",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -33,
+     33,
+     3
+    ],
+    "diameter": 8,
+    "height": 11.2,
+    "name": "Overload stop -11",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -33,
+     -33,
+     3
+    ],
+    "diameter": 8,
+    "height": 11.2,
+    "name": "Overload stop -1-1",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     52.4,
+     4
+    ],
+    "length": 88.2,
+    "width": 30.199999999999996,
+    "height": 150.8,
+    "name": "Column cavity",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -6,
+     41,
+     4
+    ],
+    "length": 12,
+    "width": 11.399999999999999,
+    "height": 7,
+    "name": "Cable tunnel",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     12,
+     3,
+     3
+    ],
+    "length": 6,
+    "width": 4,
+    "height": 6,
+    "name": "Tab holder 0",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     12,
+     26,
+     3
+    ],
+    "length": 6,
+    "width": 4,
+    "height": 6,
+    "name": "Tab holder 1",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     14.1,
+     4.6,
+     1.5
+    ],
+    "length": 1.8000000000000007,
+    "width": 23.799999999999997,
+    "height": 8.5,
+    "name": "Tab slit",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     37.1,
+     52.4,
+     4
+    ],
+    "length": 7.0,
+    "width": 7.0,
+    "height": 158.0,
+    "name": "Column post 0",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     37.1,
+     75.6,
+     4
+    ],
+    "length": 7.0,
+    "width": 7.0,
+    "height": 158.0,
+    "name": "Column post 1",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     52.4,
+     4
+    ],
+    "length": 7.0,
+    "width": 7.0,
+    "height": 158.0,
+    "name": "Column post 2",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     75.6,
+     4
+    ],
+    "length": 7.0,
+    "width": 7.0,
+    "height": 158.0,
+    "name": "Column post 3",
+    "operation": "join",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -30,
+     60,
+     -1
+    ],
+    "length": 60,
+    "width": 18,
+    "height": 6,
+    "name": "Service opening",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3,
+     20,
+     -1
+    ],
+    "diameter": 3.4,
+    "height": 7,
+    "name": "Cell screw 1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3,
+     20,
+     -1
+    ],
+    "diameter": 6.2,
+    "height": 2.8,
+    "name": "Cell screw head 1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3,
+     -20,
+     -1
+    ],
+    "diameter": 6.5,
+    "height": 5,
+    "name": "Pad screw access 1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -3,
+     20,
+     -1
+    ],
+    "diameter": 3.4,
+    "height": 7,
+    "name": "Cell screw -1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -3,
+     20,
+     -1
+    ],
+    "diameter": 6.2,
+    "height": 2.8,
+    "name": "Cell screw head -1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -3,
+     -20,
+     -1
+    ],
+    "diameter": 6.5,
+    "height": 5,
+    "name": "Pad screw access -1",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -8,
+     81.6,
+     5.5
+    ],
+    "length": 16,
+    "width": 4.400000000000006,
+    "height": 7.0,
+    "name": "USB cable hole",
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -40,
+     15.0
+    ],
+    "length": 80,
+    "width": 80,
+    "height": 3.0,
+    "name": "Pad plate",
+    "operation": "new",
+    "body_name": "Pad"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -7,
+     -24,
+     11
+    ],
+    "length": 14,
+    "width": 8,
+    "height": 4.0,
+    "name": "Pad boss",
+    "operation": "join",
+    "targets": [
+     "Pad"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     3,
+     -20,
+     10.9
+    ],
+    "diameter": 2.6,
+    "height": 6,
+    "name": "Pad pilot 1",
+    "operation": "cut",
+    "targets": [
+     "Pad"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -3,
+     -20,
+     10.9
+    ],
+    "diameter": 2.6,
+    "height": 6,
+    "name": "Pad pilot -1",
+    "operation": "cut",
+    "targets": [
+     "Pad"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     -39.5,
+     162.0
+    ],
+    "length": 93.0,
+    "width": 124.5,
+    "height": 114.0,
+    "name": "Head block",
+    "operation": "new",
+    "body_name": "Head"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -37.1,
+     164.4
+    ],
+    "length": 88.2,
+    "width": 119.69999999999999,
+    "height": 112.6,
+    "name": "Head cavity",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     152.8
+    ],
+    "diameter": 20.6,
+    "height": 20,
+    "name": "Outlet hole",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     164.4
+    ],
+    "diameter": 39,
+    "height": 3.5,
+    "name": "Pipe socket",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     164.4
+    ],
+    "diameter": 32.3,
+    "height": 4.5,
+    "name": "Pipe socket bore",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      16.15,
+      0,
+      167.9
+     ]
+    ],
+    "distance": 1.2,
+    "body": "Head",
+    "name": "Pipe socket lead-in"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     50.0,
+     153.8
+    ],
+    "length": 93.0,
+    "width": 35.0,
+    "height": 8.199999999999989,
+    "name": "Column seat",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     26.0,
+     -39.5,
+     153.8
+    ],
+    "length": 20.5,
+    "width": 89.5,
+    "height": 8.199999999999989,
+    "name": "Rail skirt 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     22.5,
+     -39.5,
+     153.8
+    ],
+    "length": 3.5,
+    "width": 89.5,
+    "height": 3.0,
+    "name": "Rail ledge 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     -39.5,
+     153.8
+    ],
+    "length": 20.5,
+    "width": 89.5,
+    "height": 8.199999999999989,
+    "name": "Rail skirt -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -26.0,
+     -39.5,
+     153.8
+    ],
+    "length": 3.5,
+    "width": 89.5,
+    "height": 3.0,
+    "name": "Rail ledge -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -28,
+     58,
+     152.8
+    ],
+    "length": 56,
+    "width": 15,
+    "height": 12.599999999999994,
+    "name": "Cable opening",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     36.9,
+     52.199999999999996,
+     152.8
+    ],
+    "length": 7.400000000000006,
+    "width": 7.400000000000006,
+    "height": 9.199999999999989,
+    "name": "Peg socket 0",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     36.9,
+     75.39999999999999,
+     152.8
+    ],
+    "length": 7.400000000000006,
+    "width": 7.400000000000006,
+    "height": 9.199999999999989,
+    "name": "Peg socket 1",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.300000000000004,
+     52.199999999999996,
+     152.8
+    ],
+    "length": 7.400000000000006,
+    "width": 7.400000000000006,
+    "height": 9.199999999999989,
+    "name": "Peg socket 2",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.300000000000004,
+     75.39999999999999,
+     152.8
+    ],
+    "length": 7.400000000000006,
+    "width": 7.400000000000006,
+    "height": 9.199999999999989,
+    "name": "Peg socket 3",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.6,
+     86.0,
+     157.9
+    ],
+    "diameter": 3.4,
+    "height": 4.4,
+    "name": "Joint screw hole 1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.6,
+     86.0,
+     157.9
+    ],
+    "diameter": 6.2,
+    "height": 2.2,
+    "name": "Joint screw head recess 1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     40.6,
+     82.69999999999999,
+     157.9
+    ],
+    "diameter": 2.6,
+    "height": 7,
+    "name": "Joint screw pilot 1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.6,
+     86.0,
+     157.9
+    ],
+    "diameter": 3.4,
+    "height": 4.4,
+    "name": "Joint screw hole -1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.6,
+     86.0,
+     157.9
+    ],
+    "diameter": 6.2,
+    "height": 2.2,
+    "name": "Joint screw head recess -1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -40.6,
+     82.69999999999999,
+     157.9
+    ],
+    "diameter": 2.6,
+    "height": 7,
+    "name": "Joint screw pilot -1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Stand"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     -37.1,
+     164.4
+    ],
+    "length": 14.100000000000001,
+    "width": 19.6,
+    "height": 3.5999999999999943,
+    "name": "Board shelf 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     -37.1,
+     168.0
+    ],
+    "length": 14.100000000000001,
+    "width": 7.5,
+    "height": 4.0,
+    "name": "Board front stop 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     -27.8,
+     168.0
+    ],
+    "length": 10,
+    "width": 1.0,
+    "height": 0.5999999999999943,
+    "name": "Board keeper bump 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     40.5,
+     -29.6,
+     168.0
+    ],
+    "length": 3.6000000000000014,
+    "width": 12.100000000000001,
+    "height": 27.0,
+    "name": "Board guide R low",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     40.5,
+     -29.6,
+     214.0
+    ],
+    "length": 3.6000000000000014,
+    "width": 12.100000000000001,
+    "height": 44.0,
+    "name": "Board guide R high",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      40.5,
+      -23.55,
+      214.0
+     ]
+    ],
+    "distance": 3.5,
+    "body": "Head",
+    "name": "Board guide R high slope"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     36.1,
+     -37.1,
+     262
+    ],
+    "length": 8.0,
+    "width": 7.300000000000004,
+    "height": 14.0,
+    "name": "Cover magnet boss 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      36.1,
+      -33.8,
+      262
+     ]
+    ],
+    "distance": 7.9,
+    "body": "Head",
+    "name": "Cover magnet boss gusset 1"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Cover magnet 1 outline",
+    "offset": 276.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      43.35,
+      -33.8
+     ],
+     [
+      43.323,
+      -33.5888
+     ],
+     [
+      43.2478,
+      -33.3856
+     ],
+     [
+      43.1404,
+      -33.1952
+     ],
+     [
+      43.0219,
+      -33.0171
+     ],
+     [
+      42.9125,
+      -32.8453
+     ],
+     [
+      42.8254,
+      -32.6711
+     ],
+     [
+      42.7638,
+      -32.4864
+     ],
+     [
+      42.7197,
+      -32.2875
+     ],
+     [
+      42.6776,
+      -32.0777
+     ],
+     [
+      42.6189,
+      -31.8672
+     ],
+     [
+      42.5284,
+      -31.6704
+     ],
+     [
+      42.3981,
+      -31.5019
+     ],
+     [
+      42.2296,
+      -31.3716
+     ],
+     [
+      42.0328,
+      -31.2811
+     ],
+     [
+      41.8223,
+      -31.2224
+     ],
+     [
+      41.6125,
+      -31.1803
+     ],
+     [
+      41.4136,
+      -31.1362
+     ],
+     [
+      41.2289,
+      -31.0746
+     ],
+     [
+      41.0547,
+      -30.9875
+     ],
+     [
+      40.8829,
+      -30.8781
+     ],
+     [
+      40.7048,
+      -30.7596
+     ],
+     [
+      40.5144,
+      -30.6522
+     ],
+     [
+      40.3112,
+      -30.577
+     ],
+     [
+      40.1,
+      -30.55
+     ],
+     [
+      39.8888,
+      -30.577
+     ],
+     [
+      39.6856,
+      -30.6522
+     ],
+     [
+      39.4952,
+      -30.7596
+     ],
+     [
+      39.3171,
+      -30.8781
+     ],
+     [
+      39.1453,
+      -30.9875
+     ],
+     [
+      38.9711,
+      -31.0746
+     ],
+     [
+      38.7864,
+      -31.1362
+     ],
+     [
+      38.5875,
+      -31.1803
+     ],
+     [
+      38.3777,
+      -31.2224
+     ],
+     [
+      38.1672,
+      -31.2811
+     ],
+     [
+      37.9704,
+      -31.3716
+     ],
+     [
+      37.8019,
+      -31.5019
+     ],
+     [
+      37.6716,
+      -31.6704
+     ],
+     [
+      37.5811,
+      -31.8672
+     ],
+     [
+      37.5224,
+      -32.0777
+     ],
+     [
+      37.4803,
+      -32.2875
+     ],
+     [
+      37.4362,
+      -32.4864
+     ],
+     [
+      37.3746,
+      -32.6711
+     ],
+     [
+      37.2875,
+      -32.8453
+     ],
+     [
+      37.1781,
+      -33.0171
+     ],
+     [
+      37.0596,
+      -33.1952
+     ],
+     [
+      36.9522,
+      -33.3856
+     ],
+     [
+      36.877,
+      -33.5888
+     ],
+     [
+      36.85,
+      -33.8
+     ],
+     [
+      36.877,
+      -34.0112
+     ],
+     [
+      36.9522,
+      -34.2144
+     ],
+     [
+      37.0596,
+      -34.4048
+     ],
+     [
+      37.1781,
+      -34.5829
+     ],
+     [
+      37.2875,
+      -34.7547
+     ],
+     [
+      37.3746,
+      -34.9289
+     ],
+     [
+      37.4362,
+      -35.1136
+     ],
+     [
+      37.4803,
+      -35.3125
+     ],
+     [
+      37.5224,
+      -35.5223
+     ],
+     [
+      37.5811,
+      -35.7328
+     ],
+     [
+      37.6716,
+      -35.9296
+     ],
+     [
+      37.8019,
+      -36.0981
+     ],
+     [
+      37.9704,
+      -36.2284
+     ],
+     [
+      38.1672,
+      -36.3189
+     ],
+     [
+      38.3777,
+      -36.3776
+     ],
+     [
+      38.5875,
+      -36.4197
+     ],
+     [
+      38.7864,
+      -36.4638
+     ],
+     [
+      38.9711,
+      -36.5254
+     ],
+     [
+      39.1453,
+      -36.6125
+     ],
+     [
+      39.3171,
+      -36.7219
+     ],
+     [
+      39.4952,
+      -36.8404
+     ],
+     [
+      39.6856,
+      -36.9478
+     ],
+     [
+      39.8888,
+      -37.023
+     ],
+     [
+      40.1,
+      -37.05
+     ],
+     [
+      40.3112,
+      -37.023
+     ],
+     [
+      40.5144,
+      -36.9478
+     ],
+     [
+      40.7048,
+      -36.8404
+     ],
+     [
+      40.8829,
+      -36.7219
+     ],
+     [
+      41.0547,
+      -36.6125
+     ],
+     [
+      41.2289,
+      -36.5254
+     ],
+     [
+      41.4136,
+      -36.4638
+     ],
+     [
+      41.6125,
+      -36.4197
+     ],
+     [
+      41.8223,
+      -36.3776
+     ],
+     [
+      42.0328,
+      -36.3189
+     ],
+     [
+      42.2296,
+      -36.2284
+     ],
+     [
+      42.3981,
+      -36.0981
+     ],
+     [
+      42.5284,
+      -35.9296
+     ],
+     [
+      42.6189,
+      -35.7328
+     ],
+     [
+      42.6776,
+      -35.5223
+     ],
+     [
+      42.7197,
+      -35.3125
+     ],
+     [
+      42.7638,
+      -35.1136
+     ],
+     [
+      42.8254,
+      -34.9289
+     ],
+     [
+      42.9125,
+      -34.7547
+     ],
+     [
+      43.0219,
+      -34.5829
+     ],
+     [
+      43.1404,
+      -34.4048
+     ],
+     [
+      43.2478,
+      -34.2144
+     ],
+     [
+      43.323,
+      -34.0112
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Cover magnet 1 outline",
+    "distance": 2.1999999999999886,
+    "name": "Cover magnet 1 pocket",
+    "direction": "negative",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -37.1,
+     164.4
+    ],
+    "length": 14.100000000000001,
+    "width": 19.6,
+    "height": 3.5999999999999943,
+    "name": "Board shelf -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -37.1,
+     168.0
+    ],
+    "length": 14.100000000000001,
+    "width": 7.5,
+    "height": 4.0,
+    "name": "Board front stop -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -27.8,
+     168.0
+    ],
+    "length": 10,
+    "width": 1.0,
+    "height": 0.5999999999999943,
+    "name": "Board keeper bump -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -29.6,
+     168.0
+    ],
+    "length": 3.6000000000000014,
+    "width": 12.100000000000001,
+    "height": 90.0,
+    "name": "Board guide L",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -44.1,
+     -37.1,
+     262
+    ],
+    "length": 8.0,
+    "width": 7.300000000000004,
+    "height": 14.0,
+    "name": "Cover magnet boss -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      -36.1,
+      -33.8,
+      262
+     ]
+    ],
+    "distance": 7.9,
+    "body": "Head",
+    "name": "Cover magnet boss gusset -1"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Cover magnet -1 outline",
+    "offset": 276.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -36.85,
+      -33.8
+     ],
+     [
+      -36.877,
+      -33.5888
+     ],
+     [
+      -36.9522,
+      -33.3856
+     ],
+     [
+      -37.0596,
+      -33.1952
+     ],
+     [
+      -37.1781,
+      -33.0171
+     ],
+     [
+      -37.2875,
+      -32.8453
+     ],
+     [
+      -37.3746,
+      -32.6711
+     ],
+     [
+      -37.4362,
+      -32.4864
+     ],
+     [
+      -37.4803,
+      -32.2875
+     ],
+     [
+      -37.5224,
+      -32.0777
+     ],
+     [
+      -37.5811,
+      -31.8672
+     ],
+     [
+      -37.6716,
+      -31.6704
+     ],
+     [
+      -37.8019,
+      -31.5019
+     ],
+     [
+      -37.9704,
+      -31.3716
+     ],
+     [
+      -38.1672,
+      -31.2811
+     ],
+     [
+      -38.3777,
+      -31.2224
+     ],
+     [
+      -38.5875,
+      -31.1803
+     ],
+     [
+      -38.7864,
+      -31.1362
+     ],
+     [
+      -38.9711,
+      -31.0746
+     ],
+     [
+      -39.1453,
+      -30.9875
+     ],
+     [
+      -39.3171,
+      -30.8781
+     ],
+     [
+      -39.4952,
+      -30.7596
+     ],
+     [
+      -39.6856,
+      -30.6522
+     ],
+     [
+      -39.8888,
+      -30.577
+     ],
+     [
+      -40.1,
+      -30.55
+     ],
+     [
+      -40.3112,
+      -30.577
+     ],
+     [
+      -40.5144,
+      -30.6522
+     ],
+     [
+      -40.7048,
+      -30.7596
+     ],
+     [
+      -40.8829,
+      -30.8781
+     ],
+     [
+      -41.0547,
+      -30.9875
+     ],
+     [
+      -41.2289,
+      -31.0746
+     ],
+     [
+      -41.4136,
+      -31.1362
+     ],
+     [
+      -41.6125,
+      -31.1803
+     ],
+     [
+      -41.8223,
+      -31.2224
+     ],
+     [
+      -42.0328,
+      -31.2811
+     ],
+     [
+      -42.2296,
+      -31.3716
+     ],
+     [
+      -42.3981,
+      -31.5019
+     ],
+     [
+      -42.5284,
+      -31.6704
+     ],
+     [
+      -42.6189,
+      -31.8672
+     ],
+     [
+      -42.6776,
+      -32.0777
+     ],
+     [
+      -42.7197,
+      -32.2875
+     ],
+     [
+      -42.7638,
+      -32.4864
+     ],
+     [
+      -42.8254,
+      -32.6711
+     ],
+     [
+      -42.9125,
+      -32.8453
+     ],
+     [
+      -43.0219,
+      -33.0171
+     ],
+     [
+      -43.1404,
+      -33.1952
+     ],
+     [
+      -43.2478,
+      -33.3856
+     ],
+     [
+      -43.323,
+      -33.5888
+     ],
+     [
+      -43.35,
+      -33.8
+     ],
+     [
+      -43.323,
+      -34.0112
+     ],
+     [
+      -43.2478,
+      -34.2144
+     ],
+     [
+      -43.1404,
+      -34.4048
+     ],
+     [
+      -43.0219,
+      -34.5829
+     ],
+     [
+      -42.9125,
+      -34.7547
+     ],
+     [
+      -42.8254,
+      -34.9289
+     ],
+     [
+      -42.7638,
+      -35.1136
+     ],
+     [
+      -42.7197,
+      -35.3125
+     ],
+     [
+      -42.6776,
+      -35.5223
+     ],
+     [
+      -42.6189,
+      -35.7328
+     ],
+     [
+      -42.5284,
+      -35.9296
+     ],
+     [
+      -42.3981,
+      -36.0981
+     ],
+     [
+      -42.2296,
+      -36.2284
+     ],
+     [
+      -42.0328,
+      -36.3189
+     ],
+     [
+      -41.8223,
+      -36.3776
+     ],
+     [
+      -41.6125,
+      -36.4197
+     ],
+     [
+      -41.4136,
+      -36.4638
+     ],
+     [
+      -41.2289,
+      -36.5254
+     ],
+     [
+      -41.0547,
+      -36.6125
+     ],
+     [
+      -40.8829,
+      -36.7219
+     ],
+     [
+      -40.7048,
+      -36.8404
+     ],
+     [
+      -40.5144,
+      -36.9478
+     ],
+     [
+      -40.3112,
+      -37.023
+     ],
+     [
+      -40.1,
+      -37.05
+     ],
+     [
+      -39.8888,
+      -37.023
+     ],
+     [
+      -39.6856,
+      -36.9478
+     ],
+     [
+      -39.4952,
+      -36.8404
+     ],
+     [
+      -39.3171,
+      -36.7219
+     ],
+     [
+      -39.1453,
+      -36.6125
+     ],
+     [
+      -38.9711,
+      -36.5254
+     ],
+     [
+      -38.7864,
+      -36.4638
+     ],
+     [
+      -38.5875,
+      -36.4197
+     ],
+     [
+      -38.3777,
+      -36.3776
+     ],
+     [
+      -38.1672,
+      -36.3189
+     ],
+     [
+      -37.9704,
+      -36.2284
+     ],
+     [
+      -37.8019,
+      -36.0981
+     ],
+     [
+      -37.6716,
+      -35.9296
+     ],
+     [
+      -37.5811,
+      -35.7328
+     ],
+     [
+      -37.5224,
+      -35.5223
+     ],
+     [
+      -37.4803,
+      -35.3125
+     ],
+     [
+      -37.4362,
+      -35.1136
+     ],
+     [
+      -37.3746,
+      -34.9289
+     ],
+     [
+      -37.2875,
+      -34.7547
+     ],
+     [
+      -37.1781,
+      -34.5829
+     ],
+     [
+      -37.0596,
+      -34.4048
+     ],
+     [
+      -36.9522,
+      -34.2144
+     ],
+     [
+      -36.877,
+      -34.0112
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Cover magnet -1 outline",
+    "distance": 2.1999999999999886,
+    "name": "Cover magnet -1 pocket",
+    "direction": "negative",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -28.75,
+     -40.5,
+     198.32
+    ],
+    "length": 57.5,
+    "width": 4.399999999999999,
+    "height": 30.0,
+    "name": "Screen window",
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     -40.5,
+     182.0
+    ],
+    "diameter": 9.5,
+    "height": 5,
+    "name": "Knob hole",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     -40.5,
+     182.0
+    ],
+    "diameter": 24,
+    "height": 2.2,
+    "name": "Knob recess",
+    "axis": [
+     0,
+     1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Hopper rail profile 1",
+    "offset": 41.1
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      6,
+      235.76
+     ],
+     [
+      72,
+      169.76
+     ],
+     [
+      72,
+      165.76
+     ],
+     [
+      6,
+      231.76
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hopper rail profile 1",
+    "distance": 3,
+    "name": "Hopper rail 1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Hopper rail profile -1",
+    "offset": -44.1
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      6,
+      235.76
+     ],
+     [
+      72,
+      169.76
+     ],
+     [
+      72,
+      165.76
+     ],
+     [
+      6,
+      231.76
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hopper rail profile -1",
+    "distance": 3,
+    "name": "Hopper rail -1",
+    "operation": "join",
+    "targets": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Hopper profile"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      4.4,
+      249.378
+     ],
+     [
+      4.4,
+      276.0
+     ],
+     [
+      2,
+      276.0
+     ],
+     [
+      2,
+      239.76
+     ],
+     [
+      77.36,
+      164.4
+     ],
+     [
+      82.5,
+      164.4
+     ],
+     [
+      82.5,
+      171.278
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hopper profile",
+    "distance": 87.8,
+    "name": "Hopper plate and partition",
+    "direction": "symmetric",
+    "operation": "new",
+    "body_name": "Hopper"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XZ",
+    "name": "Corner ramp profile",
+    "offset": 47
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -43.9,
+      -164.4
+     ],
+     [
+      -43.9,
+      -219.9
+     ],
+     [
+      0,
+      -176
+     ],
+     [
+      43.9,
+      -219.9
+     ],
+     [
+      43.9,
+      -164.4
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Corner ramp profile",
+    "distance": 35.5,
+    "name": "Corner ramps",
+    "operation": "new",
+    "body_name": "Ramps"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Ramp trim below"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      40,
+      150
+     ],
+     [
+      40,
+      213.778
+     ],
+     [
+      103.77799999999999,
+      150
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Ramp trim below",
+    "distance": 100,
+    "name": "Ramps trimmed to the plate",
+    "direction": "symmetric",
+    "operation": "cut",
+    "targets": [
+     "Ramps"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Ramp trim above"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      40,
+      192
+     ],
+     [
+      40,
+      300
+     ],
+     [
+      90,
+      300
+     ],
+     [
+      90,
+      242
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Ramp trim above",
+    "distance": 100,
+    "name": "Ramps trimmed to the lower half",
+    "direction": "symmetric",
+    "operation": "cut",
+    "targets": [
+     "Ramps"
+    ]
+   }
+  },
+  {
+   "command": "solid.combine",
+   "params": {
+    "target": "Hopper",
+    "tools": [
+     "Ramps"
+    ],
+    "operation": "join",
+    "touching": "one_body",
+    "name": "Ramps joined"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     47.0,
+     199.0
+    ],
+    "diameter": 88,
+    "height": 80,
+    "name": "Disc recess",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     44.17157287525381,
+     196.17157287525382
+    ],
+    "diameter": 22.4,
+    "height": 6,
+    "name": "Motor pilot hole",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     15.5,
+     33.21141776686232,
+     207.1317279836453
+    ],
+    "diameter": 3.4,
+    "height": 6,
+    "name": "Motor screw hole 11",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     15.5,
+     55.1317279836453,
+     185.21141776686233
+    ],
+    "diameter": 3.4,
+    "height": 6,
+    "name": "Motor screw hole 1-1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -15.5,
+     33.21141776686232,
+     207.1317279836453
+    ],
+    "diameter": 3.4,
+    "height": 6,
+    "name": "Motor screw hole -11",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -15.5,
+     55.1317279836453,
+     185.21141776686233
+    ],
+    "diameter": 3.4,
+    "height": 6,
+    "name": "Motor screw hole -1-1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "YZ",
+    "name": "Chute path"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      19.599612229021282,
+      226.4003877709787
+     ],
+     [
+      8.201010126776668,
+      215.0017856687341
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.arc.tangent",
+   "params": {
+    "start": "l1.end",
+    "end": [
+     0.0,
+     195.20279579551078
+    ]
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     "a1.end",
+     [
+      0,
+      164.4
+     ]
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0.0,
+      19.599612229021282,
+      226.4003877709787
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0.0,
+      -0.7071067811865476,
+      0.7071067811865476
+     ]
+    },
+    "name": "Chute section"
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 12
+   }
+  },
+  {
+   "command": "sketch.circle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "radius": 10
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.sweep",
+   "params": {
+    "sketch": "Chute section",
+    "profiles": [
+     {
+      "point": [
+       11,
+       0
+      ]
+     }
+    ],
+    "path_sketch": "Chute path",
+    "path": [
+     "l1",
+     "a1",
+     "l2"
+    ],
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ],
+    "name": "Chute pipe"
+   }
+  },
+  {
+   "command": "solid.sweep",
+   "params": {
+    "sketch": "Chute section",
+    "profiles": [
+     {
+      "point": [
+       0,
+       0
+      ]
+     }
+    ],
+    "path_sketch": "Chute path",
+    "path": [
+     "l1",
+     "a1",
+     "l2"
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ],
+    "name": "Chute bore"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     17.47829188546164,
+     224.27906742741908
+    ],
+    "diameter": 24,
+    "height": 3,
+    "name": "Plate under the drop hole",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0.0,
+      19.599612229021282,
+      226.4003877709787
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0.0,
+      -0.7071067811865476,
+      0.7071067811865476
+     ]
+    },
+    "name": "Drop hole"
+   }
+  },
+  {
+   "command": "sketch.rectangle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "corner": [
+     7.5,
+     4.75
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Drop hole",
+    "distance": 8,
+    "name": "Drop hole, pocket shaped",
+    "direction": "symmetric",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     15.0,
+     11.22039687196069,
+     236.75950211536164
+    ],
+    "diameter": 3.2,
+    "height": 4.2,
+    "name": "Hood peg socket 1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -15.0,
+     11.22039687196069,
+     236.75950211536164
+    ],
+    "diameter": 3.2,
+    "height": 4.2,
+    "name": "Hood peg socket -1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     164.4
+    ],
+    "diameter": 32,
+    "height": 3.5,
+    "name": "Pipe collar",
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     164.4
+    ],
+    "diameter": 20,
+    "height": 4.5,
+    "name": "Pipe collar bore",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      16,
+      0,
+      164.4
+     ]
+    ],
+    "distance": 0.6,
+    "body": "Hopper",
+    "name": "Pipe collar entry"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     4.4,
+     266
+    ],
+    "length": 8,
+    "width": 7.4,
+    "height": 10.0,
+    "name": "Lid magnet boss 1",
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      34,
+      11.8,
+      266
+     ]
+    ],
+    "distance": 7.3,
+    "body": "Hopper",
+    "name": "Lid magnet boss gusset 1"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Lid magnet 1 outline",
+    "offset": 276.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      37.25,
+      7.7
+     ],
+     [
+      37.223,
+      7.9112
+     ],
+     [
+      37.1478,
+      8.1144
+     ],
+     [
+      37.0404,
+      8.3048
+     ],
+     [
+      36.9219,
+      8.4829
+     ],
+     [
+      36.8125,
+      8.6547
+     ],
+     [
+      36.7254,
+      8.8289
+     ],
+     [
+      36.6638,
+      9.0136
+     ],
+     [
+      36.6197,
+      9.2125
+     ],
+     [
+      36.5776,
+      9.4223
+     ],
+     [
+      36.5189,
+      9.6328
+     ],
+     [
+      36.4284,
+      9.8296
+     ],
+     [
+      36.2981,
+      9.9981
+     ],
+     [
+      36.1296,
+      10.1284
+     ],
+     [
+      35.9328,
+      10.2189
+     ],
+     [
+      35.7223,
+      10.2776
+     ],
+     [
+      35.5125,
+      10.3197
+     ],
+     [
+      35.3136,
+      10.3638
+     ],
+     [
+      35.1289,
+      10.4254
+     ],
+     [
+      34.9547,
+      10.5125
+     ],
+     [
+      34.7829,
+      10.6219
+     ],
+     [
+      34.6048,
+      10.7404
+     ],
+     [
+      34.4144,
+      10.8478
+     ],
+     [
+      34.2112,
+      10.923
+     ],
+     [
+      34.0,
+      10.95
+     ],
+     [
+      33.7888,
+      10.923
+     ],
+     [
+      33.5856,
+      10.8478
+     ],
+     [
+      33.3952,
+      10.7404
+     ],
+     [
+      33.2171,
+      10.6219
+     ],
+     [
+      33.0453,
+      10.5125
+     ],
+     [
+      32.8711,
+      10.4254
+     ],
+     [
+      32.6864,
+      10.3638
+     ],
+     [
+      32.4875,
+      10.3197
+     ],
+     [
+      32.2777,
+      10.2776
+     ],
+     [
+      32.0672,
+      10.2189
+     ],
+     [
+      31.8704,
+      10.1284
+     ],
+     [
+      31.7019,
+      9.9981
+     ],
+     [
+      31.5716,
+      9.8296
+     ],
+     [
+      31.4811,
+      9.6328
+     ],
+     [
+      31.4224,
+      9.4223
+     ],
+     [
+      31.3803,
+      9.2125
+     ],
+     [
+      31.3362,
+      9.0136
+     ],
+     [
+      31.2746,
+      8.8289
+     ],
+     [
+      31.1875,
+      8.6547
+     ],
+     [
+      31.0781,
+      8.4829
+     ],
+     [
+      30.9596,
+      8.3048
+     ],
+     [
+      30.8522,
+      8.1144
+     ],
+     [
+      30.777,
+      7.9112
+     ],
+     [
+      30.75,
+      7.7
+     ],
+     [
+      30.777,
+      7.4888
+     ],
+     [
+      30.8522,
+      7.2856
+     ],
+     [
+      30.9596,
+      7.0952
+     ],
+     [
+      31.0781,
+      6.9171
+     ],
+     [
+      31.1875,
+      6.7453
+     ],
+     [
+      31.2746,
+      6.5711
+     ],
+     [
+      31.3362,
+      6.3864
+     ],
+     [
+      31.3803,
+      6.1875
+     ],
+     [
+      31.4224,
+      5.9777
+     ],
+     [
+      31.4811,
+      5.7672
+     ],
+     [
+      31.5716,
+      5.5704
+     ],
+     [
+      31.7019,
+      5.4019
+     ],
+     [
+      31.8704,
+      5.2716
+     ],
+     [
+      32.0672,
+      5.1811
+     ],
+     [
+      32.2777,
+      5.1224
+     ],
+     [
+      32.4875,
+      5.0803
+     ],
+     [
+      32.6864,
+      5.0362
+     ],
+     [
+      32.8711,
+      4.9746
+     ],
+     [
+      33.0453,
+      4.8875
+     ],
+     [
+      33.2171,
+      4.7781
+     ],
+     [
+      33.3952,
+      4.6596
+     ],
+     [
+      33.5856,
+      4.5522
+     ],
+     [
+      33.7888,
+      4.477
+     ],
+     [
+      34.0,
+      4.45
+     ],
+     [
+      34.2112,
+      4.477
+     ],
+     [
+      34.4144,
+      4.5522
+     ],
+     [
+      34.6048,
+      4.6596
+     ],
+     [
+      34.7829,
+      4.7781
+     ],
+     [
+      34.9547,
+      4.8875
+     ],
+     [
+      35.1289,
+      4.9746
+     ],
+     [
+      35.3136,
+      5.0362
+     ],
+     [
+      35.5125,
+      5.0803
+     ],
+     [
+      35.7223,
+      5.1224
+     ],
+     [
+      35.9328,
+      5.1811
+     ],
+     [
+      36.1296,
+      5.2716
+     ],
+     [
+      36.2981,
+      5.4019
+     ],
+     [
+      36.4284,
+      5.5704
+     ],
+     [
+      36.5189,
+      5.7672
+     ],
+     [
+      36.5776,
+      5.9777
+     ],
+     [
+      36.6197,
+      6.1875
+     ],
+     [
+      36.6638,
+      6.3864
+     ],
+     [
+      36.7254,
+      6.5711
+     ],
+     [
+      36.8125,
+      6.7453
+     ],
+     [
+      36.9219,
+      6.9171
+     ],
+     [
+      37.0404,
+      7.0952
+     ],
+     [
+      37.1478,
+      7.2856
+     ],
+     [
+      37.223,
+      7.4888
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Lid magnet 1 outline",
+    "distance": 2.1999999999999886,
+    "name": "Lid magnet 1 pocket",
+    "direction": "negative",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -38,
+     4.4,
+     266
+    ],
+    "length": 8,
+    "width": 7.4,
+    "height": 10.0,
+    "name": "Lid magnet boss -1",
+    "operation": "join",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      -34,
+      11.8,
+      266
+     ]
+    ],
+    "distance": 7.3,
+    "body": "Hopper",
+    "name": "Lid magnet boss gusset -1"
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Lid magnet -1 outline",
+    "offset": 276.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -30.75,
+      7.7
+     ],
+     [
+      -30.777,
+      7.9112
+     ],
+     [
+      -30.8522,
+      8.1144
+     ],
+     [
+      -30.9596,
+      8.3048
+     ],
+     [
+      -31.0781,
+      8.4829
+     ],
+     [
+      -31.1875,
+      8.6547
+     ],
+     [
+      -31.2746,
+      8.8289
+     ],
+     [
+      -31.3362,
+      9.0136
+     ],
+     [
+      -31.3803,
+      9.2125
+     ],
+     [
+      -31.4224,
+      9.4223
+     ],
+     [
+      -31.4811,
+      9.6328
+     ],
+     [
+      -31.5716,
+      9.8296
+     ],
+     [
+      -31.7019,
+      9.9981
+     ],
+     [
+      -31.8704,
+      10.1284
+     ],
+     [
+      -32.0672,
+      10.2189
+     ],
+     [
+      -32.2777,
+      10.2776
+     ],
+     [
+      -32.4875,
+      10.3197
+     ],
+     [
+      -32.6864,
+      10.3638
+     ],
+     [
+      -32.8711,
+      10.4254
+     ],
+     [
+      -33.0453,
+      10.5125
+     ],
+     [
+      -33.2171,
+      10.6219
+     ],
+     [
+      -33.3952,
+      10.7404
+     ],
+     [
+      -33.5856,
+      10.8478
+     ],
+     [
+      -33.7888,
+      10.923
+     ],
+     [
+      -34.0,
+      10.95
+     ],
+     [
+      -34.2112,
+      10.923
+     ],
+     [
+      -34.4144,
+      10.8478
+     ],
+     [
+      -34.6048,
+      10.7404
+     ],
+     [
+      -34.7829,
+      10.6219
+     ],
+     [
+      -34.9547,
+      10.5125
+     ],
+     [
+      -35.1289,
+      10.4254
+     ],
+     [
+      -35.3136,
+      10.3638
+     ],
+     [
+      -35.5125,
+      10.3197
+     ],
+     [
+      -35.7223,
+      10.2776
+     ],
+     [
+      -35.9328,
+      10.2189
+     ],
+     [
+      -36.1296,
+      10.1284
+     ],
+     [
+      -36.2981,
+      9.9981
+     ],
+     [
+      -36.4284,
+      9.8296
+     ],
+     [
+      -36.5189,
+      9.6328
+     ],
+     [
+      -36.5776,
+      9.4223
+     ],
+     [
+      -36.6197,
+      9.2125
+     ],
+     [
+      -36.6638,
+      9.0136
+     ],
+     [
+      -36.7254,
+      8.8289
+     ],
+     [
+      -36.8125,
+      8.6547
+     ],
+     [
+      -36.9219,
+      8.4829
+     ],
+     [
+      -37.0404,
+      8.3048
+     ],
+     [
+      -37.1478,
+      8.1144
+     ],
+     [
+      -37.223,
+      7.9112
+     ],
+     [
+      -37.25,
+      7.7
+     ],
+     [
+      -37.223,
+      7.4888
+     ],
+     [
+      -37.1478,
+      7.2856
+     ],
+     [
+      -37.0404,
+      7.0952
+     ],
+     [
+      -36.9219,
+      6.9171
+     ],
+     [
+      -36.8125,
+      6.7453
+     ],
+     [
+      -36.7254,
+      6.5711
+     ],
+     [
+      -36.6638,
+      6.3864
+     ],
+     [
+      -36.6197,
+      6.1875
+     ],
+     [
+      -36.5776,
+      5.9777
+     ],
+     [
+      -36.5189,
+      5.7672
+     ],
+     [
+      -36.4284,
+      5.5704
+     ],
+     [
+      -36.2981,
+      5.4019
+     ],
+     [
+      -36.1296,
+      5.2716
+     ],
+     [
+      -35.9328,
+      5.1811
+     ],
+     [
+      -35.7223,
+      5.1224
+     ],
+     [
+      -35.5125,
+      5.0803
+     ],
+     [
+      -35.3136,
+      5.0362
+     ],
+     [
+      -35.1289,
+      4.9746
+     ],
+     [
+      -34.9547,
+      4.8875
+     ],
+     [
+      -34.7829,
+      4.7781
+     ],
+     [
+      -34.6048,
+      4.6596
+     ],
+     [
+      -34.4144,
+      4.5522
+     ],
+     [
+      -34.2112,
+      4.477
+     ],
+     [
+      -34.0,
+      4.45
+     ],
+     [
+      -33.7888,
+      4.477
+     ],
+     [
+      -33.5856,
+      4.5522
+     ],
+     [
+      -33.3952,
+      4.6596
+     ],
+     [
+      -33.2171,
+      4.7781
+     ],
+     [
+      -33.0453,
+      4.8875
+     ],
+     [
+      -32.8711,
+      4.9746
+     ],
+     [
+      -32.6864,
+      5.0362
+     ],
+     [
+      -32.4875,
+      5.0803
+     ],
+     [
+      -32.2777,
+      5.1224
+     ],
+     [
+      -32.0672,
+      5.1811
+     ],
+     [
+      -31.8704,
+      5.2716
+     ],
+     [
+      -31.7019,
+      5.4019
+     ],
+     [
+      -31.5716,
+      5.5704
+     ],
+     [
+      -31.4811,
+      5.7672
+     ],
+     [
+      -31.4224,
+      5.9777
+     ],
+     [
+      -31.3803,
+      6.1875
+     ],
+     [
+      -31.3362,
+      6.3864
+     ],
+     [
+      -31.2746,
+      6.5711
+     ],
+     [
+      -31.1875,
+      6.7453
+     ],
+     [
+      -31.0781,
+      6.9171
+     ],
+     [
+      -30.9596,
+      7.0952
+     ],
+     [
+      -30.8522,
+      7.2856
+     ],
+     [
+      -30.777,
+      7.4888
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Lid magnet -1 outline",
+    "distance": 2.1999999999999886,
+    "name": "Lid magnet -1 pocket",
+    "direction": "negative",
+    "operation": "cut",
+    "targets": [
+     "Hopper"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0.0,
+      50.889087296526014,
+      202.88908729652601
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0.0,
+      -0.7071067811865476,
+      0.7071067811865476
+     ]
+    },
+    "name": "Hood outline"
+   }
+  },
+  {
+   "command": "sketch.rectangle.two_point",
+   "params": {
+    "p0": [
+     -24,
+     20
+    ],
+    "p1": [
+     24,
+     58
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Hood outline",
+    "distance": 5,
+    "name": "Hood plate",
+    "direction": "negative",
+    "operation": "new",
+    "body_name": "Hood"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     50.818376618407356,
+     202.81837661840737
+    ],
+    "diameter": 89,
+    "height": 2.6,
+    "name": "Hood clearance over the disc",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Hood"
+    ]
+   }
+  },
+  {
+   "command": "solid.chamfer",
+   "params": {
+    "edges": [
+     [
+      0.0,
+      38.51471862576143,
+      218.79898987322332
+     ]
+    ],
+    "distance": 2,
+    "body": "Hood",
+    "name": "Hood entry slope"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     15.0,
+     11.361818228197999,
+     236.90092347159896
+    ],
+    "diameter": 3.0,
+    "height": 4.0,
+    "name": "Hood peg 1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "join",
+    "targets": [
+     "Hood"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -15.0,
+     11.361818228197999,
+     236.90092347159896
+    ],
+    "diameter": 3.0,
+    "height": 4.0,
+    "name": "Hood peg -1",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "join",
+    "targets": [
+     "Hood"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     -39.5,
+     276.0
+    ],
+    "length": 93.0,
+    "width": 42.7,
+    "height": 3.0,
+    "name": "Board cover plate",
+    "operation": "new",
+    "body_name": "BoardCover"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -43.9,
+     -0.4,
+     272.0
+    ],
+    "length": 87.8,
+    "width": 2.2,
+    "height": 4.0,
+    "name": "Board cover lip",
+    "operation": "join",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     30,
+     -27.900000000000002,
+     259.0
+    ],
+    "length": 10,
+    "width": 9.8,
+    "height": 17.0,
+    "name": "Board lock finger 1",
+    "operation": "join",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Board cover magnet 1 outline",
+    "offset": 276.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      43.35,
+      -33.8
+     ],
+     [
+      43.323,
+      -33.5888
+     ],
+     [
+      43.2478,
+      -33.3856
+     ],
+     [
+      43.1404,
+      -33.1952
+     ],
+     [
+      43.0219,
+      -33.0171
+     ],
+     [
+      42.9125,
+      -32.8453
+     ],
+     [
+      42.8254,
+      -32.6711
+     ],
+     [
+      42.7638,
+      -32.4864
+     ],
+     [
+      42.7197,
+      -32.2875
+     ],
+     [
+      42.6776,
+      -32.0777
+     ],
+     [
+      42.6189,
+      -31.8672
+     ],
+     [
+      42.5284,
+      -31.6704
+     ],
+     [
+      42.3981,
+      -31.5019
+     ],
+     [
+      42.2296,
+      -31.3716
+     ],
+     [
+      42.0328,
+      -31.2811
+     ],
+     [
+      41.8223,
+      -31.2224
+     ],
+     [
+      41.6125,
+      -31.1803
+     ],
+     [
+      41.4136,
+      -31.1362
+     ],
+     [
+      41.2289,
+      -31.0746
+     ],
+     [
+      41.0547,
+      -30.9875
+     ],
+     [
+      40.8829,
+      -30.8781
+     ],
+     [
+      40.7048,
+      -30.7596
+     ],
+     [
+      40.5144,
+      -30.6522
+     ],
+     [
+      40.3112,
+      -30.577
+     ],
+     [
+      40.1,
+      -30.55
+     ],
+     [
+      39.8888,
+      -30.577
+     ],
+     [
+      39.6856,
+      -30.6522
+     ],
+     [
+      39.4952,
+      -30.7596
+     ],
+     [
+      39.3171,
+      -30.8781
+     ],
+     [
+      39.1453,
+      -30.9875
+     ],
+     [
+      38.9711,
+      -31.0746
+     ],
+     [
+      38.7864,
+      -31.1362
+     ],
+     [
+      38.5875,
+      -31.1803
+     ],
+     [
+      38.3777,
+      -31.2224
+     ],
+     [
+      38.1672,
+      -31.2811
+     ],
+     [
+      37.9704,
+      -31.3716
+     ],
+     [
+      37.8019,
+      -31.5019
+     ],
+     [
+      37.6716,
+      -31.6704
+     ],
+     [
+      37.5811,
+      -31.8672
+     ],
+     [
+      37.5224,
+      -32.0777
+     ],
+     [
+      37.4803,
+      -32.2875
+     ],
+     [
+      37.4362,
+      -32.4864
+     ],
+     [
+      37.3746,
+      -32.6711
+     ],
+     [
+      37.2875,
+      -32.8453
+     ],
+     [
+      37.1781,
+      -33.0171
+     ],
+     [
+      37.0596,
+      -33.1952
+     ],
+     [
+      36.9522,
+      -33.3856
+     ],
+     [
+      36.877,
+      -33.5888
+     ],
+     [
+      36.85,
+      -33.8
+     ],
+     [
+      36.877,
+      -34.0112
+     ],
+     [
+      36.9522,
+      -34.2144
+     ],
+     [
+      37.0596,
+      -34.4048
+     ],
+     [
+      37.1781,
+      -34.5829
+     ],
+     [
+      37.2875,
+      -34.7547
+     ],
+     [
+      37.3746,
+      -34.9289
+     ],
+     [
+      37.4362,
+      -35.1136
+     ],
+     [
+      37.4803,
+      -35.3125
+     ],
+     [
+      37.5224,
+      -35.5223
+     ],
+     [
+      37.5811,
+      -35.7328
+     ],
+     [
+      37.6716,
+      -35.9296
+     ],
+     [
+      37.8019,
+      -36.0981
+     ],
+     [
+      37.9704,
+      -36.2284
+     ],
+     [
+      38.1672,
+      -36.3189
+     ],
+     [
+      38.3777,
+      -36.3776
+     ],
+     [
+      38.5875,
+      -36.4197
+     ],
+     [
+      38.7864,
+      -36.4638
+     ],
+     [
+      38.9711,
+      -36.5254
+     ],
+     [
+      39.1453,
+      -36.6125
+     ],
+     [
+      39.3171,
+      -36.7219
+     ],
+     [
+      39.4952,
+      -36.8404
+     ],
+     [
+      39.6856,
+      -36.9478
+     ],
+     [
+      39.8888,
+      -37.023
+     ],
+     [
+      40.1,
+      -37.05
+     ],
+     [
+      40.3112,
+      -37.023
+     ],
+     [
+      40.5144,
+      -36.9478
+     ],
+     [
+      40.7048,
+      -36.8404
+     ],
+     [
+      40.8829,
+      -36.7219
+     ],
+     [
+      41.0547,
+      -36.6125
+     ],
+     [
+      41.2289,
+      -36.5254
+     ],
+     [
+      41.4136,
+      -36.4638
+     ],
+     [
+      41.6125,
+      -36.4197
+     ],
+     [
+      41.8223,
+      -36.3776
+     ],
+     [
+      42.0328,
+      -36.3189
+     ],
+     [
+      42.2296,
+      -36.2284
+     ],
+     [
+      42.3981,
+      -36.0981
+     ],
+     [
+      42.5284,
+      -35.9296
+     ],
+     [
+      42.6189,
+      -35.7328
+     ],
+     [
+      42.6776,
+      -35.5223
+     ],
+     [
+      42.7197,
+      -35.3125
+     ],
+     [
+      42.7638,
+      -35.1136
+     ],
+     [
+      42.8254,
+      -34.9289
+     ],
+     [
+      42.9125,
+      -34.7547
+     ],
+     [
+      43.0219,
+      -34.5829
+     ],
+     [
+      43.1404,
+      -34.4048
+     ],
+     [
+      43.2478,
+      -34.2144
+     ],
+     [
+      43.323,
+      -34.0112
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Board cover magnet 1 outline",
+    "distance": 2.1999999999999886,
+    "name": "Board cover magnet 1 pocket",
+    "direction": "positive",
+    "operation": "cut",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -27.900000000000002,
+     259.0
+    ],
+    "length": 10,
+    "width": 9.8,
+    "height": 17.0,
+    "name": "Board lock finger -1",
+    "operation": "join",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Board cover magnet -1 outline",
+    "offset": 276.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -36.85,
+      -33.8
+     ],
+     [
+      -36.877,
+      -33.5888
+     ],
+     [
+      -36.9522,
+      -33.3856
+     ],
+     [
+      -37.0596,
+      -33.1952
+     ],
+     [
+      -37.1781,
+      -33.0171
+     ],
+     [
+      -37.2875,
+      -32.8453
+     ],
+     [
+      -37.3746,
+      -32.6711
+     ],
+     [
+      -37.4362,
+      -32.4864
+     ],
+     [
+      -37.4803,
+      -32.2875
+     ],
+     [
+      -37.5224,
+      -32.0777
+     ],
+     [
+      -37.5811,
+      -31.8672
+     ],
+     [
+      -37.6716,
+      -31.6704
+     ],
+     [
+      -37.8019,
+      -31.5019
+     ],
+     [
+      -37.9704,
+      -31.3716
+     ],
+     [
+      -38.1672,
+      -31.2811
+     ],
+     [
+      -38.3777,
+      -31.2224
+     ],
+     [
+      -38.5875,
+      -31.1803
+     ],
+     [
+      -38.7864,
+      -31.1362
+     ],
+     [
+      -38.9711,
+      -31.0746
+     ],
+     [
+      -39.1453,
+      -30.9875
+     ],
+     [
+      -39.3171,
+      -30.8781
+     ],
+     [
+      -39.4952,
+      -30.7596
+     ],
+     [
+      -39.6856,
+      -30.6522
+     ],
+     [
+      -39.8888,
+      -30.577
+     ],
+     [
+      -40.1,
+      -30.55
+     ],
+     [
+      -40.3112,
+      -30.577
+     ],
+     [
+      -40.5144,
+      -30.6522
+     ],
+     [
+      -40.7048,
+      -30.7596
+     ],
+     [
+      -40.8829,
+      -30.8781
+     ],
+     [
+      -41.0547,
+      -30.9875
+     ],
+     [
+      -41.2289,
+      -31.0746
+     ],
+     [
+      -41.4136,
+      -31.1362
+     ],
+     [
+      -41.6125,
+      -31.1803
+     ],
+     [
+      -41.8223,
+      -31.2224
+     ],
+     [
+      -42.0328,
+      -31.2811
+     ],
+     [
+      -42.2296,
+      -31.3716
+     ],
+     [
+      -42.3981,
+      -31.5019
+     ],
+     [
+      -42.5284,
+      -31.6704
+     ],
+     [
+      -42.6189,
+      -31.8672
+     ],
+     [
+      -42.6776,
+      -32.0777
+     ],
+     [
+      -42.7197,
+      -32.2875
+     ],
+     [
+      -42.7638,
+      -32.4864
+     ],
+     [
+      -42.8254,
+      -32.6711
+     ],
+     [
+      -42.9125,
+      -32.8453
+     ],
+     [
+      -43.0219,
+      -33.0171
+     ],
+     [
+      -43.1404,
+      -33.1952
+     ],
+     [
+      -43.2478,
+      -33.3856
+     ],
+     [
+      -43.323,
+      -33.5888
+     ],
+     [
+      -43.35,
+      -33.8
+     ],
+     [
+      -43.323,
+      -34.0112
+     ],
+     [
+      -43.2478,
+      -34.2144
+     ],
+     [
+      -43.1404,
+      -34.4048
+     ],
+     [
+      -43.0219,
+      -34.5829
+     ],
+     [
+      -42.9125,
+      -34.7547
+     ],
+     [
+      -42.8254,
+      -34.9289
+     ],
+     [
+      -42.7638,
+      -35.1136
+     ],
+     [
+      -42.7197,
+      -35.3125
+     ],
+     [
+      -42.6776,
+      -35.5223
+     ],
+     [
+      -42.6189,
+      -35.7328
+     ],
+     [
+      -42.5284,
+      -35.9296
+     ],
+     [
+      -42.3981,
+      -36.0981
+     ],
+     [
+      -42.2296,
+      -36.2284
+     ],
+     [
+      -42.0328,
+      -36.3189
+     ],
+     [
+      -41.8223,
+      -36.3776
+     ],
+     [
+      -41.6125,
+      -36.4197
+     ],
+     [
+      -41.4136,
+      -36.4638
+     ],
+     [
+      -41.2289,
+      -36.5254
+     ],
+     [
+      -41.0547,
+      -36.6125
+     ],
+     [
+      -40.8829,
+      -36.7219
+     ],
+     [
+      -40.7048,
+      -36.8404
+     ],
+     [
+      -40.5144,
+      -36.9478
+     ],
+     [
+      -40.3112,
+      -37.023
+     ],
+     [
+      -40.1,
+      -37.05
+     ],
+     [
+      -39.8888,
+      -37.023
+     ],
+     [
+      -39.6856,
+      -36.9478
+     ],
+     [
+      -39.4952,
+      -36.8404
+     ],
+     [
+      -39.3171,
+      -36.7219
+     ],
+     [
+      -39.1453,
+      -36.6125
+     ],
+     [
+      -38.9711,
+      -36.5254
+     ],
+     [
+      -38.7864,
+      -36.4638
+     ],
+     [
+      -38.5875,
+      -36.4197
+     ],
+     [
+      -38.3777,
+      -36.3776
+     ],
+     [
+      -38.1672,
+      -36.3189
+     ],
+     [
+      -37.9704,
+      -36.2284
+     ],
+     [
+      -37.8019,
+      -36.0981
+     ],
+     [
+      -37.6716,
+      -35.9296
+     ],
+     [
+      -37.5811,
+      -35.7328
+     ],
+     [
+      -37.5224,
+      -35.5223
+     ],
+     [
+      -37.4803,
+      -35.3125
+     ],
+     [
+      -37.4362,
+      -35.1136
+     ],
+     [
+      -37.3746,
+      -34.9289
+     ],
+     [
+      -37.2875,
+      -34.7547
+     ],
+     [
+      -37.1781,
+      -34.5829
+     ],
+     [
+      -37.0596,
+      -34.4048
+     ],
+     [
+      -36.9522,
+      -34.2144
+     ],
+     [
+      -36.877,
+      -34.0112
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Board cover magnet -1 outline",
+    "distance": 2.1999999999999886,
+    "name": "Board cover magnet -1 pocket",
+    "direction": "positive",
+    "operation": "cut",
+    "targets": [
+     "BoardCover"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -46.5,
+     3.2,
+     276.0
+    ],
+    "length": 93.0,
+    "width": 81.8,
+    "height": 3.0,
+    "name": "Lid plate",
+    "operation": "new",
+    "body_name": "Lid"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -29,
+     4.6,
+     272.0
+    ],
+    "length": 58,
+    "width": 2.0,
+    "height": 4.0,
+    "name": "Lid front lip",
+    "operation": "join",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -43.9,
+     80.39999999999999,
+     272.0
+    ],
+    "length": 87.8,
+    "width": 2.0,
+    "height": 4.0,
+    "name": "Lid rear lip",
+    "operation": "join",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Lid top magnet 1 outline",
+    "offset": 276.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      37.25,
+      7.7
+     ],
+     [
+      37.223,
+      7.9112
+     ],
+     [
+      37.1478,
+      8.1144
+     ],
+     [
+      37.0404,
+      8.3048
+     ],
+     [
+      36.9219,
+      8.4829
+     ],
+     [
+      36.8125,
+      8.6547
+     ],
+     [
+      36.7254,
+      8.8289
+     ],
+     [
+      36.6638,
+      9.0136
+     ],
+     [
+      36.6197,
+      9.2125
+     ],
+     [
+      36.5776,
+      9.4223
+     ],
+     [
+      36.5189,
+      9.6328
+     ],
+     [
+      36.4284,
+      9.8296
+     ],
+     [
+      36.2981,
+      9.9981
+     ],
+     [
+      36.1296,
+      10.1284
+     ],
+     [
+      35.9328,
+      10.2189
+     ],
+     [
+      35.7223,
+      10.2776
+     ],
+     [
+      35.5125,
+      10.3197
+     ],
+     [
+      35.3136,
+      10.3638
+     ],
+     [
+      35.1289,
+      10.4254
+     ],
+     [
+      34.9547,
+      10.5125
+     ],
+     [
+      34.7829,
+      10.6219
+     ],
+     [
+      34.6048,
+      10.7404
+     ],
+     [
+      34.4144,
+      10.8478
+     ],
+     [
+      34.2112,
+      10.923
+     ],
+     [
+      34.0,
+      10.95
+     ],
+     [
+      33.7888,
+      10.923
+     ],
+     [
+      33.5856,
+      10.8478
+     ],
+     [
+      33.3952,
+      10.7404
+     ],
+     [
+      33.2171,
+      10.6219
+     ],
+     [
+      33.0453,
+      10.5125
+     ],
+     [
+      32.8711,
+      10.4254
+     ],
+     [
+      32.6864,
+      10.3638
+     ],
+     [
+      32.4875,
+      10.3197
+     ],
+     [
+      32.2777,
+      10.2776
+     ],
+     [
+      32.0672,
+      10.2189
+     ],
+     [
+      31.8704,
+      10.1284
+     ],
+     [
+      31.7019,
+      9.9981
+     ],
+     [
+      31.5716,
+      9.8296
+     ],
+     [
+      31.4811,
+      9.6328
+     ],
+     [
+      31.4224,
+      9.4223
+     ],
+     [
+      31.3803,
+      9.2125
+     ],
+     [
+      31.3362,
+      9.0136
+     ],
+     [
+      31.2746,
+      8.8289
+     ],
+     [
+      31.1875,
+      8.6547
+     ],
+     [
+      31.0781,
+      8.4829
+     ],
+     [
+      30.9596,
+      8.3048
+     ],
+     [
+      30.8522,
+      8.1144
+     ],
+     [
+      30.777,
+      7.9112
+     ],
+     [
+      30.75,
+      7.7
+     ],
+     [
+      30.777,
+      7.4888
+     ],
+     [
+      30.8522,
+      7.2856
+     ],
+     [
+      30.9596,
+      7.0952
+     ],
+     [
+      31.0781,
+      6.9171
+     ],
+     [
+      31.1875,
+      6.7453
+     ],
+     [
+      31.2746,
+      6.5711
+     ],
+     [
+      31.3362,
+      6.3864
+     ],
+     [
+      31.3803,
+      6.1875
+     ],
+     [
+      31.4224,
+      5.9777
+     ],
+     [
+      31.4811,
+      5.7672
+     ],
+     [
+      31.5716,
+      5.5704
+     ],
+     [
+      31.7019,
+      5.4019
+     ],
+     [
+      31.8704,
+      5.2716
+     ],
+     [
+      32.0672,
+      5.1811
+     ],
+     [
+      32.2777,
+      5.1224
+     ],
+     [
+      32.4875,
+      5.0803
+     ],
+     [
+      32.6864,
+      5.0362
+     ],
+     [
+      32.8711,
+      4.9746
+     ],
+     [
+      33.0453,
+      4.8875
+     ],
+     [
+      33.2171,
+      4.7781
+     ],
+     [
+      33.3952,
+      4.6596
+     ],
+     [
+      33.5856,
+      4.5522
+     ],
+     [
+      33.7888,
+      4.477
+     ],
+     [
+      34.0,
+      4.45
+     ],
+     [
+      34.2112,
+      4.477
+     ],
+     [
+      34.4144,
+      4.5522
+     ],
+     [
+      34.6048,
+      4.6596
+     ],
+     [
+      34.7829,
+      4.7781
+     ],
+     [
+      34.9547,
+      4.8875
+     ],
+     [
+      35.1289,
+      4.9746
+     ],
+     [
+      35.3136,
+      5.0362
+     ],
+     [
+      35.5125,
+      5.0803
+     ],
+     [
+      35.7223,
+      5.1224
+     ],
+     [
+      35.9328,
+      5.1811
+     ],
+     [
+      36.1296,
+      5.2716
+     ],
+     [
+      36.2981,
+      5.4019
+     ],
+     [
+      36.4284,
+      5.5704
+     ],
+     [
+      36.5189,
+      5.7672
+     ],
+     [
+      36.5776,
+      5.9777
+     ],
+     [
+      36.6197,
+      6.1875
+     ],
+     [
+      36.6638,
+      6.3864
+     ],
+     [
+      36.7254,
+      6.5711
+     ],
+     [
+      36.8125,
+      6.7453
+     ],
+     [
+      36.9219,
+      6.9171
+     ],
+     [
+      37.0404,
+      7.0952
+     ],
+     [
+      37.1478,
+      7.2856
+     ],
+     [
+      37.223,
+      7.4888
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Lid top magnet 1 outline",
+    "distance": 2.1999999999999886,
+    "name": "Lid top magnet 1 pocket",
+    "direction": "positive",
+    "operation": "cut",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": "XY",
+    "name": "Lid top magnet -1 outline",
+    "offset": 276.0
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -30.75,
+      7.7
+     ],
+     [
+      -30.777,
+      7.9112
+     ],
+     [
+      -30.8522,
+      8.1144
+     ],
+     [
+      -30.9596,
+      8.3048
+     ],
+     [
+      -31.0781,
+      8.4829
+     ],
+     [
+      -31.1875,
+      8.6547
+     ],
+     [
+      -31.2746,
+      8.8289
+     ],
+     [
+      -31.3362,
+      9.0136
+     ],
+     [
+      -31.3803,
+      9.2125
+     ],
+     [
+      -31.4224,
+      9.4223
+     ],
+     [
+      -31.4811,
+      9.6328
+     ],
+     [
+      -31.5716,
+      9.8296
+     ],
+     [
+      -31.7019,
+      9.9981
+     ],
+     [
+      -31.8704,
+      10.1284
+     ],
+     [
+      -32.0672,
+      10.2189
+     ],
+     [
+      -32.2777,
+      10.2776
+     ],
+     [
+      -32.4875,
+      10.3197
+     ],
+     [
+      -32.6864,
+      10.3638
+     ],
+     [
+      -32.8711,
+      10.4254
+     ],
+     [
+      -33.0453,
+      10.5125
+     ],
+     [
+      -33.2171,
+      10.6219
+     ],
+     [
+      -33.3952,
+      10.7404
+     ],
+     [
+      -33.5856,
+      10.8478
+     ],
+     [
+      -33.7888,
+      10.923
+     ],
+     [
+      -34.0,
+      10.95
+     ],
+     [
+      -34.2112,
+      10.923
+     ],
+     [
+      -34.4144,
+      10.8478
+     ],
+     [
+      -34.6048,
+      10.7404
+     ],
+     [
+      -34.7829,
+      10.6219
+     ],
+     [
+      -34.9547,
+      10.5125
+     ],
+     [
+      -35.1289,
+      10.4254
+     ],
+     [
+      -35.3136,
+      10.3638
+     ],
+     [
+      -35.5125,
+      10.3197
+     ],
+     [
+      -35.7223,
+      10.2776
+     ],
+     [
+      -35.9328,
+      10.2189
+     ],
+     [
+      -36.1296,
+      10.1284
+     ],
+     [
+      -36.2981,
+      9.9981
+     ],
+     [
+      -36.4284,
+      9.8296
+     ],
+     [
+      -36.5189,
+      9.6328
+     ],
+     [
+      -36.5776,
+      9.4223
+     ],
+     [
+      -36.6197,
+      9.2125
+     ],
+     [
+      -36.6638,
+      9.0136
+     ],
+     [
+      -36.7254,
+      8.8289
+     ],
+     [
+      -36.8125,
+      8.6547
+     ],
+     [
+      -36.9219,
+      8.4829
+     ],
+     [
+      -37.0404,
+      8.3048
+     ],
+     [
+      -37.1478,
+      8.1144
+     ],
+     [
+      -37.223,
+      7.9112
+     ],
+     [
+      -37.25,
+      7.7
+     ],
+     [
+      -37.223,
+      7.4888
+     ],
+     [
+      -37.1478,
+      7.2856
+     ],
+     [
+      -37.0404,
+      7.0952
+     ],
+     [
+      -36.9219,
+      6.9171
+     ],
+     [
+      -36.8125,
+      6.7453
+     ],
+     [
+      -36.7254,
+      6.5711
+     ],
+     [
+      -36.6638,
+      6.3864
+     ],
+     [
+      -36.6197,
+      6.1875
+     ],
+     [
+      -36.5776,
+      5.9777
+     ],
+     [
+      -36.5189,
+      5.7672
+     ],
+     [
+      -36.4284,
+      5.5704
+     ],
+     [
+      -36.2981,
+      5.4019
+     ],
+     [
+      -36.1296,
+      5.2716
+     ],
+     [
+      -35.9328,
+      5.1811
+     ],
+     [
+      -35.7223,
+      5.1224
+     ],
+     [
+      -35.5125,
+      5.0803
+     ],
+     [
+      -35.3136,
+      5.0362
+     ],
+     [
+      -35.1289,
+      4.9746
+     ],
+     [
+      -34.9547,
+      4.8875
+     ],
+     [
+      -34.7829,
+      4.7781
+     ],
+     [
+      -34.6048,
+      4.6596
+     ],
+     [
+      -34.4144,
+      4.5522
+     ],
+     [
+      -34.2112,
+      4.477
+     ],
+     [
+      -34.0,
+      4.45
+     ],
+     [
+      -33.7888,
+      4.477
+     ],
+     [
+      -33.5856,
+      4.5522
+     ],
+     [
+      -33.3952,
+      4.6596
+     ],
+     [
+      -33.2171,
+      4.7781
+     ],
+     [
+      -33.0453,
+      4.8875
+     ],
+     [
+      -32.8711,
+      4.9746
+     ],
+     [
+      -32.6864,
+      5.0362
+     ],
+     [
+      -32.4875,
+      5.0803
+     ],
+     [
+      -32.2777,
+      5.1224
+     ],
+     [
+      -32.0672,
+      5.1811
+     ],
+     [
+      -31.8704,
+      5.2716
+     ],
+     [
+      -31.7019,
+      5.4019
+     ],
+     [
+      -31.5716,
+      5.5704
+     ],
+     [
+      -31.4811,
+      5.7672
+     ],
+     [
+      -31.4224,
+      5.9777
+     ],
+     [
+      -31.3803,
+      6.1875
+     ],
+     [
+      -31.3362,
+      6.3864
+     ],
+     [
+      -31.2746,
+      6.5711
+     ],
+     [
+      -31.1875,
+      6.7453
+     ],
+     [
+      -31.0781,
+      6.9171
+     ],
+     [
+      -30.9596,
+      7.0952
+     ],
+     [
+      -30.8522,
+      7.2856
+     ],
+     [
+      -30.777,
+      7.4888
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Lid top magnet -1 outline",
+    "distance": 2.1999999999999886,
+    "name": "Lid top magnet -1 pocket",
+    "direction": "positive",
+    "operation": "cut",
+    "targets": [
+     "Lid"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -30.75,
+     -33.1,
+     197.5
+    ],
+    "length": 61.5,
+    "width": 3.5,
+    "height": 39.5,
+    "name": "Screen frame ring",
+    "operation": "new",
+    "body_name": "ScreenFrame"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -24.75,
+     -34.1,
+     203.5
+    ],
+    "length": 49.5,
+    "width": 5.5,
+    "height": 27.5,
+    "name": "Screen frame opening",
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     22,
+     -34.1,
+     208.25
+    ],
+    "length": 9,
+    "width": 5.5,
+    "height": 16.0,
+    "name": "Screen plug relief",
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     27.75,
+     -33.1,
+     233.5
+    ],
+    "diameter": 2.3,
+    "height": 2.5,
+    "name": "Screen peg 11",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     27.75,
+     -33.1,
+     201.0
+    ],
+    "diameter": 2.3,
+    "height": 2.5,
+    "name": "Screen peg 1-1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     14,
+     -37.1,
+     236.99
+    ],
+    "length": 26,
+    "width": 7.5,
+    "height": 21.00999999999999,
+    "name": "Screen frame ear 1",
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     27.6,
+     -29.5,
+     240.5
+    ],
+    "diameter": 4,
+    "height": 2.4,
+    "name": "Holder post relief 1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     35.8,
+     -29.5,
+     240.5
+    ],
+    "diameter": 4,
+    "height": 2.6,
+    "name": "Holder pin relief 1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     36.5,
+     -29.5,
+     254.5
+    ],
+    "diameter": 2.6,
+    "height": 7,
+    "name": "Ear pilot 1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -27.75,
+     -33.1,
+     233.5
+    ],
+    "diameter": 2.3,
+    "height": 2.5,
+    "name": "Screen peg -11",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -27.75,
+     -33.1,
+     201.0
+    ],
+    "diameter": 2.3,
+    "height": 2.5,
+    "name": "Screen peg -1-1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -37.1,
+     236.99
+    ],
+    "length": 26,
+    "width": 7.5,
+    "height": 21.00999999999999,
+    "name": "Screen frame ear -1",
+    "operation": "join",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -27.6,
+     -29.5,
+     240.5
+    ],
+    "diameter": 4,
+    "height": 2.4,
+    "name": "Holder post relief -1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -35.8,
+     -29.5,
+     240.5
+    ],
+    "diameter": 4,
+    "height": 2.6,
+    "name": "Holder pin relief -1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     -36.5,
+     -29.5,
+     254.5
+    ],
+    "diameter": 2.6,
+    "height": 7,
+    "name": "Ear pilot -1",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "cut",
+    "targets": [
+     "ScreenFrame"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -6,
+     -23.5,
+     5
+    ],
+    "length": 12,
+    "width": 47.0,
+    "height": 6,
+    "name": "Load cell TAL221",
+    "operation": "new",
+    "body_name": "LoadCell"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     14.2,
+     5,
+     1.5
+    ],
+    "length": 1.6000000000000014,
+    "width": 22,
+    "height": 12.0,
+    "name": "Tab board",
+    "operation": "new",
+    "body_name": "TabBoard"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -40,
+     -29.6,
+     168.0
+    ],
+    "length": 80,
+    "width": 1.6000000000000014,
+    "height": 90.0,
+    "name": "Main board",
+    "operation": "new",
+    "body_name": "Board"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -30.75,
+     -37.1,
+     197.5
+    ],
+    "length": 61.5,
+    "width": 4.0,
+    "height": 39.5,
+    "name": "OLED module",
+    "operation": "new",
+    "body_name": "Screen"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     -29.6,
+     182.0
+    ],
+    "diameter": 6,
+    "height": 15,
+    "name": "Knob shaft",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "new",
+    "body_name": "Knob"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     -38.8,
+     182.0
+    ],
+    "diameter": 22,
+    "height": 9,
+    "name": "Knob cap",
+    "axis": [
+     0,
+     -1,
+     0
+    ],
+    "operation": "join",
+    "targets": [
+     "Knob"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     47.35355339059328,
+     199.35355339059328
+    ],
+    "diameter": 86,
+    "height": 5,
+    "name": "Disc 86 mm",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "new",
+    "body_name": "Disc"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     50.889087296526014,
+     202.88908729652601
+    ],
+    "diameter": 16,
+    "height": 11,
+    "name": "Disc hub",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "join",
+    "targets": [
+     "Disc"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0.0,
+      47.35355339059328,
+      199.35355339059328
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0.0,
+      -0.7071067811865476,
+      0.7071067811865476
+     ]
+    },
+    "name": "Disc pockets"
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      7.500000000000002,
+      34.2
+     ],
+     [
+      7.500000000000003,
+      46.0
+     ],
+     [
+      -7.499999999999997,
+      46.0
+     ],
+     [
+      -7.499999999999998,
+      34.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -10.604809471616704,
+      33.368068809427804
+     ],
+     [
+      -16.504809471616703,
+      43.58716857408418
+     ],
+     [
+      -29.495190528383283,
+      36.08716857408418
+     ],
+     [
+      -23.595190528383284,
+      25.868068809427808
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -25.868068809427808,
+      23.595190528383288
+     ],
+     [
+      -36.08716857408418,
+      29.495190528383286
+     ],
+     [
+      -43.58716857408418,
+      16.504809471616706
+     ],
+     [
+      -33.368068809427804,
+      10.604809471616708
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -34.2,
+      7.500000000000004
+     ],
+     [
+      -46.0,
+      7.500000000000005
+     ],
+     [
+      -46.0,
+      -7.499999999999995
+     ],
+     [
+      -34.2,
+      -7.499999999999996
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -33.368068809427804,
+      -10.604809471616715
+     ],
+     [
+      -43.587168574084174,
+      -16.504809471616714
+     ],
+     [
+      -36.087168574084174,
+      -29.495190528383294
+     ],
+     [
+      -25.868068809427804,
+      -23.595190528383295
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -23.595190528383306,
+      -25.86806880942779
+     ],
+     [
+      -29.49519052838331,
+      -36.08716857408416
+     ],
+     [
+      -16.50480947161673,
+      -43.587168574084174
+     ],
+     [
+      -10.604809471616727,
+      -33.3680688094278
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      -7.500000000000006,
+      -34.2
+     ],
+     [
+      -7.500000000000009,
+      -46.0
+     ],
+     [
+      7.499999999999991,
+      -46.0
+     ],
+     [
+      7.499999999999994,
+      -34.2
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      10.604809471616715,
+      -33.368068809427804
+     ],
+     [
+      16.504809471616714,
+      -43.587168574084174
+     ],
+     [
+      29.495190528383294,
+      -36.087168574084174
+     ],
+     [
+      23.595190528383295,
+      -25.868068809427804
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      25.86806880942779,
+      -23.595190528383306
+     ],
+     [
+      36.08716857408416,
+      -29.49519052838331
+     ],
+     [
+      43.587168574084174,
+      -16.50480947161673
+     ],
+     [
+      33.3680688094278,
+      -10.604809471616727
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      34.2,
+      -7.500000000000008
+     ],
+     [
+      46.0,
+      -7.5000000000000115
+     ],
+     [
+      46.0,
+      7.4999999999999885
+     ],
+     [
+      34.2,
+      7.499999999999992
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      33.368068809427804,
+      10.604809471616711
+     ],
+     [
+      43.587168574084174,
+      16.50480947161671
+     ],
+     [
+      36.087168574084174,
+      29.49519052838329
+     ],
+     [
+      25.868068809427804,
+      23.59519052838329
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.line",
+   "params": {
+    "points": [
+     [
+      23.59519052838328,
+      25.868068809427815
+     ],
+     [
+      29.495190528383276,
+      36.08716857408419
+     ],
+     [
+      16.504809471616696,
+      43.58716857408419
+     ],
+     [
+      10.6048094716167,
+      33.36806880942781
+     ]
+    ],
+    "closed": true
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Disc pockets",
+    "distance": 12,
+    "name": "Disc pockets cut",
+    "direction": "symmetric",
+    "operation": "cut",
+    "targets": [
+     "Disc"
+    ]
+   }
+  },
+  {
+   "command": "sketch.create",
+   "params": {
+    "plane": {
+     "origin": [
+      0.0,
+      44.878679656440355,
+      196.87867965644037
+     ],
+     "x_dir": [
+      1,
+      0,
+      0
+     ],
+     "y_dir": [
+      0.0,
+      -0.7071067811865476,
+      0.7071067811865476
+     ]
+    },
+    "name": "Motor face"
+   }
+  },
+  {
+   "command": "sketch.rectangle.center",
+   "params": {
+    "center": [
+     0,
+     0
+    ],
+    "corner": [
+     21.15,
+     21.15
+    ]
+   }
+  },
+  {
+   "command": "sketch.finish",
+   "params": {}
+  },
+  {
+   "command": "solid.extrude",
+   "params": {
+    "sketch": "Motor face",
+    "distance": 21.5,
+    "name": "Motor 17HS08",
+    "operation": "new",
+    "body_name": "Motor"
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     44.878679656440355,
+     196.87867965644037
+    ],
+    "diameter": 5,
+    "height": 20,
+    "name": "Motor shaft",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "join",
+    "targets": [
+     "Motor"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0.0,
+     46.292893218813454,
+     198.29289321881345
+    ],
+    "diameter": 5.2,
+    "height": 20,
+    "name": "Disc bore",
+    "axis": [
+     0.0,
+     0.7071067811865476,
+     0.7071067811865476
+    ],
+    "operation": "cut",
+    "targets": [
+     "Disc"
+    ]
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -25.7,
+     -39.5,
+     157.1
+    ],
+    "length": 51.4,
+    "width": 89.2,
+    "height": 3.0,
+    "name": "Slide plate",
+    "operation": "new",
+    "body_name": "Slide"
+   }
+  },
+  {
+   "command": "solid.box",
+   "params": {
+    "corner": [
+     -15,
+     -47.5,
+     157.1
+    ],
+    "length": 30,
+    "width": 8.0,
+    "height": 3.0,
+    "name": "Slide finger tab",
+    "operation": "join",
+    "targets": [
+     "Slide"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     146.0
+    ],
+    "diameter": 24.6,
+    "height": 11.599999999999994,
+    "name": "Slide spout",
+    "operation": "join",
+    "targets": [
+     "Slide"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     145.0
+    ],
+    "diameter": 20.6,
+    "height": 18.0,
+    "name": "Slide bore",
+    "operation": "cut",
+    "targets": [
+     "Slide"
+    ]
+   }
+  },
+  {
+   "command": "solid.cylinder",
+   "params": {
+    "base": [
+     0,
+     0,
+     18.0
+    ],
+    "diameter": 32.5,
+    "height": 125.0,
+    "name": "Tube for scale",
+    "operation": "new",
+    "body_name": "Cup"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Stand",
+     "Head",
+     "Lid",
+     "BoardCover"
+    ],
+    "color": "#e9e4da"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Hopper"
+    ],
+    "color": "#c9772e"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Disc"
+    ],
+    "color": "#f2c14e"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Motor",
+     "Knob"
+    ],
+    "color": "#33373d"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Board",
+     "TabBoard"
+    ],
+    "color": "#1f7a4d"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Screen"
+    ],
+    "color": "#101418"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Pad"
+    ],
+    "color": "#8a8f98"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "LoadCell"
+    ],
+    "color": "#c43c3c"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Slide"
+    ],
+    "color": "#5aa9a3"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "ScreenFrame",
+     "Hood"
+    ],
+    "color": "#d9a441"
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Cup"
+    ],
+    "color": "#ffffff",
+    "opacity": 0.25
+   }
+  },
+  {
+   "command": "appearance.assign",
+   "params": {
+    "bodies": [
+     "Stand",
+     "Head",
+     "Lid",
+     "BoardCover"
+    ],
+    "color": "#e9e4da",
+    "opacity": 0.3
+   }
+  },
+  {
+   "command": "browser.visibility",
+   "params": {
+    "visible": false,
+    "folder": "sketches"
+   }
+  },
+  {
+   "command": "browser.visibility",
+   "params": {
+    "visible": false,
+    "folder": "origin"
+   }
+  },
+  {
+   "command": "inspect.interference",
+   "params": {}
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+{
+ "commands": [
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/alt/h03_head_no_battery.stl",
+    "bodies": [
+     "Head"
+    ]
+   }
+  },
+  {
+   "command": "file.save_mesh",
+   "params": {
+    "path": "print/housing-v2/alt/h06_board_cover_no_battery.stl",
+    "bodies": [
+     "BoardCover"
+    ]
+   }
+  }
+ ]
+}
