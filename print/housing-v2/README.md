@@ -21,6 +21,20 @@ They are written by `cad/housing-v2/src/build_housing.py`, then `export_stl.json
 
 Material used so far: PETG, 0.2 mm layers.
 
+## Screws and magnets
+
+All M3. Screws into plastic go into a 2.6 mm pilot hole and cut their own thread.
+
+| Where | Screw | Count | Goes in from |
+| --- | --- | --- | --- |
+| Load cell fixed end to the stand | M3 x 8 | 2 | Under the base, into the cell's threads |
+| Pad to the load cell's free end | M3 x 10 | 2 | Under the base through the access holes, through the cell into the pad |
+| Head to the stand | M3 x 8 | 2 | The head's rear face, into the two rear pegs |
+| Motor to the hopper piece | M3 x 6 countersunk | 4 | The disc side, into the motor. The heads sit under the disc, so countersink the four holes by hand first (the plate is 3 mm) |
+| Screen frame to the board | M3 x 6 | 2 | The back of the board, through its two top holes into the frame |
+| Disc hub to the shaft | M3 grub screws, 4 mm | 2 | The side of the hub |
+| Lid and board cover | 6 x 2 mm disc magnets | 8 | Pressed into their seats |
+
 ## The insert changes with the cup or tube
 
 `h10_slide_bean_vault` is cut for one container: a tube 125 mm tall (the Craiglyn Bean Vault, from the maker's page, not measured). Its spout ends 3 mm above the tube's rim.
@@ -62,4 +76,4 @@ That 4.5 mm is all there is to gain with this board. The motor plug behind the b
 
 - The rear USB hole in the stand is 16 x 7 mm. The stand printed on 2026-12-02 is the earlier version, which had a 9.2 x 3.4 mm slot behind the hole that stopped a USB-C cable. The file here has that slot removed and has not been reprinted.
 - The motor shaft is drawn 20 mm long. The disc's grub screws sit 14.5 mm up from the motor's face.
-- Magnets are 6 x 2 mm discs, eight in total.
+- The motor holes in the hopper piece are plain 3.4 mm holes with no countersink in the model.
