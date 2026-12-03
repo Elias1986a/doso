@@ -13,7 +13,7 @@ overwritten by it).
 | File | What it is |
 |---|---|
 | `doso-main-board-v1.0-gerbers.zip` | Gerbers (4 copper layers, paste, mask, silkscreen, outline) and two drill files (plated, non-plated) |
-| `doso-main-board-v1.0-bom.csv` | Bill of materials, 59 board lines (the load cell is not on it: bought separately) |
+| `doso-main-board-v1.0-bom.csv` | Bill of materials, 59 board lines plus the load cell |
 | `doso-main-board-quote.zip` | Everything in this folder as one file |
 | `doso-main-board-v1.0-cpl.csv` | Pick-and-place: 111 placements. X/Y in mm from the board's bottom-left corner seen from the top (front), Y up |
 | `assembly-top.pdf`, `assembly-bottom.pdf` | Assembly drawings, front and rear (rear is drawn as seen from the rear) |
@@ -51,14 +51,14 @@ PCBWay prices after reviewing the BOM.
 - Parts on both sides: every SMD part and six through-hole parts are on the **bottom**; one through-hole
   part (the knob, SW1) is on the **top**.
 - 111 placements, 59 BOM lines: 103 SMD, 8 through-hole (BT1, J2, J3, J4, J5, J6, J7, SW1).
-- Hand work: none. The load cell is not part of this order (note 8).
+- Hand work: four load cell leads soldered to the holes W1 to W4 on the tab (note 8).
 - Smallest parts: 0402 passives; finest pitch 0.5 mm (QFN-28, QFN-16, USB-C, VSON-10); one module with a
   pad grid underneath (U1, ESP32-S3-MINI-1).
 
-### Assembly notes for the form (520 characters, limit 600)
+### Assembly notes for the form (575 characters, limit 600)
 
 ```
-QUOTE REQUEST. Turnkey. Assemble 2 pcs only; the other 3 boards ship bare. All SMD parts are on the BOTTOM side. Through-hole: BT1, J2, J3, J4, J5, J6, J7 on the bottom; SW1 (knob) on the TOP, soldered from the bottom. Do NOT fit R34, R35 (not in BOM/CPL). TP1-TP4 are bare test pads. Polarity: D1-D4, C18 per silkscreen and assembly PDF. BT1: plus end at the '+' mark, fit it last. Leave the snap-off tab on the board edge attached; nothing is soldered to its 4 holes W1-W4. Please confirm any substitute before buying.
+QUOTE REQUEST. Turnkey. Assemble 2 pcs only; the other 3 boards ship bare. All SMD parts are on the BOTTOM side. Through-hole: BT1, J2, J3, J4, J5, J6, J7 on the bottom; SW1 (knob) on the TOP, soldered from the bottom. Do NOT fit R34, R35 (not in BOM/CPL). TP1-TP4 are bare test pads. Polarity: D1-D4, C18 per silkscreen and assembly PDF. BT1: plus end at the '+' mark, fit it last. Leave the snap-off tab on the board edge attached. Load cell (last BOM line): solder its 4 leads to tab holes W1-W4; we will send the wire colours. Please confirm any substitute before buying.
 ```
 
 ### Fuller notes, to send when PCBWay reviews the order
@@ -75,9 +75,10 @@ QUOTE REQUEST. Turnkey. Assemble 2 pcs only; the other 3 boards ship bare. All S
 6. **BT1** is a Keystone 1043 18650 holder with two contact pins and three plastic posts. Fit it last. The
    plus end is at the `+` on the silkscreen. No cell is to be fitted.
 7. **Snap-off tab.** The small tab on the right-hand edge carries J7 (JST PH, bottom side) and four solder holes.
-   Leave it attached; we break it off ourselves. Fit J7; leave the four solder holes W1 to W4 empty.
-8. **Load cell.** Not part of this order (Kingpin, 2026-12-03): we buy it and connect it ourselves. Nothing
-   is to be bought for it or soldered to the tab.
+   Leave it attached; we break it off ourselves.
+8. **Load cell** (last BOM line, SparkFun SEN-14728): please buy it with the other parts and solder its four
+   leads to the tab holes W1 (E+), W2 (A+), W3 (A-), W4 (E-), with a cable tie through the two 2.5 mm holes.
+   WAIT for our wire-colour list before soldering (see section 3); until then quote it as four hand-soldered wires.
 9. **Substitutes.** Passives may be replaced by an equal part from another mainstream maker with the same
    value, tolerance, size, dielectric and at least the same voltage; please list any substitute. Do not
    substitute the ICs, inductors, connectors or the battery-protection parts without asking.
@@ -90,14 +91,12 @@ QUOTE REQUEST. Turnkey. Assemble 2 pcs only; the other 3 boards ship bare. All S
    (Molex 53047-0710), and the pin order as VCC, GND, DIN, CLK, CS, DC, RES. Which physical end is pin 1 is
    not stated anywhere, and no module is in hand. Check J5's pin 1 end and the cable's wiring (pin 1 to pin 1
    or reversed) against a real module first. A wrong end puts 3.3 V and ground on the wrong pins.
-2. **Load cell wire colours.** SparkFun's product page for the SEN-14728 (read 2026-12-03) gives red E+,
-   green A+ (signal +), white A- (signal -), black E-. Not checked against the datasheet or a cell in hand.
-   The 1 kg sibling's part number was not confirmed.
-3. **Load cell connection.** Kingpin crimps a 4-way JST PH plug onto the cell's four leads: pin 1 red (E+),
-   2 green (A+), 3 white (A-), 4 black (E-), the pin order of CELL 1 (J3). The leads are 110 mm, so a PH
-   extension of about 150 mm, pin 1 to pin 1, joins it to J3. The leads are thin and the crimp tool is rated
-   AWG 28 to 17: if the crimps do not hold, the fallback is soldering the leads to the tab (W1 to W4) and a
-   cable from J7 to J3 (same pin order).
+2. **Load cell wire colours.** The tab's holes are labelled E+, A+, A-, E-. Which colour of the SEN-14728 goes
+   to which was not confirmed from its datasheet (the usual bar-cell colours are red E+, black E-, white A-,
+   green A+). Confirm before PCBWay solders it. The 1 kg sibling's part number was not confirmed either.
+3. **Load cell cable.** The tab's J7 and the board's CELL 1 (J3) have the same pin order, so the 4-wire JST PH
+   cable between them must join pin 1 to pin 1. No ready-made cable was found in stock; it is on the
+   bought-outside list as not chosen. No lever or spring terminal is on the tab (none was selected).
 4. **C24, C27, C28** are X7R, not the C0G first chosen: no 100 nF C0G in 0805 was in stock at Mouser
    (Murata, TDK, KEMET and Samsung searched). They sit across the load cell inputs and the ADC's filter pins.
    X7R works electrically; the open question is vibration pickup while the motor runs, to be judged on the
@@ -119,5 +118,5 @@ QUOTE REQUEST. Turnkey. Assemble 2 pcs only; the other 3 boards ship bare. All S
 | Screen | Waveshare 2.42 inch OLED module (SSD1309, 128 x 64) | Used in 4-wire SPI, as shipped. Not in hand yet |
 | Screen cable | Molex 15134-0701 (PicoBlade, 7 circuits, socket to socket, 100 mm) | Mouser stock 2026-12-01: 2,294; the 150 mm version is 15134-0702 (1,981). Check its pin 1 wiring against the module. The cable that ships with the module ends in loose jumper sockets and does not fit J5 |
 | Battery | one 18650 Li-ion cell | Not chosen. The board has its own protection (DW01A) |
-| Load cell | SparkFun SEN-14728 (TAL221, 500 g) | Bought by Kingpin (15.50 USD at SparkFun on 2026-12-03; Mouser stock 2026-12-01: 69). He crimps a 4-way JST PH plug onto its leads. A 1 kg cell of the same family would fit the same board; its part number was not confirmed |
-| Load cell extension | JST PH, 4 wires, pin 1 to pin 1, about 150 mm | Made by Kingpin from a JST PH crimp kit. Joins the cell's own plug to CELL 1 (J3) |
+| Load cell | SparkFun SEN-14728 (TAL221, 500 g) | On the BOM for PCBWay to buy and solder to the tab (Mouser stock 2026-12-01: 69). A 1 kg cell of the same family would fit the same board; its part number was not confirmed |
+| Load cell cable | JST PH, 4 wires, socket to socket, pin 1 to pin 1, about 150 mm | Not chosen: no ready-made cable found in stock. Joins the tab (J7) to CELL 1 (J3) |
