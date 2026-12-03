@@ -37,6 +37,20 @@ The coupler comes up through the opening under the column, slides back between t
 
 The standard `h01_stand` has a plain 16 x 7 mm hole through the rear wall for a USB-C cable, with nothing behind it.
 
+## Alternative: no battery
+
+For a plug-in-only build with the same board and no cell in the holder. Three files in `alt/`, used in place of their standard versions:
+
+| File | Replaces | Change |
+| --- | --- | --- |
+| `alt/h03_head_no_battery` | `h03_head` | 124.5 mm deep instead of 129. The front wall and the board sit 4.5 mm nearer the pipe |
+| `alt/h06_board_cover_no_battery` | `h06_board_cover` | 42.7 mm deep instead of 47.2, to match |
+| `alt/h10_slide_bean_vault_no_battery` | `h10_slide_bean_vault` | 4.5 mm shorter, so it ends flush with the head's front. The standard insert also fits and stands 4.5 mm proud |
+
+Every other part is the standard one. Build with `build_housing.py --no-battery`.
+
+That 4.5 mm is all there is to gain with this board. The motor plug behind the board needs 16 mm, and it now reaches the pipe. The footprint on the counter does not change, because the base is set by the scale pad. Height and width do not change either. Not printed.
+
 ## Print status
 
 | Part | Status |

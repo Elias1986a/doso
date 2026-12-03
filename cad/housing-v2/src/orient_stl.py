@@ -11,8 +11,13 @@ TURN = {"h01_stand": 0, "h03_head": 0, "h04_hopper": 0,      # print as they sit
         "h05_hood": 225,                                     # top face down, pegs up
         "h08_screen_frame": 270,
         "h10_slide_bean_vault": 180}                         # plate down, spout up                             # board side down, pegs up
+ALT = {"alt/h01_stand_usb_coupler": 0, "alt/h03_head_no_battery": 0, "alt/h06_board_cover_no_battery": 180,
+       "alt/h10_slide_bean_vault_no_battery": 180}          # alternatives; turned only when run with --alt
+import sys
+if "--alt" in sys.argv: TURN = ALT
 for name, deg in TURN.items():
-    p = OUT / f"{name}.stl"; d = bytearray(p.read_bytes()); n = struct.unpack_from("<I", d, 80)[0]
+    p = OUT / f"{name}.stl"
+    if not p.exists(): continue; d = bytearray(p.read_bytes()); n = struct.unpack_from("<I", d, 80)[0]
     c, s = math.cos(math.radians(deg)), math.sin(math.radians(deg))
     zmin = 1e9
     for i in range(n):
