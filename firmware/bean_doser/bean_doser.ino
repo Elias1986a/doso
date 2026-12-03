@@ -1,27 +1,47 @@
 /*
-  Bean Doser firmware 0.22  -  ESP32-C3 SuperMini, 0.96" SSD1306 or 1.3" SH1106 OLED, EC11 push-knob,
-  HX711 + 1 kg load cell, TMC2209 (STEP/DIR/EN), pancake NEMA 17 on a 12-pocket disc.
+  Bean Doser firmware 0.25. One sketch, two builds (DOSO_BOARD, chosen by itself from the chip):
 
-  How it doses (loss in weight): the hopper, disc and motor sit on the load cell.
-  1. Weigh the hopper at rest.
+  1  Doso main board: ESP32-S3-MINI-1, ADS1232 + 500 g load cell UNDER THE CUP, Waveshare 2.42" SSD1309 OLED on SPI
+     (mounted upside down, turned in firmware), TMC2209 set up over its UART, 12 V motor supply switched by the board,
+     18650 with charger, no power switch (hold the knob 3 s = off, press = on).
+     Pins follow hardware/doso-main-board/board/PINMAP.md.
+  0  The original build: ESP32-C3 SuperMini, 0.96" SSD1306 or 1.3" SH1106 OLED on I2C, HX711 + 1 kg load cell UNDER THE
+     HOPPER, TMC2209 module (STEP/DIR/EN).
+  Both: EC11 push-knob, pancake NEMA 17 on a 12-pocket disc.
+
+  How it doses. On the main board the cup stands on the scale and the dose is the weight the cup has gained; on the
+  original build the hopper, disc and motor sit on the scale and the dose is the weight the hopper has lost. Everything
+  else is the same (the comments below say "hopper" and "leaving" for both):
+  1. Weigh at rest.
   2. Turn the disc a planned number of pockets, at full speed: as many as can go without passing the target, from what
      a pocket has been delivering (learned).
   3. Stop, switch the motor off (its drive current disturbs the load cell), wait until the scale is steady, weigh.
      The dose is only ever counted from these weights at rest.
-  4. Repeat until the hopper has lost the dose to within half a bean.
+  4. Repeat until the dose is there to within half a bean.
 
   Stalls: only weights at rest decide. Only when DRY_LIMIT pockets in a row have delivered less than DRY_FRACTION of what
   they should does it act: back up a pocket and a half and carry on the same way; if that keeps failing, back up further
   with a few shakes; only then turn round and dose the other way, far enough for the beans to reach the hole. A burst that
   delivers resets this. While the disc turns, LIVE_CHECK may end a burst early so it can weigh, but decides nothing.
 
-  Controls: turn = set dose (0.1 g), press = start / stop, double press = next preset,
-            hold = menu (Calibrate, Check scale, Zero empty hopper, Purge, Scale test, Contact check,
-                   Clear feedback, Update (Wi-Fi), Back).
+  Main board only: AUTO mode starts the dose by itself when a cup it knows is put on the empty pad (three presses switch
+  between MANUAL and AUTO; a cup becomes known by starting a dose into it with a press). In both modes a press during a
+  dose pauses it and a press carries on, a cup lifted during a dose pauses it and putting it back carries on, and a
+  hopper that runs empty pauses for a refill instead of ending the dose.
+
+  Controls: turn = set dose (0.1 g), press = start (main board: pause / carry on; original: stop), hold = stop a dose,
+            double press = next preset,
+            hold = menu (Calibrate, Check scale, Zero, Purge, Scale test, Speed test, Contact check (original build),
+                   Clear feedback, Forget cups (main board), Update (Wi-Fi), Power off (main board), Back).
             After a dose: turn = enter what your own scale says, so later doses are corrected.
   It learns and remembers: grams per pocket and its spread, and the weight of a bean.
 
-  Libraries: U8g2 (olikraus). Board: "ESP32C3 Dev Module", USB CDC On Boot: Enabled.
+  Libraries: U8g2 (olikraus). Arduino IDE board: "ESP32S3 Dev Module" (main board) or "ESP32C3 Dev Module" (original),
+  USB CDC On Boot: Enabled.
+
+  The ADS1232 is read the way its datasheet describes (figures 8-2 and 8-6). Decent Espresso's open scale
+  (github.com/decentespresso/openscale and its ADS1232_ADC library) runs the same chip and screen and was the reference
+  for the power-up sequence and the 80 readings per second setting.
 */
 #ifndef HOST_SIM
 #include <Arduino.h>
@@ -30,12 +50,17 @@
 #include <Preferences.h>
 #include "esp_timer.h"
 #include <math.h>
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+#include <SPI.h>
+#include "esp_sleep.h"
+#include "driver/rtc_io.h"
+#endif
 #endif
 // ------------------------------------------------------------------ firmware update without a cable (menu: "Update (Wi-Fi)")
 // The doser becomes its own Wi-Fi access point; nothing about your home network is stored. Join it with a laptop or phone
 // and open http://192.168.4.1 to upload the .bin file (Arduino IDE: Sketch > Export Compiled Binary).
 // The same mode also shows up in the Arduino IDE as a network port called "doso". Change the password before the first upload.
-#define FW_VERSION "0.22"
+#define FW_VERSION "0.25"
 #ifndef OTA_UPDATE
 #define OTA_UPDATE 1
 #endif
@@ -54,18 +79,76 @@
 
 // Kept up here on purpose: the Arduino IDE writes its own function declarations near the top of the file,
 // and they must come after this type.
-#define MENU_N 10
-enum State { IDLE, PREP, BURST, UNJAM, REST, DONE, FAULT, MENU, PURGE, CAL_SET, CAL_MEASURE, CAL_RESULT, FEEDBACK, ZERO_WAIT, SCALE_TEST, SPEED_TEST, CONTACT };
+enum State { IDLE, PREP, BURST, UNJAM, REST, DONE, FAULT, MENU, PURGE, CAL_SET, CAL_MEASURE, CAL_RESULT, FEEDBACK, ZERO_WAIT, SCALE_TEST, SPEED_TEST, CONTACT, PAUSED };
 
-// ------------------------------------------------------------------ pins (see build guide)
+// ------------------------------------------------------------------ which hardware
+#ifndef DOSO_BOARD
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+#define DOSO_BOARD 1                       // Doso main board
+#else
+#define DOSO_BOARD 0                       // original build (also what the desktop simulator runs unless told otherwise)
+#endif
+#endif
+// Where the scale sits. Under the cup, weight arriving is the dose; under the hopper, weight leaving is.
+#define SCALE_UNDER_CUP (DOSO_BOARD == 1)
+const float FLOW = SCALE_UNDER_CUP ? -1.0f : 1.0f;   // grams dosed = FLOW x (reading at the start - reading now) / counts per gram
+
+// ------------------------------------------------------------------ pins
+#if DOSO_BOARD == 1
+// Doso main board, ESP32-S3-MINI-1. From hardware/doso-main-board/board/PINMAP.md (pin plan of 2026-12-01).
+const int PIN_OLED_MOSI = 2, PIN_OLED_SCK = 4, PIN_OLED_DC = 47, PIN_OLED_RST = 9;   // screen, 4-wire SPI; its CS is tied to ground on the board
+const int PIN_HX_DT = 38, PIN_HX_SCK = 39;          // ADS1232 DRDY/DOUT and SCLK (names kept from the HX711: same two-wire reading)
+const int PIN_SCALE_PDWN = 40, PIN_SCALE_SPEED = 41, PIN_SCALE_A0 = 42;   // ADS1232 power-down (low = off), 80/10 readings per second, cell 1/2
+const int PIN_STEP = 12, PIN_DIR = 11, PIN_EN = 16; // TMC2209 (EN is active low)
+const int PIN_DRV_TX = 13, PIN_DRV_RX = 14, PIN_DRV_DIAG = 15;   // TMC2209 one-wire UART (TX through 1k on the board) and DIAG
+const int PIN_SCALE_PWR = -1;                       // load cell supply switch (high = on). -1 = not on this board: the supply is always on.
+                                                    // A planned board change puts it on GPIO37: set 37 here once PINMAP.md says it landed
+const int PIN_BOOST_EN = 10;                        // high = 12 V motor supply on
+const int PIN_ENC_A = 17, PIN_ENC_B = 18, PIN_ENC_SW = 21;   // knob; the push also wakes the board from power-off
+const int PIN_VBAT = 1;                             // battery voltage through two equal resistors
+const int PIN_CHG_STAT = 5, PIN_USB_PGOOD = 6;      // charger: low = charging, low = USB power present
+const int PIN_CHG_EN1 = 7, PIN_CHG_EN2 = 8;         // charger input limit. Left alone: the board's resistors choose 500 mA, safe on any USB port
+#else
+// Original build, ESP32-C3 SuperMini (see the build guide)
 const int PIN_SDA = 4, PIN_SCL = 5;        // OLED
 const int PIN_HX_DT = 0, PIN_HX_SCK = 1;   // HX711
 const int PIN_STEP = 6, PIN_DIR = 7, PIN_EN = 10;   // TMC2209 (EN is active low)
 const int PIN_ENC_A = 20, PIN_ENC_B = 21, PIN_ENC_SW = 8;   // TRA, TRB, PSH on the screen + knob board
 const int PIN_VBAT = 3;                    // battery voltage through two equal resistors (see README)
+#endif
 #define BATTERY_SENSE 1                    // 0 = no divider fitted, hides the battery symbol
 const float VBAT_DIVIDER = 2.0f;           // (R1 + R2) / R2
 const int   VBAT_EMPTY_MV = 3300, VBAT_FULL_MV = 4150;
+const int   ENC_REVERSE = 0;               // 1 = the knob counts the wrong way round
+#if DOSO_BOARD == 1
+// ---- main board only
+#define OLED_ROTATION U8G2_R2              // the screen is mounted upside down: R2 = turned 180 degrees, R0 = as printed on the module
+// Motor current, set in the driver over its UART: IRUN 0 to 31. With the board's 0.22 ohm sense resistors
+// RMS amps = (IRUN + 1) / 32 x 0.96. 16 = about 0.5 A, half of what the 17HS08-1004S may take. On battery the board can
+// only promise the motor 0.4 A at 12 V (the cell's protection trips above that), so do not raise this without measuring.
+const int   MOTOR_IRUN = 16;
+const int   MOTOR_IHOLD = 8;               // current at standstill between the moves of a rescue (the driver is off while weighing)
+const uint32_t BOOST_START_MS = 40;        // 12 V supply: time to come up before the driver is spoken to
+const uint32_t BOOST_HOLD_MS = 4000;       // and it is switched off again when the motor has been off this long
+const int   VBAT_MIN_DOSE_MV = 3300;       // on battery, below this the 12 V supply cannot be relied on: no dosing
+const uint32_t POWER_OFF_MS = 600000;      // untouched this long while idle: power off (press the knob to wake)
+const float PAD_MAX_G       = 450.0f;      // the cell is good for 500 g: refuse a dose that would take the pad past this
+const float CUP_GONE_G      = 5.0f;        // the pad got lighter by this much during a dose: the cup was taken away or shifted
+const uint32_t CUP_WAIT_MS  = 60000;       // a dose paused for a lifted cup waits this long for it to come back, then ends
+const float PAUSE_SAME_G    = 1.5f;        // back on the pad within this of what was counted: it is the same cup, weigh it afresh
+const uint32_t REFILL_WAIT_MS = 300000;    // a dose paused for an empty hopper waits this long for a refill and a press
+// ---- AUTO mode: the dose starts when a cup is put on the empty pad
+const float AUTO_MIN_G      = 5.0f;        // lighter than this is not a cup
+const float AUTO_MAX_G      = 300.0f;      // heavier than this is not a cup either
+const float AUTO_EMPTY_G    = 1.5f;        // the pad counts as empty below this; only an emptied pad makes it ready for the next cup
+const float ZERO_TRACK_G    = 1.0f;        // an empty pad within this of zero is slowly pulled to zero, so drift cannot look like a cup
+const uint32_t AUTO_SETTLE_MS = 500;       // a cup (new, or put back) must show the same steady weight for this long: the hand has let go
+const float AUTO_SETTLE_G   = 0.3f;
+#endif
+const int   CUPS_MAX        = 4;           // cups remembered. A fifth replaces the one remembered longest ago
+const float CUP_MATCH_G     = 2.0f;        // AUTO starts only for something within this of a remembered cup's empty weight
+const uint32_t PURGE_IDLE_MS = 3000;       // Purge ends by itself when nothing has landed on the pad for this long
+const float PURGE_GAIN_G    = 0.15f;       // "something landed" = the pad got heavier by this much
 
 // ------------------------------------------------------------------ machine constants
 const int   MICROSTEPS      = 8;            // TMC2209 with MS1/MS2 left low
@@ -80,7 +163,11 @@ const int   POCKETS         = 12;
 const int   DIR_FORWARD     = 1;            // Tilted hopper: Purge must carry the beans up the BACK half of the disc (the drop hole's side).
                                             // If Purge carries them up the front half, set this to 0. Flat hopper: either way works.
 #ifndef HX_SPS
+#if DOSO_BOARD == 1
+#define HX_SPS 80                           // ADS1232: 80 or 10 (the firmware sets the chip's SPEED pin to match)
+#else
 #define HX_SPS 10                           // 10 as delivered; 80 if you set the HX711 RATE pin high (faster weighing)
+#endif
 #endif
 
 // ------------------------------------------------------------------ tuning
@@ -106,7 +193,12 @@ const int   DOSE_KNOWN_AFTER = 24;
 const float LIVE_GUARD_G    = 1.5f;         // during a burst, stop early if the scale (rough, motor running) already shows the dose within this
 const int   YIELD_MEMORY    = 150;          // grams per pocket is the average over about this many recent pockets (roughly one dose)
 // ---- weighing at rest
+#if SCALE_UNDER_CUP
+const uint32_t REST_MIN_MS  = 350;          // after the motor stops, ignore the scale for this long: the last beans are still falling
+                                            // into the cup (a guess until measured on a unit; the hopper build sees a bean the moment it leaves)
+#else
 const uint32_t REST_MIN_MS  = 200;          // after the motor stops, ignore the scale for this long
+#endif
 const uint32_t REST_MAX_MS  = 2500;         // give up waiting for a steady scale after this long and take the middle reading
 const float STABLE_SPREAD_G = 0.20f;        // "steady" = this many readings in a row within this spread
 // Weights at rest are judged on short block averages: one reading (100 ms) at 10 SPS, four readings (50 ms) at 80 SPS.
@@ -158,7 +250,11 @@ const uint32_t PRESS_SETTLE_MS = 900;       // after a press of the knob, wait t
 const uint32_t RECOVERY_REST_MS = 150;      // pause after a rescue move
 const float EMPTY_BELOW_G   = 4.0f;         // with less than this in the hopper a dry disc means "empty", not "jammed"
 const float DOSE_MIN_G = 1.0f, DOSE_MAX_G = 60.0f;
+#if DOSO_BOARD == 1
+const float DEFAULT_COUNTS_PER_G = 4300.0f; // rough value for a 500 g, 1 mV/V cell on the ADS1232 at gain 128; calibrate once
+#else
 const float DEFAULT_COUNTS_PER_G = 2100.0f; // rough value for a 1 kg, 1 mV/V cell; calibrate once
+#endif
 const uint32_t DISPLAY_SLEEP_MS = 120000;
 // ---- calibration and scale check with a reference weight (menu: Calibrate, Check scale)
 // The dose is a difference between two weights taken seconds apart, so only the scale factor (counts per gram) decides
@@ -208,9 +304,28 @@ struct Settings {
   float fbBias;                     // learned from feedback: grams that really come out beyond what is counted
   int   fbN;                        // feedback entries behind it
   float fastRpm;                    // burst speed (FAST_RPM until a speed test chooses another)
+  bool  autoMode;                   // main board: true = AUTO (a cup on the pad starts the dose), false = MANUAL (a press does)
+  float cup[4];                     // main board: empty weights of the cups it knows (0 = free slot), learned from doses started with a press
+  int   cupNext;                    // the slot the next new cup goes into
 };
 static Settings S = { 18.0f, DEFAULT_COUNTS_PER_G, 0, false, { 18.0f, 15.0f, 30.0f }, 0, 0.14f, 0.14f, 0.01f, 0,
-                      CAL_REF_DEFAULT, 0.0f, NAN, 0, 0, 0, 0.0f, false, 0.0f, 0.0f, 0.0f, 0, FAST_RPM };
+                      CAL_REF_DEFAULT, 0.0f, NAN, 0, 0, 0, 0.0f, false, 0.0f, 0.0f, 0.0f, 0, FAST_RPM, false, { 0, 0, 0, 0 }, 0 };
+// ---- the menu: which entries this build has, in order
+enum MenuId { M_CAL, M_CHECK, M_ZERO, M_PURGE, M_SCALE, M_SPEED, M_CONTACT, M_CLEARFB, M_CUPS, M_OTA, M_OFF, M_BACK };
+static const uint8_t MENU_IDS[] = { M_CAL, M_CHECK, M_ZERO, M_PURGE, M_SCALE, M_SPEED,
+#if !SCALE_UNDER_CUP
+  M_CONTACT,                                // only means something with the hopper on the scale
+#endif
+  M_CLEARFB,
+#if SCALE_UNDER_CUP
+  M_CUPS,
+#endif
+  M_OTA,
+#if DOSO_BOARD == 1
+  M_OFF,
+#endif
+  M_BACK };
+#define MENU_N ((int)(sizeof MENU_IDS / sizeof MENU_IDS[0]))
 static int dirNow = DIR_FORWARD;            // the way the disc is dosing right now
 static int jams = 0;                        // rescues in the current dose (shown on the done screen)
 static int jolts = 0;                       // times the scale was knocked in the current dose (shown on the done screen)
@@ -218,6 +333,11 @@ static int jolts = 0;                       // times the scale was knocked in th
 // ================================================================== hardware layer
 #ifndef HOST_SIM
 static Preferences prefs;
+#if DOSO_BOARD == 1
+// Waveshare 2.42" OLED, SSD1309, 4-wire SPI as the module ships. No CS pin: it is tied to ground on the board.
+// If the picture sits two pixels to one side, the panel wants the NONAME2 variant instead of NONAME0.
+static U8G2_SSD1309_128X64_NONAME0_F_4W_HW_SPI oled(OLED_ROTATION, U8X8_PIN_NONE, PIN_OLED_DC, PIN_OLED_RST);
+#else
 // Screen type: 1 = 0.96" SSD1306 (the combined OLED + EC11 board), 0 = 1.3" SH1106
 #define OLED_SSD1306 1
 #if OLED_SSD1306
@@ -225,8 +345,22 @@ static U8G2_SSD1306_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 #else
 static U8G2_SH1106_128X64_NONAME_F_HW_I2C oled(U8G2_R0, U8X8_PIN_NONE);
 #endif
+#endif
 
-// ---- scale
+// ---- scale. HX711 and ADS1232 are read the same way: DOUT low = a reading is waiting, 24 clock pulses shift it out,
+// and a 25th finishes it (HX711: selects channel A at gain 128 for the next one; ADS1232: puts DOUT back high).
+#if DOSO_BOARD == 1
+static void scaleBegin() {                   // ADS1232 datasheet figure 8-6: PDWN low, high for 26 us, low for 26 us, high
+  pinMode(PIN_SCALE_PDWN, OUTPUT);  digitalWrite(PIN_SCALE_PDWN, LOW);
+  pinMode(PIN_SCALE_SPEED, OUTPUT); digitalWrite(PIN_SCALE_SPEED, HX_SPS >= 40 ? HIGH : LOW);
+  pinMode(PIN_SCALE_A0, OUTPUT);    digitalWrite(PIN_SCALE_A0, LOW);      // cell 1 (the plug marked CELL 1)
+  if (PIN_SCALE_PWR >= 0) { pinMode(PIN_SCALE_PWR, OUTPUT); digitalWrite(PIN_SCALE_PWR, HIGH); delay(5); }   // cell supply first, then the chip
+  delay(2);
+  digitalWrite(PIN_SCALE_PDWN, HIGH); delayMicroseconds(40);
+  digitalWrite(PIN_SCALE_PDWN, LOW);  delayMicroseconds(40);
+  digitalWrite(PIN_SCALE_PDWN, HIGH);
+}
+#endif
 bool scaleReady() { return digitalRead(PIN_HX_DT) == LOW; }
 long scaleRead() {
   long v = 0;
@@ -236,7 +370,7 @@ long scaleRead() {
     v = (v << 1) | (digitalRead(PIN_HX_DT) ? 1 : 0);
     digitalWrite(PIN_HX_SCK, LOW);  delayMicroseconds(1);
   }
-  digitalWrite(PIN_HX_SCK, HIGH); delayMicroseconds(1);   // 25th pulse: channel A, gain 128
+  digitalWrite(PIN_HX_SCK, HIGH); delayMicroseconds(1);   // 25th pulse
   digitalWrite(PIN_HX_SCK, LOW);
   interrupts();
   if (v & 0x800000L) v -= 0x1000000L;
@@ -248,6 +382,58 @@ static esp_timer_handle_t stepTimer = nullptr;
 static volatile long stepsLeft = 0;          // > 0 finite move, -1 continuous, 0 stopped
 static volatile float stepRpm = 0, stepRpmTarget = 0;
 static bool motorOn = false;
+#if DOSO_BOARD == 1
+// ---- main board: the 12 V supply and the driver's settings.
+// The TMC2209 forgets everything when its 12 V goes, so it is set up again each time the supply comes on: current by
+// register (its VREF pin is open), 8 microsteps from its MS pins (both grounded), quiet stealthChop as it powers up.
+// One-wire UART, datasheet chapter 4: sync 0x05, address 0, register (+0x80 to write), four data bytes, CRC.
+static bool boostOn = false, drvOk = false; static uint32_t tMotorOff = 0;
+static uint8_t tmcCrc(const uint8_t *d, int n) {
+  uint8_t crc = 0;
+  for (int i = 0; i < n; i++) {
+    uint8_t b = d[i];
+    for (int j = 0; j < 8; j++) { crc = ((crc >> 7) ^ (b & 1)) ? (uint8_t)((crc << 1) ^ 0x07) : (uint8_t)(crc << 1); b >>= 1; }
+  }
+  return crc;
+}
+static void tmcWrite(uint8_t reg, uint32_t v) {
+  uint8_t d[8] = { 0x05, 0x00, (uint8_t)(reg | 0x80), (uint8_t)(v >> 24), (uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v, 0 };
+  d[7] = tmcCrc(d, 7);
+  Serial1.write(d, 8); Serial1.flush();
+}
+static bool tmcRead(uint8_t reg, uint32_t *v) {
+  while (Serial1.available()) Serial1.read();
+  uint8_t q[4] = { 0x05, 0x00, reg, 0 }; q[3] = tmcCrc(q, 3);
+  Serial1.write(q, 4); Serial1.flush();
+  uint8_t r[16]; int n = 0; uint32_t t0 = millis();          // our own four bytes come back first (one wire), then eight from the driver
+  while (n < 12 && millis() - t0 < 12) { if (Serial1.available()) r[n++] = (uint8_t)Serial1.read(); else delayMicroseconds(200); }
+  for (int i = 0; i + 8 <= n; i++)
+    if (r[i] == 0x05 && r[i + 1] == 0xFF && r[i + 2] == reg && tmcCrc(r + i, 7) == r[i + 7]) {
+      *v = ((uint32_t)r[i + 3] << 24) | ((uint32_t)r[i + 4] << 16) | ((uint32_t)r[i + 5] << 8) | r[i + 6];
+      return true;
+    }
+  return false;
+}
+static void drvPowerOn() {
+  digitalWrite(PIN_EN, HIGH);                               // outputs off until the current is set
+  digitalWrite(PIN_BOOST_EN, HIGH); boostOn = true;
+  delay(BOOST_START_MS);
+  Serial1.begin(115200, SERIAL_8N1, PIN_DRV_RX, PIN_DRV_TX);
+  delay(2);                                                 // the line idles high for a few bit times before the first byte
+  uint32_t n0 = 0, n1 = 0;
+  bool a = tmcRead(0x02, &n0);                              // IFCNT: counts the writes the driver accepted
+  tmcWrite(0x00, 0x00000140UL);                             // GCONF: current from IRUN (not VREF), UART on the PDN pin, microsteps from the MS pins
+  tmcWrite(0x10, ((uint32_t)2 << 16) | ((uint32_t)(MOTOR_IRUN & 31) << 8) | (uint32_t)(MOTOR_IHOLD & 31));   // IHOLD_IRUN
+  bool b = tmcRead(0x02, &n1);
+  drvOk = a && b && (uint8_t)(n1 - n0) == 2;                // told to "?" on the serial monitor; a move is not refused over it
+}
+static void drvPowerOff() {                                 // nothing may hold a driver pin high while its supply is off
+  Serial1.end();
+  pinMode(PIN_DRV_TX, OUTPUT); digitalWrite(PIN_DRV_TX, LOW);
+  digitalWrite(PIN_STEP, LOW); digitalWrite(PIN_DIR, LOW); digitalWrite(PIN_EN, LOW);
+  digitalWrite(PIN_BOOST_EN, LOW); boostOn = false;
+}
+#endif
 static void stepCallback(void *) {
   if (stepsLeft == 0) return;
   digitalWrite(PIN_STEP, HIGH); delayMicroseconds(3); digitalWrite(PIN_STEP, LOW);
@@ -265,6 +451,9 @@ static void motorStart(float rpm, int dir, long steps) {
   stepsLeft = 0;
   esp_timer_stop(stepTimer);
   bool wasOn = motorOn;
+#if DOSO_BOARD == 1
+  if (!boostOn) drvPowerOn();
+#endif
   digitalWrite(PIN_EN, LOW); motorOn = true;
   digitalWrite(PIN_DIR, dir ? HIGH : LOW);
   stepRpmTarget = rpm; stepRpm = rpm < RAMP_START_RPM ? rpm : RAMP_START_RPM;
@@ -276,14 +465,24 @@ void motorMove(long steps, float rpm, int dir) { if (steps > 0) motorStart(rpm, 
 void motorStop()                               { stepsLeft = 0; esp_timer_stop(stepTimer); }
 bool motorBusy()                               { return stepsLeft != 0; }
 long motorStepsLeft()                          { long n = stepsLeft; return n < 0 ? 0 : n; }
+#if DOSO_BOARD == 1
+void motorEnable(bool on) {
+  if (!on && motorOn) tMotorOff = millis();
+  if (on && !boostOn) drvPowerOn();
+  if (boostOn) digitalWrite(PIN_EN, on ? LOW : HIGH);       // with the supply off the pin stays low (see drvPowerOff)
+  motorOn = on;
+}
+#else
 void motorEnable(bool on)                      { digitalWrite(PIN_EN, on ? LOW : HIGH); motorOn = on; }
+#endif
 
 // ---- knob
 static volatile int encAcc = 0;
 static volatile uint8_t encState = 0;
 static void IRAM_ATTR encIsr() {
   static const int8_t T[16] = { 0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0 };
-  uint8_t s = (uint8_t)((digitalRead(PIN_ENC_A) << 1) | digitalRead(PIN_ENC_B));
+  uint8_t s = ENC_REVERSE ? (uint8_t)((digitalRead(PIN_ENC_B) << 1) | digitalRead(PIN_ENC_A))
+                          : (uint8_t)((digitalRead(PIN_ENC_A) << 1) | digitalRead(PIN_ENC_B));
   encState = ((encState << 2) | s) & 0x0F;
   encAcc = encAcc + T[encState];
 }
@@ -320,6 +519,10 @@ void storeLoad() {
   S.errSq      = okf(prefs.getFloat("errs", 0.0f), 0.0f, 25.0f, 0.0f);
   S.fbBias     = okf(prefs.getFloat("fbb", 0.0f), -FB_MAX_G, FB_MAX_G, 0.0f);
   S.fbN        = prefs.getInt("fbn", 0); if (S.fbN < 0) S.fbN = 0;
+  S.autoMode   = SCALE_UNDER_CUP && prefs.getBool("auto", false);
+  S.cup[0] = okf(prefs.getFloat("c0", 0), 1.0f, 500.0f, 0.0f); S.cup[1] = okf(prefs.getFloat("c1", 0), 1.0f, 500.0f, 0.0f);
+  S.cup[2] = okf(prefs.getFloat("c2", 0), 1.0f, 500.0f, 0.0f); S.cup[3] = okf(prefs.getFloat("c3", 0), 1.0f, 500.0f, 0.0f);
+  S.cupNext = prefs.getInt("cn", 0); if (S.cupNext < 0 || S.cupNext > 3) S.cupNext = 0;
   S.target = S.preset[S.active];
   prefs.end();
 }
@@ -335,7 +538,8 @@ void storeSave() {
   prefs.putFloat("chkpct", S.chkPct); prefs.putBool("chkfail", S.chkFail);
   prefs.putFloat("errm", S.errMean); prefs.putFloat("errs", S.errSq);
   prefs.putFloat("fbb", S.fbBias); prefs.putInt("fbn", S.fbN);
-  prefs.putFloat("frpm", S.fastRpm);
+  prefs.putFloat("frpm", S.fastRpm); prefs.putBool("auto", S.autoMode);
+  prefs.putFloat("c0", S.cup[0]); prefs.putFloat("c1", S.cup[1]); prefs.putFloat("c2", S.cup[2]); prefs.putFloat("c3", S.cup[3]); prefs.putInt("cn", S.cupNext);
   prefs.end();
 }
 // Chip temperature, read only while idle. It runs a few degrees above the room, but it follows the room, which is all
@@ -364,9 +568,14 @@ static void bigNumber(float g, int y) {
 static void line(int y, const char *s) { oled.setFont(u8g2_font_6x12_tf); oled.drawStr(0, y, s); }
 // ---- battery: sampled only while idle (the motor pulls the voltage down), shown top right on every screen
 static int battPct = -1;
+static float battMv = 0;
+#if DOSO_BOARD == 1
+static bool usbPresent() { return digitalRead(PIN_USB_PGOOD) == LOW; }
+static bool charging()   { return digitalRead(PIN_CHG_STAT) == LOW; }
+#endif
 static void battSample() {
 #if BATTERY_SENSE
-  static uint32_t last = 0; static float mv = 0;
+  static uint32_t last = 0; static float &mv = battMv;
   uint32_t now = millis();
   if (battPct >= 0 && now - last < 2000) return;
   last = now;
@@ -381,6 +590,10 @@ static void drawBattery() {
   oled.drawFrame(107, 1, 18, 9); oled.drawBox(125, 3, 2, 5);
   int w = (14 * battPct + 50) / 100;
   if (w > 0) oled.drawBox(109, 3, w, 5);
+#if DOSO_BOARD == 1
+  if (charging()) { oled.drawLine(103, 1, 100, 5); oled.drawLine(100, 5, 103, 5); oled.drawLine(103, 5, 100, 9); return; }   // a small flash left of the battery
+  if (usbPresent()) { oled.drawBox(100, 3, 4, 5); oled.drawLine(98, 4, 99, 4); oled.drawLine(98, 6, 99, 6); return; }         // a small plug: on USB, charged
+#endif
   if (battPct <= 10) { oled.setFont(u8g2_font_6x12_tf); oled.drawStr(82, 10, "LOW"); }
 }
 static void header(const char *s) { line(10, s); drawBattery(); }
@@ -389,19 +602,36 @@ static void bar(float f) {
   oled.drawFrame(4, 55, 120, 7); oled.drawBox(6, 57, (int)(116 * f + 0.5f), 3);
 }
 const char *calDue();
+bool scaleSilent();
+bool autoReady();
+bool cupKnown(float g);
 void uiIdle(float target, float hopper, bool calibrated) {
   char b[28];
   battSample();
   oled.clearBuffer();
+#if SCALE_UNDER_CUP
+  snprintf(b, sizeof b, "DOSE %d  %s", S.active + 1, S.autoMode ? "AUTO" : "MANUAL"); header(b);
+  if (S.autoMode) { oled.drawFrame(84, 2, 8, 8); oled.drawLine(92, 4, 94, 4); oled.drawLine(94, 4, 94, 7); oled.drawLine(92, 7, 94, 7); }   // a small cup
+#else
   snprintf(b, sizeof b, "DOSE %d", S.active + 1); header(b);
+#endif
   bigNumber(target, 45);
   if (hopper < 0) hopper = 0;
   int left = (int)(hopper / target);
   const char *due = calibrated ? calDue() : nullptr;
-  if (!calibrated)            snprintf(b, sizeof b, "hold knob: calibrate");
+  if (scaleSilent())          snprintf(b, sizeof b, "SCALE NOT ANSWERING");   // no reading for a second: chip, cable or power
+  else if (!calibrated)       snprintf(b, sizeof b, "hold knob: calibrate");
   else if (due && (millis() / 3000) % 2) snprintf(b, sizeof b, "%s", due);     // a reminder takes turns with the hopper line
+#if SCALE_UNDER_CUP
+  else if (hopper < AUTO_EMPTY_G) snprintf(b, sizeof b, S.autoMode ? "cup on = start" : "pad empty: cup on");   // here "hopper" is what stands on the pad
+  else if (S.autoMode && !autoReady()) snprintf(b, sizeof b, "%.1f g: lift cup off", hopper);
+  else if (S.autoMode && !cupKnown(hopper)) snprintf(b, sizeof b, "new cup %.0f g: press", hopper);
+  else                        snprintf(b, sizeof b, "on the pad: %.1f g", hopper);
+  (void)left;
+#else
   else if (left < 1)          snprintf(b, sizeof b, "%.1f g left  REFILL", hopper);
   else                        snprintf(b, sizeof b, "%.1f g left %d dose%s", hopper, left, left == 1 ? "" : "s");
+#endif
   line(63, b);
   oled.sendBuffer();
 }
@@ -444,14 +674,15 @@ void uiLines(const char *title, const char *l1, const char *l2, const char *l3) 
   oled.sendBuffer();
 }
 void uiMenu(int sel) {
-  static const char *items[] = { "Calibrate", "Check scale", "Zero empty hopper", "Purge", "Scale test", "Speed test", "Contact check", "Clear feedback", "Update (Wi-Fi)", "Back" };
+  static const char *items[] = { "Calibrate", "Check scale", SCALE_UNDER_CUP ? "Zero empty pad" : "Zero empty hopper", "Purge", "Scale test", "Speed test",
+                                 "Contact check", "Clear feedback", "Forget cups", "Update (Wi-Fi)", "Power off", "Back" };   // in the order of MenuId
   int first = sel - 2; if (first < 0) first = 0; if (first > MENU_N - 5) first = MENU_N - 5;      // five lines fit: the list scrolls
   oled.clearBuffer();
   header("MENU");
   for (int r = 0; r < 5; r++) {
     int i = first + r;
     oled.setFont(u8g2_font_6x12_tf);
-    oled.drawStr(10, 22 + r * 10, items[i]);
+    oled.drawStr(10, 22 + r * 10, items[MENU_IDS[i]]);
     if (i == sel) oled.drawStr(0, 22 + r * 10, ">");
   }
   oled.sendBuffer();
@@ -503,9 +734,22 @@ void halBegin() {
   Serial.begin(115200);
   Serial.setTxTimeoutMs(0);      // never wait for the computer: with no serial monitor open, waiting froze everything else
 #endif
+#if DOSO_BOARD == 1
+  pinMode(PIN_BOOST_EN, OUTPUT); digitalWrite(PIN_BOOST_EN, LOW);          // 12 V off until the motor is wanted
+  pinMode(PIN_EN, OUTPUT); digitalWrite(PIN_EN, LOW);                      // and no driver pin high while it is off
+  pinMode(PIN_STEP, OUTPUT); digitalWrite(PIN_STEP, LOW);
+  pinMode(PIN_DIR, OUTPUT); digitalWrite(PIN_DIR, LOW);
+  pinMode(PIN_DRV_TX, OUTPUT); digitalWrite(PIN_DRV_TX, LOW);
+  pinMode(PIN_DRV_RX, INPUT); pinMode(PIN_DRV_DIAG, INPUT);
+  pinMode(PIN_CHG_STAT, INPUT); pinMode(PIN_USB_PGOOD, INPUT);             // pulled up on the board
+  pinMode(PIN_CHG_EN1, INPUT); pinMode(PIN_CHG_EN2, INPUT);                // left to the board's resistors: 500 mA from USB
+  rtc_gpio_deinit((gpio_num_t)PIN_ENC_SW);                                 // after a wake from power-off the knob's pin is ours again
+  scaleBegin();
+#else
   pinMode(PIN_EN, OUTPUT); digitalWrite(PIN_EN, HIGH);
   pinMode(PIN_STEP, OUTPUT); digitalWrite(PIN_STEP, LOW);
   pinMode(PIN_DIR, OUTPUT);
+#endif
   pinMode(PIN_HX_SCK, OUTPUT); digitalWrite(PIN_HX_SCK, LOW);
   pinMode(PIN_HX_DT, INPUT);
 #if BATTERY_SENSE
@@ -518,10 +762,39 @@ void halBegin() {
   esp_timer_create_args_t a = {};
   a.callback = &stepCallback; a.name = "step";
   esp_timer_create(&a, &stepTimer);
+#if DOSO_BOARD == 1
+  SPI.begin(PIN_OLED_SCK, -1, PIN_OLED_MOSI, -1);                          // the screen's own pins; nothing is read back
+#else
   Wire.begin(PIN_SDA, PIN_SCL);
   oled.setBusClock(400000);
+#endif
   oled.begin();
 }
+#if DOSO_BOARD == 1
+// Called on every pass of loop(): the 12 V supply goes off again once the motor has been idle for a while.
+void halTick(uint32_t now) { if (boostOn && !motorOn && now - tMotorOff > BOOST_HOLD_MS) drvPowerOff(); }
+// A reason not to run the motor now, or nullptr
+const char *powerBlock() {
+  if (BATTERY_SENSE && battMv > 0 && battMv < VBAT_MIN_DOSE_MV && !usbPresent()) return "Battery low: charge";
+  return nullptr;
+}
+// Power off: everything down, the chip into deep sleep. A press of the knob starts it again (as after a reset).
+void powerOff() {
+  stepsLeft = 0; esp_timer_stop(stepTimer); motorOn = false;
+  if (boostOn) drvPowerOff();
+  oled.clearBuffer(); oled.setFont(u8g2_font_6x12_tf); oled.drawStr(0, 36, "off: press knob = on"); oled.sendBuffer();
+  uint32_t t0 = millis();
+  while (digitalRead(PIN_ENC_SW) == LOW || millis() - t0 < 800) delay(10);   // let go first, or it would wake at once
+  oled.setPowerSave(1);
+  digitalWrite(PIN_SCALE_PDWN, LOW);                                       // ADS1232 off (the pin is also pulled low on the board)
+  if (PIN_SCALE_PWR >= 0) digitalWrite(PIN_SCALE_PWR, LOW);                // then the cell's supply
+  rtc_gpio_pullup_en((gpio_num_t)PIN_ENC_SW); rtc_gpio_pulldown_dis((gpio_num_t)PIN_ENC_SW);
+  esp_sleep_enable_ext0_wakeup((gpio_num_t)PIN_ENC_SW, 0);
+  esp_deep_sleep_start();
+}
+// For the "?" report
+bool drvAnswered() { return drvOk; }
+#endif
 
 #if OTA_UPDATE
 static WebServer otaWeb(80);
@@ -548,6 +821,9 @@ static const char OTA_PAGE[] PROGMEM =
   "<form method=POST action=/update enctype=multipart/form-data><input type=file name=f accept=.bin required> "
   "<p><button>Upload</button></form><p>The doser restarts by itself when the upload has finished.</body>";
 void otaRun() {
+#if DOSO_BOARD == 1
+  if (boostOn) drvPowerOff();                            // no 12 V while the radio is on
+#endif
   WiFi.mode(WIFI_AP);
   if (!WiFi.softAP(OTA_SSID, OTA_PASS)) { WiFi.mode(WIFI_OFF); return; }
   otaPct = -1; otaFail = otaDone = false;
@@ -595,6 +871,11 @@ void otaRun() {}
 #endif  // HOST_SIM
 
 // ================================================================== logic (hardware independent)
+#if DOSO_BOARD == 1 && !defined(HOST_SIM)
+#define HAS_POWER 1                               // the board can switch itself off, and knows when the motor must not run
+#else
+#define HAS_POWER 0
+#endif
 static State state = IDLE;
 
 // ---- scale bookkeeping
@@ -606,29 +887,32 @@ static void   avgStart(int n) { avgSum = 0; avgCount = 0; avgWant = n; }
 static bool   avgDone() { return avgWant > 0 && avgCount >= avgWant; }
 static double avgValue() { return avgSum / (avgCount ? avgCount : 1); }
 static bool   newSample = false;                 // true for the one pass of loop() in which a reading arrived
+static uint32_t tSample = 0;                     // when the last reading arrived
+bool scaleSilent() { return (uint32_t)(millis() - tSample) > 1000; }
 static void pollScale() {
   newSample = false;
   if (!scaleReady()) return;
-  lastRaw = scaleRead(); newSample = true;
+  lastRaw = scaleRead(); newSample = true; tSample = millis();
   if (!emaInit) { emaRaw = (float)lastRaw; emaInit = true; }
   emaRaw += 0.3f * ((float)lastRaw - emaRaw);
   if (avgCount < avgWant) { avgSum += lastRaw; avgCount++; }
 }
 
 // ---- knob bookkeeping
-static bool btnPrev = false, btnLongSent = false, evClick = false, evLong = false;
+static bool btnPrev = false, btnLongSent = false, btnOffSent = false, evClick = false, evLong = false, evOff = false;
 static uint32_t btnT = 0, lastInput = 0, lastTurn = 0;
 static int evTurn = 0;
 static bool asleep = false;
 static void pollInput(uint32_t now) {
-  evClick = evLong = false;
+  evClick = evLong = evOff = false;
   evTurn = encoderTake();
   bool b = buttonDown();
   if (b != btnPrev && now - btnT > 30) {
     if (!b && !btnLongSent) evClick = true;
-    btnPrev = b; btnT = now; btnLongSent = false;
+    btnPrev = b; btnT = now; btnLongSent = btnOffSent = false;
   }
   if (b && btnPrev && !btnLongSent && now - btnT > 800) { evLong = true; btnLongSent = true; }
+  if (b && btnPrev && btnLongSent && !btnOffSent && now - btnT > 3000) { evOff = true; btnOffSent = true; }   // still held: power off (main board)
   if (evTurn || evClick || evLong) {
     lastInput = now;
     if (asleep) { asleep = false; uiSleep(false); evTurn = 0; evClick = evLong = false; }   // first touch only wakes
@@ -636,7 +920,8 @@ static void pollInput(uint32_t now) {
 }
 
 // ---- dosing bookkeeping
-static double w0 = 0;                 // hopper reading before the dose (raw counts). Moved only when the scale was knocked.
+static double w0 = 0;                 // scale reading before the dose (raw counts). Moved only when the scale was knocked.
+static float  dosedOf(double raw) { return FLOW * (float)((w0 - raw) / S.cal); }   // grams dosed at this reading
 static float  dispensed = 0;          // grams out so far, from the last weight taken at rest
 static float  liveDisp = 0;           // what the screen shows during a burst: a smoothed estimate that never runs backwards
 static float  before = 0;             // "dispensed" when the current burst started
@@ -650,6 +935,38 @@ static float  fbEntry = 0, fbShown = 0;   // feedback: the weight being dialled 
 static float  shownG(float d) { float f = aim > 0.0f ? d / aim : 1.0f; return d + S.fbBias * (f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f)); }
 static bool   aborted = false, clickPending = false;
 static uint32_t tClick = 0;
+static int    clickN = 0;                         // presses in a row so far: 1 start, 2 next preset, 3 MANUAL / AUTO
+// AUTO mode and pausing (main board)
+static bool   autoArmed = false;                  // the pad has been seen empty since the last dose: the next cup starts one
+bool autoReady() { return autoArmed; }
+// The cups it knows, by their empty weight
+bool cupKnown(float g) {
+  for (int i = 0; i < CUPS_MAX; i++) if (S.cup[i] > 0.0f && fabsf(g - S.cup[i]) <= CUP_MATCH_G) return true;
+  return false;
+}
+static void cupLearn(float g) {                   // a dose was started with a press: remember what stood on the pad
+#if SCALE_UNDER_CUP
+  if (!S.calibrated || g < AUTO_MIN_G || g > AUTO_MAX_G) return;
+  for (int i = 0; i < CUPS_MAX; i++) if (S.cup[i] > 0.0f && fabsf(g - S.cup[i]) <= CUP_MATCH_G) { S.cup[i] += 0.3f * (g - S.cup[i]); return; }   // known: follow it a little
+  S.cup[S.cupNext] = g; S.cupNext = (S.cupNext + 1) % CUPS_MAX;
+#else
+  (void)g;
+#endif
+}
+static bool   pauseAsk = false;                   // pressed during a dose: pause after the weighing that follows
+static double purgeRef = 0; static uint32_t tPurgeGain = 0;   // Purge: the pad's reading when something last landed, and when
+static double candW = 0; static uint32_t tCand = 0;
+static bool   settledAt(double m, uint32_t now) { // has the pad shown this same steady weight for AUTO_SETTLE_MS?
+#if SCALE_UNDER_CUP
+  if (tCand == 0 || fabs(m - candW) > AUTO_SETTLE_G * fabs(S.cal)) { candW = m; tCand = now | 1; return false; }
+  return now - tCand >= AUTO_SETTLE_MS;
+#else
+  (void)m; (void)now; return true;
+#endif
+}
+static int    pauseWhy = 0;                       // 0 = the cup was lifted, 1 = no beans are coming
+static double pauseRaw = 0;                       // the scale's reading when the dose was paused
+static bool   pauseGo = false;                    // pressed while paused: carry on as soon as the scale is steady
 // the burst under way
 static long   burstTotal = 0;
 static float  burstRpm = 0, pocketsDone = 0;
@@ -713,7 +1030,8 @@ static void repAdd(const char *fmt, ...) {
   va_end(ap);
 }
 static void repLearned() {
-  repAdd("settings: tilted %d, baffle %d, forward %d, fast %.0f rpm, slow %.0f rpm, HX711 %d SPS, scale %.1f counts/g%s\n", (int)TILTED_HOPPER, (int)BAFFLE, (int)DIR_FORWARD,
+  repAdd("settings: board %d (scale under the %s), tilted %d, baffle %d, forward %d, fast %.0f rpm, slow %.0f rpm, %d readings/s, scale %.1f counts/g%s\n",
+         (int)DOSO_BOARD, SCALE_UNDER_CUP ? "cup" : "hopper", (int)TILTED_HOPPER, (int)BAFFLE, (int)DIR_FORWARD,
          S.fastRpm, (float)SLOW_RPM, (int)HX_SPS, S.cal, S.calibrated ? "" : " (NOT calibrated)");
 }
 static float chipT = NAN;                       // chip temperature, sampled while idle
@@ -731,7 +1049,12 @@ static void repStatus() {                       // answer to "?"
   repLen = repPos = 0;
   repAdd("=== DOSO STATUS  fw " FW_VERSION " ===\n");
   repAdd("learned: %.3f g per pocket, spread %.2f g, one bean %.2f g, from %d of %d pockets\n", S.pocketG, sqrtf(S.pocketVar), S.beanG, S.learned, (int)YIELD_MEMORY);
-  repAdd("target %.1f g, hopper now %.1f g\n", S.target, gramsOf(lastRaw));
+  repAdd("target %.1f g, %s now %.1f g%s\n", S.target, SCALE_UNDER_CUP ? "on the pad" : "hopper", gramsOf(lastRaw),
+         scaleSilent() ? "  SCALE NOT ANSWERING" : "");
+#if HAS_POWER
+  repAdd("battery %.0f mV, USB %s, charging %s; motor driver %s\n", battMv, usbPresent() ? "yes" : "no", charging() ? "yes" : "no",
+         drvAnswered() ? "answered when last switched on" : "has not answered (normal before the first move since power-on)");
+#endif
   repLearned();
   repCal();
   repAdd("=== END ===\n");
@@ -759,7 +1082,7 @@ static void repDose(const char *result, uint32_t now) {
 static void   go(State s, uint32_t now) {
   if (state == BURST || state == UNJAM) R.moveMs += now - tState; else if (state == REST) R.restMs += now - tState;
   state = s; tState = now;
-  if (s == IDLE) { idleN = 0; idleHeld = false; }
+  if (s == IDLE) { idleN = 0; idleHeld = false; tCand = 0; }
 }
 static void   fault(const char *msg, uint32_t now) {
   motorStop(); motorEnable(false); faultText = msg;
@@ -841,7 +1164,7 @@ static void endBurst(int reason, uint32_t now) {
 }
 // One scale reading during a burst: keep the trend (the middle of the last five) for the screen and for the live check.
 static void burstSample(double raw) {
-  float g = (float)((w0 - raw) / S.cal);
+  float g = dosedOf(raw);
   for (int i = 0; i < 4; i++) rawG[i] = rawG[i + 1];
   rawG[4] = g; if (rawN < 5) rawN++;
   burstSamples++;
@@ -861,13 +1184,38 @@ static void burstSample(double raw) {
     if (e > liveDisp) liveDisp = e;
   }
 }
+#if SCALE_UNDER_CUP
+static void finish(uint32_t now);
+static void startBurst(float missing, uint32_t now);
+// Pause a dose: the count so far is kept. It carries on from resumeDose().
+static void pauseDose(int why, double raw, uint32_t now) {
+  motorStop(); motorEnable(false);
+  pauseWhy = why; pauseRaw = raw; pauseGo = pauseAsk = false; restN = 0; tCand = 0;
+  if (liveDisp > dispensed) dispensed = liveDisp;    // lifted in the middle of a burst: the running estimate is the best count there is
+  go(PAUSED, now);
+}
+// Carry on with whatever stands on the pad now (steady reading m): it holds what has been counted so far.
+static void resumeDose(double m, uint32_t now) {
+  tDose += now - tState;                             // the pause does not count towards the dose's time limit
+  float d = dosedOf(m);
+  if (fabsf(d - dispensed) <= PAUSE_SAME_G) dispensed = d;   // the same cup with the same beans: the scale says exactly what is in it
+  else w0 = m + (double)(FLOW * dispensed) * S.cal;          // another cup, or some taken out: carry on from the count
+  before = liveDisp = dispensed; dryPockets = 0; dryBase = dispensed; recLevel = 0; checking = false; deadLeft = 0;
+  float missing = aim - dispensed;
+  if (missing <= stopWithin()) { finish(now); return; }
+  startBurst(missing, now);
+}
+#endif
 // Nothing has dropped for DRY_LIMIT pockets: a bean is wedged, or the hopper is empty.
 // First answers: back up a little and carry on the same way. Then back up further with a few shakes. Only then turn round
 // and dose the other way. A burst that delivers puts the ladder back to its first rung.
 static bool rescue(uint32_t now) {
-  bool low = S.calibrated && gramsOf(lastRaw) < EMPTY_BELOW_G;
+  bool low = !SCALE_UNDER_CUP && S.calibrated && gramsOf(lastRaw) < EMPTY_BELOW_G;   // only a scale under the hopper can tell empty from jammed
   if (recLevel >= (low ? 2 : RESCUE_STEPS) || jams >= MAX_JAMS_PER_DOSE) {
-    fault(!S.calibrated ? "No beans or jammed" : (low ? "Hopper empty" : "Jammed: clear the disc"), now); return false;
+#if SCALE_UNDER_CUP
+    if (jams < MAX_JAMS_PER_DOSE) { pauseDose(1, (double)lastRaw, now); return false; }   // most likely the hopper is empty: wait for a refill, keep the count
+#endif
+    fault((SCALE_UNDER_CUP || !S.calibrated) ? "No beans or jammed" : (low ? "Hopper empty" : "Jammed: clear the disc"), now); return false;
   }
   int back = RESCUE_BACK[recLevel], shakes = RESCUE_SHAKES[recLevel]; bool turn = RESCUE_TURN[recLevel];
   recLevel++; jams++; dryPockets = 0; dryBase = dispensed; unjamN = unjamI = 0;
@@ -902,7 +1250,13 @@ static void finish(uint32_t now) {
 static void logBurst(float expd, float delta, bool jolt);
 // A weight taken at rest after a burst: count it, learn from it, and choose what to do next.
 static void evaluate(double value, uint32_t now) {
-  float d = (float)((w0 - value) / S.cal), delta = d - before;
+  float d = dosedOf(value), delta = d - before;
+#if DOSO_BOARD == 1
+  if (delta < -CUP_GONE_G) {                    // the cup was lifted or shifted: beans would land on the bare pad
+    if (aborted) finish(now); else pauseDose(0, value, now);
+    return;
+  }
+#endif
   float deadUsed = deadLeft < pocketsDone ? deadLeft : pocketsDone;          // pockets of this burst that were known to be empty
   float eff = pocketsDone - deadUsed;
   deadLeft -= deadUsed;
@@ -912,7 +1266,7 @@ static void evaluate(double value, uint32_t now) {
     // The hopper got clearly heavier: the scale was knocked or something is touching it. That reading cannot be used.
     // Nothing is counted for this burst and weighing carries on from the new level.
     jolt = true; jolts++; delta = 0.0f;
-    w0 = value + (double)before * S.cal; d = before;
+    w0 = value + (double)(FLOW * before) * S.cal; d = before;
   } else if (delta < -RISE_G) rises++;          // heavier, but not by enough to call it a knock: counted, and used as it is
   bool delivered = delta > fmaxf2(aBean(), DRY_FRACTION * expd);
   if (delivered) deadLeft = 0;                           // beans are dropping: no more pockets are known to be empty
@@ -949,6 +1303,9 @@ static void evaluate(double value, uint32_t now) {
   dispensed = liveDisp = d;
   float missing = aim - dispensed;
   if (aborted || missing <= stopWithin()) { finish(now); return; }
+#if SCALE_UNDER_CUP
+  if (pauseAsk) { pauseDose(2, value, now); return; }
+#endif
   if ((uint32_t)(now - tDose) > DOSE_TIMEOUT_MS) { fault("Too slow: check beans", now); return; }
   if (stalled) { rescue(now); return; }
   if (checking && delivered) falseStops++;               // the short burst after an early stop delivered: that stop was a false alarm
@@ -960,7 +1317,7 @@ static void evaluate(double value, uint32_t now) {
 // The hopper's weight before the dose is known (w0): set everything up and send the first burst.
 static void startDose(bool pre, uint32_t now) {
   dispensed = liveDisp = before = 0; recLevel = 0; jams = jolts = unsteady = rises = 0; dryPockets = 0; dryBase = 0; deadLeft = 0; minNext = 0; falseStops = 0; checking = false; doseRef = 0;
-  doseP = doseGot = 0; firstBurst = true;
+  doseP = doseGot = 0; firstBurst = true; pauseAsk = false;
   tDose = now;
   memset(&R, 0, sizeof R); R.active = true; R.pre = pre; R.pg0 = S.pocketG; R.sd0 = sqrtf(S.pocketVar); R.mem0 = S.learned;
 #if TILTED_HOPPER
@@ -1031,7 +1388,7 @@ static void   calFinish(uint32_t now) {
   if (c > -50 && c < 50) { calFail("weight not seen", now); return; }
   float change = S.calibrated ? (c - S.cal) / S.cal * 100.0f : 0.0f;
   bool first = !S.calibrated;
-  if (first) S.empty = (long)calV[0];            // the first calibration starts with the hopper empty: that is zero too
+  if (first) S.empty = (long)calV[0];            // the first calibration starts with the hopper (or pad) empty: that is zero too
   S.cal = c; S.calibrated = true; S.calRep = diff; S.calTemp = chipT;
   S.calDoses = S.chkDoses = S.doses; S.chkFail = false; S.chkPct = 0.0f;
   storeSave();
@@ -1120,12 +1477,18 @@ void setup() {
   halBegin();
   storeLoad();
   lastInput = millis();
+  if (buttonDown()) { btnPrev = btnLongSent = btnOffSent = true; btnT = lastInput; }   // the press that switched it on is not a command
 }
 
 void loop() {
   uint32_t now = millis();
   pollScale();
   pollInput(now);
+#if HAS_POWER
+  halTick(now);
+  if (evOff && (state == IDLE || state == MENU)) powerOff();                                   // knob held for 3 s
+  if (state == IDLE && asleep && now - lastInput > POWER_OFF_MS) powerOff();                   // left alone
+#endif
 
   switch (state) {
     case IDLE:
@@ -1150,33 +1513,72 @@ void loop() {
         S.target = (float)((long)(S.target * 10 + 0.5f)) / 10.0f;
         S.preset[S.active] = S.target;
       }
-      if (evLong) { clickPending = false; menuSel = 0; go(MENU, now); }
-      else if (evClick) {
-        if (clickPending && now - tClick < DOUBLE_MS) {           // second press: next preset
-          clickPending = false;
+#if SCALE_UNDER_CUP
+      // The pad while idle: keep an empty pad at zero, and in AUTO mode start when a cup has been put on it.
+      if (newSample && !idleHeld && S.calibrated && idleN >= PRE_BLOCKS * BLOCK_N) {
+        double m;
+        if (steadyBlocks(idleV, PRE_BLOCKS, &m)) {
+          float g = gramsOf(m);
+          if (fabsf(g) < AUTO_EMPTY_G) {
+            autoArmed = true; tCand = 0;
+            if (fabsf(g) < ZERO_TRACK_G) S.empty += (long)(0.01 * (m - (double)S.empty));     // in memory only; "Zero empty pad" stores it
+          } else if (S.autoMode && autoArmed && !clickPending && g >= AUTO_MIN_G && g <= AUTO_MAX_G && cupKnown(g) && settledAt(m, now)) {
+            autoArmed = false; lastInput = now;
+            if (asleep) { asleep = false; uiSleep(false); }
+#if HAS_POWER
+            if (const char *why = powerBlock()) { fault(why, now); break; }
+#endif
+            w0 = m; aborted = false; motorEnable(false); avgWant = 0; startDose(true, now);
+            break;
+          }
+        } else tCand = 0;
+      }
+#endif
+      if (evLong) { clickPending = false; clickN = 0; menuSel = 0; go(MENU, now); }
+      else if (evClick) { clickPending = true; clickN++; tClick = now; }
+      else if (clickPending && clickN >= 2 && now - tClick >= DOUBLE_MS) {
+        if (clickN == 2) {                                        // two presses: next preset
           S.active = (S.active + 1) % N_PRESETS; S.target = S.preset[S.active]; storeSave();
-        } else { clickPending = true; tClick = now; }
+        }
+#if SCALE_UNDER_CUP
+        else { S.autoMode = !S.autoMode; autoArmed = false; storeSave(); }   // three: MANUAL / AUTO. A cup already on the pad does not start a dose
+#endif
+        clickPending = false; clickN = 0;
       }
       else if (clickPending && now - tClick >= DOUBLE_MS) {       // single press: start
-        clickPending = false;
+        clickPending = false; clickN = 0; autoArmed = false;
+#if HAS_POWER
+        if (const char *why = powerBlock()) { fault(why, now); break; }
+#endif
         preOk = idleN >= PRE_BLOCKS * BLOCK_N && steadyBlocks(idleV, PRE_BLOCKS, &preW0);
         aborted = false; motorEnable(false); avgWant = 0; go(PREP, now);
       }
       break;
 
     case PREP:                                   // let the press die away, then weigh the hopper with the motor off
-      if (preOk) { w0 = preW0; preOk = false; startDose(true, now); break; }      // the hopper was steady just before the press: no need to wait
+#if DOSO_BOARD == 1
+      if ((preOk || avgDone()) && S.calibrated && gramsOf(preOk ? preW0 : avgValue()) + S.target > PAD_MAX_G) { preOk = false; avgWant = 0; fault("Too heavy for the pad", now); break; }
+#endif
+      if (preOk) { w0 = preW0; preOk = false; cupLearn(gramsOf(w0)); startDose(true, now); break; }      // the scale was steady just before the press: no need to wait
       if (evClick && now - tState > 400) { avgWant = 0; go(IDLE, now); break; }   // pressed again: cancel
       if (avgWant == 0 && now - tState >= PRESS_SETTLE_MS) avgStart(HX_SPS < 4 ? 4 : HX_SPS);
-      if (avgDone()) { w0 = avgValue(); avgWant = 0; startDose(false, now); }
+      if (avgDone()) { w0 = avgValue(); avgWant = 0; cupLearn(gramsOf(w0)); startDose(false, now); }
       break;
 
     case BURST:                                  // turning. Nothing is decided here: the weight is taken at rest
+#if SCALE_UNDER_CUP
+      if (evLong) { aborted = true; endBurst(4, now); break; }                  // hold: stop
+      if (evClick) { pauseAsk = true; endBurst(4, now); break; }                // press: pause after weighing what has landed
+#else
       if (evClick) { aborted = true; endBurst(4, now); break; }
+#endif
       if (!motorBusy()) { endBurst(0, now); break; }
       if (newSample) { liveAcc += lastRaw; liveAccN++; }
       if (liveAccN >= LIVE_N) {                    // 100 ms of readings are complete
         burstSample(liveAcc / liveAccN); liveAcc = 0; liveAccN = 0;
+#if DOSO_BOARD == 1
+        if (medN > 0 && liveEst < before - CUP_GONE_G) { endBurst(1, now); break; }   // the pad got much lighter: stop at once, the weighing at rest decides
+#endif
         // already nearly there (more beans than planned): stop and weigh rather than overshoot. Only ever shortens a burst.
         if (medN > 0 && aim - before > 2.0f * LIVE_GUARD_G && liveEst > aim - LIVE_GUARD_G && motorStepsLeft() > (long)(STEPS_PER_REV / POCKETS)) { endBurst(3, now); break; }
         if (LIVE_CHECK && falseStops < LIVE_FALSE_MAX) {
@@ -1196,7 +1598,10 @@ void loop() {
       break;
 
     case UNJAM:                                  // the moves of a rescue, a short rest, then dose again
-      if (evClick) { aborted = true; pocketsDone = 0; burstReason = 4; restN = 0; motorStop(); motorEnable(false); go(REST, now); break; }
+      if (evClick || (SCALE_UNDER_CUP && evLong)) {
+        if (SCALE_UNDER_CUP && !evLong) pauseAsk = true; else aborted = true;
+        pocketsDone = 0; burstReason = 4; restN = 0; motorStop(); motorEnable(false); go(REST, now); break;
+      }
       if (motorBusy()) break;
       if (unjamI < unjamN) {
         int t = unjamQ[unjamI++];
@@ -1210,11 +1615,16 @@ void loop() {
       break;
 
     case REST:                                   // motor stopped: wait for a steady scale, then weigh
+#if SCALE_UNDER_CUP
+      if (evLong) aborted = true;                // hold between bursts: stop after this weighing
+      if (evClick) pauseAsk = true;              // press: pause after it
+#else
       if (evClick) aborted = true;               // stop pressed between bursts: finish after this weighing
+#endif
       if (now - tState < REST_MIN_MS) { restN = 0; break; }
       if (newSample) {
         pushV(restV, restN, lastRaw);
-        float left = aim - (float)((w0 - lastRaw) / S.cal);
+        float left = aim - dosedOf(lastRaw);
         int nb = left < stopWithin() + FINE_MARGIN_G ? REST_BLOCKS_FINE : (left > COARSE_ABOVE_G ? REST_BLOCKS_COARSE : REST_BLOCKS);
         double m;
         if (restN >= nb * BLOCK_N && steadyBlocks(restV, nb, &m)) { evaluate(m, now); break; }
@@ -1230,6 +1640,23 @@ void loop() {
         evaluate(m ? w0 + (double)median5(t, m) : (double)lastRaw, now);
       }
       break;
+
+#if SCALE_UNDER_CUP
+    case PAUSED: {                               // cup lifted: carries on when it is back. No beans: carries on at a press. Hold = end the dose here
+      lastInput = now;
+      if (evClick) pauseGo = true;
+      if (evLong || now - tState > (pauseWhy ? REFILL_WAIT_MS : CUP_WAIT_MS)) { aborted = true; finish(now); break; }
+      if (!newSample) break;
+      pushV(restV, restN, lastRaw);
+      double m;
+      if (restN < REST_BLOCKS * BLOCK_N || !steadyBlocks(restV, REST_BLOCKS, &m)) { tCand = 0; break; }
+      bool back = pauseWhy == 0 && (m - pauseRaw) / S.cal > 0.5f * CUP_GONE_G;   // clearly heavier than when it was lifted
+      if ((back || pauseGo) && settledAt(m, now)) resumeDose(m, now);
+      break;
+    }
+#else
+    case PAUSED: break;                          // main board only
+#endif
 
     case DONE:
       if (evTurn && !aborted) {                  // turning the knob: "my own scale says ..."
@@ -1256,18 +1683,30 @@ void loop() {
       if (evTurn) menuSel = (menuSel + evTurn % MENU_N + MENU_N) % MENU_N;
       if (evLong) go(IDLE, now);
       if (evClick) {
-        if (menuSel == 0 || (menuSel == 1 && !S.calibrated)) { calCheck = false; go(CAL_SET, now); }   // nothing to check before a first calibration
-        else if (menuSel == 1) { calCheck = true; go(CAL_SET, now); }
-        else if (menuSel == 2) { avgWant = 0; go(ZERO_WAIT, now); }
-        else if (menuSel == 3) { motorRun(FAST_RPM, DIR_FORWARD); go(PURGE, now); }
-        else if (menuSel == 4) { stPending = true; tPend = now; stTare = stVal = emaRaw; stMin = stMax = stLo = stHi = lastRaw; stSeen = 0; avgStart(HX_SPS); go(SCALE_TEST, now); }
-        else if (menuSel == 5) { spI = 0; spPhase = 0; spBest = -1; avgWant = 0; motorEnable(false); go(SPEED_TEST, now); }
-        else if (menuSel == 6) { ctCycle = -1; ctPhase = 0; ctDone = false; ctWorst = ctCreep = 0; ctT = now; avgWant = 0; go(CONTACT, now); }
-        else if (menuSel == 7) {                 // Clear feedback: forget the learned correction (new chute, new cup position, ...)
+        int id = MENU_IDS[menuSel];
+        if (id == M_CAL || (id == M_CHECK && !S.calibrated)) { calCheck = false; go(CAL_SET, now); }   // nothing to check before a first calibration
+        else if (id == M_CHECK) { calCheck = true; go(CAL_SET, now); }
+        else if (id == M_ZERO) { avgWant = 0; go(ZERO_WAIT, now); }
+#if HAS_POWER
+        else if ((id == M_PURGE || id == M_SPEED) && powerBlock()) fault(powerBlock(), now);
+#endif
+        else if (id == M_PURGE) { motorRun(FAST_RPM, DIR_FORWARD); purgeRef = emaRaw; tPurgeGain = now; go(PURGE, now); }
+        else if (id == M_CUPS) {                 // Forget cups: AUTO then waits for cups to be shown again with a press
+          for (int i = 0; i < CUPS_MAX; i++) S.cup[i] = 0.0f;
+          S.cupNext = 0; storeSave(); calOfferFix = false; resTitle = "CUPS";
+          calResult("cups forgotten", "press once per cup", "to teach it again", now); resTimeout = 3000;
+        }
+        else if (id == M_SCALE) { stPending = true; tPend = now; stTare = stVal = emaRaw; stMin = stMax = stLo = stHi = lastRaw; stSeen = 0; avgStart(HX_SPS); go(SCALE_TEST, now); }
+        else if (id == M_SPEED) { spI = 0; spPhase = 0; spBest = -1; avgWant = 0; motorEnable(false); go(SPEED_TEST, now); }
+        else if (id == M_CONTACT) { ctCycle = -1; ctPhase = 0; ctDone = false; ctWorst = ctCreep = 0; ctT = now; avgWant = 0; go(CONTACT, now); }
+        else if (id == M_CLEARFB) {              // Clear feedback: forget the learned correction (new chute, new cup position, ...)
           S.fbBias = 0.0f; S.fbN = 0; storeSave(); calOfferFix = false; resTitle = "FEEDBACK";
           calResult("correction cleared", "", "", now); resTimeout = 2500;
         }
-        else if (menuSel == 8) { motorStop(); motorEnable(false); otaRun(); go(IDLE, millis()); }   // returns only if it could not start; otherwise it restarts the doser
+        else if (id == M_OTA) { motorStop(); motorEnable(false); otaRun(); go(IDLE, millis()); }   // returns only if it could not start; otherwise it restarts the doser
+#if HAS_POWER
+        else if (id == M_OFF) powerOff();
+#endif
         else go(IDLE, now);
       }
       break;
@@ -1300,13 +1739,13 @@ void loop() {
         if (avgDone()) {
           double v = avgValue(); avgWant = 0;
           if (spPhase == 3) {
-            float g = (float)((spA - v) / S.cal);
+            float g = FLOW * (float)((spA - v) / S.cal);
             spYield[spI] = g / SPEED_TEST_POCKETS;
             spRate[spI] = spYield[spI] * SPEED_TEST_RPM[spI] * POCKETS / 60.0f;   // grams per second while turning
             spI++;
           }
           spA = v;
-          if (spI >= SPEED_TEST_N || (S.calibrated && gramsOf(v) < EMPTY_BELOW_G + 4.0f)) { speedTestFinish(); break; }
+          if (spI >= SPEED_TEST_N || (!SCALE_UNDER_CUP && S.calibrated && gramsOf(v) < EMPTY_BELOW_G + 4.0f)) { speedTestFinish(); break; }
           motorMove(pocketSteps(SPEED_TEST_POCKETS), SPEED_TEST_RPM[spI], DIR_FORWARD);
           spPhase = 2; tState = now;
         }
@@ -1341,6 +1780,10 @@ void loop() {
     }
 
     case PURGE:
+#if SCALE_UNDER_CUP
+      if (((double)emaRaw - purgeRef) / S.cal > PURGE_GAIN_G) { purgeRef = emaRaw; tPurgeGain = now; }   // beans are still landing
+      if (now - tPurgeGain > PURGE_IDLE_MS) { motorStop(); motorEnable(false); go(IDLE, now); break; }    // nothing for 3 s: the hopper is empty
+#endif
       if (evClick || now - tState > 60000) { motorStop(); motorEnable(false); go(IDLE, now); }
       break;
 
@@ -1386,8 +1829,13 @@ void loop() {
         case DONE:      uiDone(S.target, shownG(dispensed)); break;
         case FEEDBACK:  uiFeedback(fbShown, fbEntry); break;
         case FAULT:     uiMessage("STOPPED", faultText, "press to continue"); break;
+        case PAUSED:
+          snprintf(b, sizeof b, "PAUSED at %.1f g", shownG(dispensed));
+          uiMessage(b, pauseWhy == 1 ? "no beans: refill," : (pauseWhy == 2 ? "press = carry on" : "put the cup back"),
+                    pauseWhy == 1 ? "press=go  hold=end" : (pauseWhy == 2 ? "hold = end here" : "(or press)  hold=end"));
+          break;
         case MENU:      uiMenu(menuSel); break;
-        case PURGE:     uiMessage("PURGE", "disc running", "press to stop"); break;
+        case PURGE:     uiMessage("PURGE", "disc running", SCALE_UNDER_CUP ? "stops when empty/press" : "press to stop"); break;
         case SPEED_TEST:
           if (spPhase != 9) { snprintf(b, sizeof b, "%.0f rpm  (%d of %d)", SPEED_TEST_RPM[spI < SPEED_TEST_N ? spI : SPEED_TEST_N - 1], spI + 1, SPEED_TEST_N); uiMessage("SPEED TEST", b, "cup under! press=stop"); }
           else if (spBest < 0) uiMessage("SPEED TEST", "no result", "press to go back");
@@ -1397,13 +1845,13 @@ void loop() {
         case SCALE_TEST: uiScale((float)((stVal - stTare) / S.cal), stPending ? -1.0f : fabsf((float)((stMax - stMin) / S.cal))); break;
         case CAL_SET:
           snprintf(b, sizeof b, "weight: %.1f g", S.calRef);
-          uiLines(calCheck ? "CHECK SCALE" : "CALIBRATE", b, S.calibrated ? "weight off, press" : "EMPTY hopper, press", "turn = set weight");
+          uiLines(calCheck ? "CHECK SCALE" : "CALIBRATE", b, S.calibrated ? "weight off, press" : (SCALE_UNDER_CUP ? "EMPTY pad, press" : "EMPTY hopper, press"), "turn = set weight");
           break;
         case CAL_MEASURE: {
           char t[24], l1[24];
           int steps = calCheck ? 3 : (calStep >= 5 ? 7 : 5);
           snprintf(t, sizeof t, "%s %d/%d", calCheck ? "CHECK" : "CALIBRATE", calStep + 1, steps);
-          if (calWaitChange) snprintf(l1, sizeof l1, (calStep % 2) ? "put %.0f g in hopper" : "take the weight out", S.calRef);
+          if (calWaitChange) snprintf(l1, sizeof l1, (calStep % 2) ? (SCALE_UNDER_CUP ? "put %.0f g on the pad" : "put %.0f g in hopper") : (SCALE_UNDER_CUP ? "take the weight off" : "take the weight out"), S.calRef);
           else               snprintf(l1, sizeof l1, "measuring...");
           uiLines(t, l1, calWaitChange ? "then hands off" : "hands off", "hold = cancel");
           break;

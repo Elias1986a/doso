@@ -3,6 +3,7 @@
 // The physics below are GUESSES, not measurements: use the results to compare versions, not as real-world seconds.
 //
 //   g++ -O2 -std=c++17 -o sim firmware/sim/sim.cpp && ./sim            (from the repository root)
+//   add -DDOSO_BOARD=1 -DHX_SPS=80 for the main board: the scale is under the cup and sees beans when they land
 //   ./sim --doses 20 --target 18 --yield 0.147 --sps 10 --seed 1
 #define HOST_SIM 1
 #include <stdint.h>
@@ -50,7 +51,12 @@ struct Phys {
   double beanG = 0.14, beanSd = 0.02;
   double p0 = 0.10, p2 = 0.15;    // chance a pocket carries no bean / two beans (else one)
   double fillRpm0 = 1e9;          // above this rpm pockets start to come up less full (guess; off by default)
+#if DOSO_BOARD == 1
+  double flightMs = 300;          // a bean lands in the cup this long after its pocket reaches the hole
+  double cupG = 60;               // the cup on the pad
+#else
   double flightMs = 100;          // a bean leaves the weighed part this long after its pocket reaches the hole
+#endif
   // scale
   double empty = 100000, cal = 2100;
   double elecSd10 = 0.02;         // HX711 noise per reading at 10 SPS, grams (80 SPS: x2.5)
@@ -126,7 +132,12 @@ static void physStep() {
   double w = 2 * M_PI * P.oscHz, z = 1.0 / (P.oscTau * w), dt = 0.001;
   double a = -w * w * oscX - 2 * z * w * oscV;
   oscV += a * dt; oscX += oscV * dt;
+#if DOSO_BOARD == 1
+  // the pad carries the cup and what has landed in it; the disc is not on the scale, so its shaking reaches the pad only faintly
+  double sig = 300.0 + P.cupG + outG + oscX + (mEn ? P.motorOffset : 0) + (moving ? 0.1 * P.vibSd * nrand() : 0);
+#else
   double sig = 300.0 /* hopper parts */ + hopperG + oscX + (mEn ? P.motorOffset : 0) + (moving ? P.vibSd * nrand() : 0);
+#endif
   hxAcc += sig; hxN++;
   if (simMs >= hxNext) {
     double g = hxAcc / hxN + P.elecSd10 * (P.sps > 10 ? 2.5 : 1.0) * nrand();
@@ -179,6 +190,9 @@ int main(int argc, char **argv) {
   std::vector<double> times, errs, moves, rests, bursts;
   for (int d = 0; d < doses; d++) {
     if (hopperG < target + 30) hopperG = 300;    // refill
+#if DOSO_BOARD == 1
+    outG = 0;                                    // a fresh cup
+#endif
     tick(4000);                                  // hands off: the unit sits idle
     if (fidget) { oscV += 3.0 * 2 * M_PI * P.oscHz; tick(150); }   // the unit is bumped just before the press
     double out0 = outG; uint32_t t0 = simMs;

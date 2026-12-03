@@ -19,7 +19,7 @@ It runs on a battery, fits on a kitchen counter, and is built from nine printed 
 | **Hopper** | about 240 cm³, roughly 100 g of beans |
 | **Dose** | set in 0.1 g steps, three presets |
 | **Power** | 1200 mAh Li-Po, charged over USB-C |
-| **Controller** | ESP32-C3 SuperMini, firmware 0.22 |
+| **Controller** | ESP32-C3 SuperMini, firmware 0.25 |
 | **Status** | working prototype (see [Status](#status)) |
 
 ## How it works

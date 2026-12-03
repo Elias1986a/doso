@@ -33,13 +33,24 @@ jobs:
       - name: Install PlatformIO
         run: pip install --upgrade platformio
 
-      - name: Build (esp32c3)
+      - name: Build (Doso main board, ESP32-S3)
+        working-directory: firmware
+        run: pio run -e doso_main
+
+      - name: Build (original build, ESP32-C3)
         working-directory: firmware
         run: pio run -e esp32c3
 
-      - name: Upload firmware binary
+      - name: Simulator (both builds)
+        run: |
+          g++ -O2 -std=c++17 -DSIM_HAS_FASTRPM -o sim0 firmware/sim/sim.cpp && ./sim0 --doses 50
+          g++ -O2 -std=c++17 -DSIM_HAS_FASTRPM -DDOSO_BOARD=1 -DHX_SPS=80 -o sim1 firmware/sim/sim.cpp && ./sim1 --doses 50
+
+      - name: Upload firmware binaries
         uses: actions/upload-artifact@v4
         with:
           name: doso-firmware
-          path: firmware/.pio/build/esp32c3/firmware.bin
+          path: |
+            firmware/.pio/build/doso_main/firmware.bin
+            firmware/.pio/build/esp32c3/firmware.bin
           if-no-files-found: error
