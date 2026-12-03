@@ -1,4 +1,4 @@
-# Doso firmware 0.24
+# Doso firmware 0.25
 
 One file, [`bean_doser/bean_doser.ino`](bean_doser/bean_doser.ino), builds for two sets of hardware. It picks by the chip it is compiled for (`DOSO_BOARD` overrides).
 
@@ -37,7 +37,11 @@ pio run -e doso_main -t upload      # or -e esp32c3
 Three presses of the knob switch between the two; the top line of the idle screen says which.
 
 - **MANUAL**: put a cup on the pad and press. This is how every earlier version worked.
-- **AUTO**: put a cup on the empty pad and the dose starts by itself, about a second after you let go. Anything between 5 and 300 g counts as a cup. Afterwards the cup has to come off before the next one can start a dose, so a full cup left standing never gets a second helping. Switching to AUTO with a cup already on the pad does not start one either. A press still stops a dose, and a press with a cup on the pad still starts one.
+- **AUTO**: put a cup it knows on the empty pad and the dose starts by itself, about a second after you let go. Afterwards the cup has to come off before the next one can start a dose, so a full cup left standing never gets a second helping. Switching to AUTO with a cup already on the pad does not start one either. A press with a cup on the pad still starts one.
+
+**Known cups.** AUTO only starts for a cup it has seen before, so a phone or a hand on the pad starts nothing. It learns a cup whenever you start a dose with a press, in either mode: the weight standing on the pad at that moment (5 to 300 g) is remembered, and from then on anything within 2 g of it starts a dose in AUTO. For a cup it does not know the idle screen says "new cup 120 g: press". Four cups are remembered; a fifth replaces the oldest. Start the press with the cup empty: a cup with beans already in it is remembered at that weight. Menu > Forget cups clears the list.
+
+**Press and hold during a dose (main board).** A press pauses the dose after weighing what has landed; the screen shows "PAUSED, press = carry on". Press again and it finishes the dose, hold and it ends there. A hold while it is dosing stops it outright. It waits 5 minutes.
 
 In both modes:
 
@@ -76,7 +80,8 @@ The first upload goes by cable. After that, updates can go over Wi-Fi (below), w
 | Knob | Does |
 | --- | --- |
 | Turn | Set the dose in 0.1 g steps |
-| Press | Start, or stop a running dose |
+| Press | Start. During a dose: main board pauses (press again to carry on), original build stops |
+| Hold, during a dose | Main board: stop the dose |
 | Double press | Next of three saved presets |
 | Three presses | Main board: MANUAL / AUTO |
 | Hold | Menu |
@@ -91,11 +96,12 @@ The idle screen shows the weight left in the hopper and how many doses of the cu
 | Calibrate | Sets the scale with a known weight (100 g by default, 20 to 500 g). See below |
 | Check scale | Weighs the known weight and tells you how far off the scale is, with beans left in. Offers to recalibrate if it is off |
 | Zero empty hopper | Re-zeroes with the hopper empty |
-| Purge | Runs the disc to empty the hopper or check direction |
+| Purge | Runs the disc to empty the hopper or check direction. Press stops it; on the main board it also stops by itself once nothing has landed on the pad for 3 seconds |
 | Scale test | Live reading with the motor off. Tap the hopper: the number must come back |
 | Speed test | Put a cup under it. Runs 24 pockets at 20, 30, 40, 50 and 60 rpm, weighs each, and shows the speed that delivers the most grams per second. Press to use that speed for bursts from now on, hold to keep the old one. Uses about 15 to 20 g of beans |
 | Contact check | With the hopper empty: six turns of the disc, a weighing after each, and one more after 10 s. Shows the largest shift and OK, BORDERLINE or TOUCHING. See below |
 | Clear feedback | Forgets the correction learned from your entries |
+| Forget cups | Main board: forgets the cups AUTO mode has learned |
 | Update (Wi-Fi) | Firmware update without a cable |
 | Back | |
 

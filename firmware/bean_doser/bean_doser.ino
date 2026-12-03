@@ -1,5 +1,5 @@
 /*
-  Bean Doser firmware 0.24. One sketch, two builds (DOSO_BOARD, chosen by itself from the chip):
+  Bean Doser firmware 0.25. One sketch, two builds (DOSO_BOARD, chosen by itself from the chip):
 
   1  Doso main board: ESP32-S3-MINI-1, ADS1232 + 500 g load cell UNDER THE CUP, Waveshare 2.42" SSD1309 OLED on SPI
      (mounted upside down, turned in firmware), TMC2209 set up over its UART, 12 V motor supply switched by the board,
@@ -24,13 +24,15 @@
   with a few shakes; only then turn round and dose the other way, far enough for the beans to reach the hole. A burst that
   delivers resets this. While the disc turns, LIVE_CHECK may end a burst early so it can weigh, but decides nothing.
 
-  Main board only: AUTO mode starts the dose by itself when a cup is put on the empty pad (three presses switch between
-  MANUAL and AUTO). In both modes a cup lifted during a dose pauses it and putting it back carries on, and a hopper that
-  runs empty pauses for a refill instead of ending the dose.
+  Main board only: AUTO mode starts the dose by itself when a cup it knows is put on the empty pad (three presses switch
+  between MANUAL and AUTO; a cup becomes known by starting a dose into it with a press). In both modes a press during a
+  dose pauses it and a press carries on, a cup lifted during a dose pauses it and putting it back carries on, and a
+  hopper that runs empty pauses for a refill instead of ending the dose.
 
-  Controls: turn = set dose (0.1 g), press = start / stop, double press = next preset,
+  Controls: turn = set dose (0.1 g), press = start (main board: pause / carry on; original: stop), hold = stop a dose,
+            double press = next preset,
             hold = menu (Calibrate, Check scale, Zero, Purge, Scale test, Speed test, Contact check (original build),
-                   Clear feedback, Update (Wi-Fi), Power off (main board), Back).
+                   Clear feedback, Forget cups (main board), Update (Wi-Fi), Power off (main board), Back).
             After a dose: turn = enter what your own scale says, so later doses are corrected.
   It learns and remembers: grams per pocket and its spread, and the weight of a bean.
 
@@ -58,7 +60,7 @@
 // The doser becomes its own Wi-Fi access point; nothing about your home network is stored. Join it with a laptop or phone
 // and open http://192.168.4.1 to upload the .bin file (Arduino IDE: Sketch > Export Compiled Binary).
 // The same mode also shows up in the Arduino IDE as a network port called "doso". Change the password before the first upload.
-#define FW_VERSION "0.24"
+#define FW_VERSION "0.25"
 #ifndef OTA_UPDATE
 #define OTA_UPDATE 1
 #endif
@@ -143,6 +145,10 @@ const float ZERO_TRACK_G    = 1.0f;        // an empty pad within this of zero i
 const uint32_t AUTO_SETTLE_MS = 500;       // a cup (new, or put back) must show the same steady weight for this long: the hand has let go
 const float AUTO_SETTLE_G   = 0.3f;
 #endif
+const int   CUPS_MAX        = 4;           // cups remembered. A fifth replaces the one remembered longest ago
+const float CUP_MATCH_G     = 2.0f;        // AUTO starts only for something within this of a remembered cup's empty weight
+const uint32_t PURGE_IDLE_MS = 3000;       // Purge ends by itself when nothing has landed on the pad for this long
+const float PURGE_GAIN_G    = 0.15f;       // "something landed" = the pad got heavier by this much
 
 // ------------------------------------------------------------------ machine constants
 const int   MICROSTEPS      = 8;            // TMC2209 with MS1/MS2 left low
@@ -299,16 +305,22 @@ struct Settings {
   int   fbN;                        // feedback entries behind it
   float fastRpm;                    // burst speed (FAST_RPM until a speed test chooses another)
   bool  autoMode;                   // main board: true = AUTO (a cup on the pad starts the dose), false = MANUAL (a press does)
+  float cup[4];                     // main board: empty weights of the cups it knows (0 = free slot), learned from doses started with a press
+  int   cupNext;                    // the slot the next new cup goes into
 };
 static Settings S = { 18.0f, DEFAULT_COUNTS_PER_G, 0, false, { 18.0f, 15.0f, 30.0f }, 0, 0.14f, 0.14f, 0.01f, 0,
-                      CAL_REF_DEFAULT, 0.0f, NAN, 0, 0, 0, 0.0f, false, 0.0f, 0.0f, 0.0f, 0, FAST_RPM, false };
+                      CAL_REF_DEFAULT, 0.0f, NAN, 0, 0, 0, 0.0f, false, 0.0f, 0.0f, 0.0f, 0, FAST_RPM, false, { 0, 0, 0, 0 }, 0 };
 // ---- the menu: which entries this build has, in order
-enum MenuId { M_CAL, M_CHECK, M_ZERO, M_PURGE, M_SCALE, M_SPEED, M_CONTACT, M_CLEARFB, M_OTA, M_OFF, M_BACK };
+enum MenuId { M_CAL, M_CHECK, M_ZERO, M_PURGE, M_SCALE, M_SPEED, M_CONTACT, M_CLEARFB, M_CUPS, M_OTA, M_OFF, M_BACK };
 static const uint8_t MENU_IDS[] = { M_CAL, M_CHECK, M_ZERO, M_PURGE, M_SCALE, M_SPEED,
 #if !SCALE_UNDER_CUP
   M_CONTACT,                                // only means something with the hopper on the scale
 #endif
-  M_CLEARFB, M_OTA,
+  M_CLEARFB,
+#if SCALE_UNDER_CUP
+  M_CUPS,
+#endif
+  M_OTA,
 #if DOSO_BOARD == 1
   M_OFF,
 #endif
@@ -508,6 +520,9 @@ void storeLoad() {
   S.fbBias     = okf(prefs.getFloat("fbb", 0.0f), -FB_MAX_G, FB_MAX_G, 0.0f);
   S.fbN        = prefs.getInt("fbn", 0); if (S.fbN < 0) S.fbN = 0;
   S.autoMode   = SCALE_UNDER_CUP && prefs.getBool("auto", false);
+  S.cup[0] = okf(prefs.getFloat("c0", 0), 1.0f, 500.0f, 0.0f); S.cup[1] = okf(prefs.getFloat("c1", 0), 1.0f, 500.0f, 0.0f);
+  S.cup[2] = okf(prefs.getFloat("c2", 0), 1.0f, 500.0f, 0.0f); S.cup[3] = okf(prefs.getFloat("c3", 0), 1.0f, 500.0f, 0.0f);
+  S.cupNext = prefs.getInt("cn", 0); if (S.cupNext < 0 || S.cupNext > 3) S.cupNext = 0;
   S.target = S.preset[S.active];
   prefs.end();
 }
@@ -524,6 +539,7 @@ void storeSave() {
   prefs.putFloat("errm", S.errMean); prefs.putFloat("errs", S.errSq);
   prefs.putFloat("fbb", S.fbBias); prefs.putInt("fbn", S.fbN);
   prefs.putFloat("frpm", S.fastRpm); prefs.putBool("auto", S.autoMode);
+  prefs.putFloat("c0", S.cup[0]); prefs.putFloat("c1", S.cup[1]); prefs.putFloat("c2", S.cup[2]); prefs.putFloat("c3", S.cup[3]); prefs.putInt("cn", S.cupNext);
   prefs.end();
 }
 // Chip temperature, read only while idle. It runs a few degrees above the room, but it follows the room, which is all
@@ -588,6 +604,7 @@ static void bar(float f) {
 const char *calDue();
 bool scaleSilent();
 bool autoReady();
+bool cupKnown(float g);
 void uiIdle(float target, float hopper, bool calibrated) {
   char b[28];
   battSample();
@@ -608,6 +625,7 @@ void uiIdle(float target, float hopper, bool calibrated) {
 #if SCALE_UNDER_CUP
   else if (hopper < AUTO_EMPTY_G) snprintf(b, sizeof b, S.autoMode ? "cup on = start" : "pad empty: cup on");   // here "hopper" is what stands on the pad
   else if (S.autoMode && !autoReady()) snprintf(b, sizeof b, "%.1f g: lift cup off", hopper);
+  else if (S.autoMode && !cupKnown(hopper)) snprintf(b, sizeof b, "new cup %.0f g: press", hopper);
   else                        snprintf(b, sizeof b, "on the pad: %.1f g", hopper);
   (void)left;
 #else
@@ -657,7 +675,7 @@ void uiLines(const char *title, const char *l1, const char *l2, const char *l3) 
 }
 void uiMenu(int sel) {
   static const char *items[] = { "Calibrate", "Check scale", SCALE_UNDER_CUP ? "Zero empty pad" : "Zero empty hopper", "Purge", "Scale test", "Speed test",
-                                 "Contact check", "Clear feedback", "Update (Wi-Fi)", "Power off", "Back" };   // in the order of MenuId
+                                 "Contact check", "Clear feedback", "Forget cups", "Update (Wi-Fi)", "Power off", "Back" };   // in the order of MenuId
   int first = sel - 2; if (first < 0) first = 0; if (first > MENU_N - 5) first = MENU_N - 5;      // five lines fit: the list scrolls
   oled.clearBuffer();
   header("MENU");
@@ -921,6 +939,22 @@ static int    clickN = 0;                         // presses in a row so far: 1 
 // AUTO mode and pausing (main board)
 static bool   autoArmed = false;                  // the pad has been seen empty since the last dose: the next cup starts one
 bool autoReady() { return autoArmed; }
+// The cups it knows, by their empty weight
+bool cupKnown(float g) {
+  for (int i = 0; i < CUPS_MAX; i++) if (S.cup[i] > 0.0f && fabsf(g - S.cup[i]) <= CUP_MATCH_G) return true;
+  return false;
+}
+static void cupLearn(float g) {                   // a dose was started with a press: remember what stood on the pad
+#if SCALE_UNDER_CUP
+  if (!S.calibrated || g < AUTO_MIN_G || g > AUTO_MAX_G) return;
+  for (int i = 0; i < CUPS_MAX; i++) if (S.cup[i] > 0.0f && fabsf(g - S.cup[i]) <= CUP_MATCH_G) { S.cup[i] += 0.3f * (g - S.cup[i]); return; }   // known: follow it a little
+  S.cup[S.cupNext] = g; S.cupNext = (S.cupNext + 1) % CUPS_MAX;
+#else
+  (void)g;
+#endif
+}
+static bool   pauseAsk = false;                   // pressed during a dose: pause after the weighing that follows
+static double purgeRef = 0; static uint32_t tPurgeGain = 0;   // Purge: the pad's reading when something last landed, and when
 static double candW = 0; static uint32_t tCand = 0;
 static bool   settledAt(double m, uint32_t now) { // has the pad shown this same steady weight for AUTO_SETTLE_MS?
 #if SCALE_UNDER_CUP
@@ -1156,7 +1190,7 @@ static void startBurst(float missing, uint32_t now);
 // Pause a dose: the count so far is kept. It carries on from resumeDose().
 static void pauseDose(int why, double raw, uint32_t now) {
   motorStop(); motorEnable(false);
-  pauseWhy = why; pauseRaw = raw; pauseGo = false; restN = 0; tCand = 0;
+  pauseWhy = why; pauseRaw = raw; pauseGo = pauseAsk = false; restN = 0; tCand = 0;
   if (liveDisp > dispensed) dispensed = liveDisp;    // lifted in the middle of a burst: the running estimate is the best count there is
   go(PAUSED, now);
 }
@@ -1269,6 +1303,9 @@ static void evaluate(double value, uint32_t now) {
   dispensed = liveDisp = d;
   float missing = aim - dispensed;
   if (aborted || missing <= stopWithin()) { finish(now); return; }
+#if SCALE_UNDER_CUP
+  if (pauseAsk) { pauseDose(2, value, now); return; }
+#endif
   if ((uint32_t)(now - tDose) > DOSE_TIMEOUT_MS) { fault("Too slow: check beans", now); return; }
   if (stalled) { rescue(now); return; }
   if (checking && delivered) falseStops++;               // the short burst after an early stop delivered: that stop was a false alarm
@@ -1280,7 +1317,7 @@ static void evaluate(double value, uint32_t now) {
 // The hopper's weight before the dose is known (w0): set everything up and send the first burst.
 static void startDose(bool pre, uint32_t now) {
   dispensed = liveDisp = before = 0; recLevel = 0; jams = jolts = unsteady = rises = 0; dryPockets = 0; dryBase = 0; deadLeft = 0; minNext = 0; falseStops = 0; checking = false; doseRef = 0;
-  doseP = doseGot = 0; firstBurst = true;
+  doseP = doseGot = 0; firstBurst = true; pauseAsk = false;
   tDose = now;
   memset(&R, 0, sizeof R); R.active = true; R.pre = pre; R.pg0 = S.pocketG; R.sd0 = sqrtf(S.pocketVar); R.mem0 = S.learned;
 #if TILTED_HOPPER
@@ -1485,7 +1522,7 @@ void loop() {
           if (fabsf(g) < AUTO_EMPTY_G) {
             autoArmed = true; tCand = 0;
             if (fabsf(g) < ZERO_TRACK_G) S.empty += (long)(0.01 * (m - (double)S.empty));     // in memory only; "Zero empty pad" stores it
-          } else if (S.autoMode && autoArmed && !clickPending && g >= AUTO_MIN_G && g <= AUTO_MAX_G && settledAt(m, now)) {
+          } else if (S.autoMode && autoArmed && !clickPending && g >= AUTO_MIN_G && g <= AUTO_MAX_G && cupKnown(g) && settledAt(m, now)) {
             autoArmed = false; lastInput = now;
             if (asleep) { asleep = false; uiSleep(false); }
 #if HAS_POWER
@@ -1522,14 +1559,19 @@ void loop() {
 #if DOSO_BOARD == 1
       if ((preOk || avgDone()) && S.calibrated && gramsOf(preOk ? preW0 : avgValue()) + S.target > PAD_MAX_G) { preOk = false; avgWant = 0; fault("Too heavy for the pad", now); break; }
 #endif
-      if (preOk) { w0 = preW0; preOk = false; startDose(true, now); break; }      // the scale was steady just before the press: no need to wait
+      if (preOk) { w0 = preW0; preOk = false; cupLearn(gramsOf(w0)); startDose(true, now); break; }      // the scale was steady just before the press: no need to wait
       if (evClick && now - tState > 400) { avgWant = 0; go(IDLE, now); break; }   // pressed again: cancel
       if (avgWant == 0 && now - tState >= PRESS_SETTLE_MS) avgStart(HX_SPS < 4 ? 4 : HX_SPS);
-      if (avgDone()) { w0 = avgValue(); avgWant = 0; startDose(false, now); }
+      if (avgDone()) { w0 = avgValue(); avgWant = 0; cupLearn(gramsOf(w0)); startDose(false, now); }
       break;
 
     case BURST:                                  // turning. Nothing is decided here: the weight is taken at rest
+#if SCALE_UNDER_CUP
+      if (evLong) { aborted = true; endBurst(4, now); break; }                  // hold: stop
+      if (evClick) { pauseAsk = true; endBurst(4, now); break; }                // press: pause after weighing what has landed
+#else
       if (evClick) { aborted = true; endBurst(4, now); break; }
+#endif
       if (!motorBusy()) { endBurst(0, now); break; }
       if (newSample) { liveAcc += lastRaw; liveAccN++; }
       if (liveAccN >= LIVE_N) {                    // 100 ms of readings are complete
@@ -1556,7 +1598,10 @@ void loop() {
       break;
 
     case UNJAM:                                  // the moves of a rescue, a short rest, then dose again
-      if (evClick) { aborted = true; pocketsDone = 0; burstReason = 4; restN = 0; motorStop(); motorEnable(false); go(REST, now); break; }
+      if (evClick || (SCALE_UNDER_CUP && evLong)) {
+        if (SCALE_UNDER_CUP && !evLong) pauseAsk = true; else aborted = true;
+        pocketsDone = 0; burstReason = 4; restN = 0; motorStop(); motorEnable(false); go(REST, now); break;
+      }
       if (motorBusy()) break;
       if (unjamI < unjamN) {
         int t = unjamQ[unjamI++];
@@ -1570,7 +1615,12 @@ void loop() {
       break;
 
     case REST:                                   // motor stopped: wait for a steady scale, then weigh
+#if SCALE_UNDER_CUP
+      if (evLong) aborted = true;                // hold between bursts: stop after this weighing
+      if (evClick) pauseAsk = true;              // press: pause after it
+#else
       if (evClick) aborted = true;               // stop pressed between bursts: finish after this weighing
+#endif
       if (now - tState < REST_MIN_MS) { restN = 0; break; }
       if (newSample) {
         pushV(restV, restN, lastRaw);
@@ -1640,7 +1690,12 @@ void loop() {
 #if HAS_POWER
         else if ((id == M_PURGE || id == M_SPEED) && powerBlock()) fault(powerBlock(), now);
 #endif
-        else if (id == M_PURGE) { motorRun(FAST_RPM, DIR_FORWARD); go(PURGE, now); }
+        else if (id == M_PURGE) { motorRun(FAST_RPM, DIR_FORWARD); purgeRef = emaRaw; tPurgeGain = now; go(PURGE, now); }
+        else if (id == M_CUPS) {                 // Forget cups: AUTO then waits for cups to be shown again with a press
+          for (int i = 0; i < CUPS_MAX; i++) S.cup[i] = 0.0f;
+          S.cupNext = 0; storeSave(); calOfferFix = false; resTitle = "CUPS";
+          calResult("cups forgotten", "press once per cup", "to teach it again", now); resTimeout = 3000;
+        }
         else if (id == M_SCALE) { stPending = true; tPend = now; stTare = stVal = emaRaw; stMin = stMax = stLo = stHi = lastRaw; stSeen = 0; avgStart(HX_SPS); go(SCALE_TEST, now); }
         else if (id == M_SPEED) { spI = 0; spPhase = 0; spBest = -1; avgWant = 0; motorEnable(false); go(SPEED_TEST, now); }
         else if (id == M_CONTACT) { ctCycle = -1; ctPhase = 0; ctDone = false; ctWorst = ctCreep = 0; ctT = now; avgWant = 0; go(CONTACT, now); }
@@ -1725,6 +1780,10 @@ void loop() {
     }
 
     case PURGE:
+#if SCALE_UNDER_CUP
+      if (((double)emaRaw - purgeRef) / S.cal > PURGE_GAIN_G) { purgeRef = emaRaw; tPurgeGain = now; }   // beans are still landing
+      if (now - tPurgeGain > PURGE_IDLE_MS) { motorStop(); motorEnable(false); go(IDLE, now); break; }    // nothing for 3 s: the hopper is empty
+#endif
       if (evClick || now - tState > 60000) { motorStop(); motorEnable(false); go(IDLE, now); }
       break;
 
@@ -1772,10 +1831,11 @@ void loop() {
         case FAULT:     uiMessage("STOPPED", faultText, "press to continue"); break;
         case PAUSED:
           snprintf(b, sizeof b, "PAUSED at %.1f g", shownG(dispensed));
-          uiMessage(b, pauseWhy ? "no beans: refill," : "put the cup back", pauseWhy ? "press=go  hold=end" : "(or press)  hold=end");
+          uiMessage(b, pauseWhy == 1 ? "no beans: refill," : (pauseWhy == 2 ? "press = carry on" : "put the cup back"),
+                    pauseWhy == 1 ? "press=go  hold=end" : (pauseWhy == 2 ? "hold = end here" : "(or press)  hold=end"));
           break;
         case MENU:      uiMenu(menuSel); break;
-        case PURGE:     uiMessage("PURGE", "disc running", "press to stop"); break;
+        case PURGE:     uiMessage("PURGE", "disc running", SCALE_UNDER_CUP ? "stops when empty/press" : "press to stop"); break;
         case SPEED_TEST:
           if (spPhase != 9) { snprintf(b, sizeof b, "%.0f rpm  (%d of %d)", SPEED_TEST_RPM[spI < SPEED_TEST_N ? spI : SPEED_TEST_N - 1], spI + 1, SPEED_TEST_N); uiMessage("SPEED TEST", b, "cup under! press=stop"); }
           else if (spBest < 0) uiMessage("SPEED TEST", "no result", "press to go back");
