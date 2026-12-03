@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Writes h10_slide_bean_vault.stl directly, as it prints: plate on the bed, spout up.
 Same sizes as the "Slide" body in build_housing.py. The hole is one straight wall
-from the bed (z = 0) to the spout tip. Usage: rebuild_slide.py OUT.stl"""
+from the bed (z = 0) to the spout tip. Usage: rebuild_slide.py OUT.stl
+With --blank it writes only the 3 mm plate, no hole and no spout, with a small X
+cut 0.4 mm into the top face where the centre of the hole belongs."""
 import math, struct, sys
 
 HW, Y0, Y1 = 25.7, -49.7, 44.0      # plate half width, front and rear edge
@@ -14,12 +16,19 @@ OUTLINE = [(-HW, Y0), (HW, Y0), (HW, Y1), (TAB_HW, Y1), (TAB_HW, TAB_Y),
            (-TAB_HW, TAB_Y), (-TAB_HW, Y1), (-HW, Y1)]
 
 
-def hit(a):
-    """Where the ray from the centre at angle a meets the outline."""
+X_ARM, X_HW, X_DEEP = 5.0, 0.6, 0.4  # the X on the blank: arm length, half width, depth
+_p = [(X_ARM, -X_HW), (X_ARM, X_HW), (X_HW, X_HW), (X_HW, X_ARM), (-X_HW, X_ARM), (-X_HW, X_HW),
+      (-X_ARM, X_HW), (-X_ARM, -X_HW), (-X_HW, -X_HW), (-X_HW, -X_ARM), (X_HW, -X_ARM), (X_HW, -X_HW)]
+_c = math.sqrt(0.5)
+CROSS = [(_c * (x - y), _c * (x + y)) for x, y in _p]     # a plus turned 45 degrees
+
+
+def hit(a, poly=OUTLINE):
+    """Where the ray from the centre at angle a meets the polygon."""
     dx, dy = math.cos(a), math.sin(a)
     best = None
-    for i, (x1, y1) in enumerate(OUTLINE):
-        x2, y2 = OUTLINE[(i + 1) % len(OUTLINE)]
+    for i, (x1, y1) in enumerate(poly):
+        x2, y2 = poly[(i + 1) % len(poly)]
         ex, ey = x2 - x1, y2 - y1
         den = dx * ey - dy * ex
         if abs(den) < 1e-12:
@@ -32,7 +41,7 @@ def hit(a):
 
 
 angles = sorted(set([round(2 * math.pi * i / N, 9) for i in range(N)] +
-                    [round(math.atan2(y, x) % (2 * math.pi), 9) for x, y in OUTLINE]))
+                    [round(math.atan2(y, x) % (2 * math.pi), 9) for x, y in OUTLINE + (CROSS if "--blank" in sys.argv else [])]))
 out = [hit(a) for a in angles]
 ring = lambda r: [(r * math.cos(a), r * math.sin(a)) for a in angles]
 inner, outer = ring(R_IN), ring(R_OUT)
@@ -50,14 +59,24 @@ def band(lo, zlo, hi, zhi, flip):
             tris.append(t[::-1] if flip else t)
 
 
-band(inner, 0, out, 0, False)       # bed face, with the hole in it
-band(out, 0, out, T, False)         # plate edge
-band(outer, T, out, T, True)        # plate top, around the spout
-band(outer, T, outer, TOP, False)   # spout outside
-band(inner, TOP, outer, TOP, True)  # spout tip
-band(inner, 0, inner, TOP, True)    # hole wall, bed to tip in one piece
+if "--blank" in sys.argv:
+    cross = [hit(a, CROSS) for a in angles]
+    mid = [(0.0, 0.0)] * len(angles)
+    band(mid, 0, out, 0, False)                   # bed face, solid
+    band(out, 0, out, T, False)                   # plate edge
+    band(cross, T, out, T, True)                  # plate top, around the X
+    band(cross, T - X_DEEP, cross, T, True)       # X walls
+    band(mid, T - X_DEEP, cross, T - X_DEEP, True)  # X floor
+    tris = [t for t in tris if len(set(t)) == 3]  # the fans from the centre
+else:
+    band(inner, 0, out, 0, False)       # bed face, with the hole in it
+    band(out, 0, out, T, False)         # plate edge
+    band(outer, T, out, T, True)        # plate top, around the spout
+    band(outer, T, outer, TOP, False)   # spout outside
+    band(inner, TOP, outer, TOP, True)  # spout tip
+    band(inner, 0, inner, TOP, True)    # hole wall, bed to tip in one piece
 
-with open(sys.argv[1], "wb") as f:
+with open([a for a in sys.argv[1:] if not a.startswith("--")][0], "wb") as f:
     f.write(b"h10_slide_bean_vault".ljust(80, b" "))
     f.write(struct.pack("<I", len(tris)))
     for a, b, c in tris:
