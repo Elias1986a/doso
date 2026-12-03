@@ -45,6 +45,8 @@ The gap between the head's rails is 52 mm, so an insert's plate is 51.4 mm wide.
 
 ## Alternative: rear USB through a coupler
 
+`alt/h10_slide_bean_vault_no_hole.stl` is the slide-on insert with its 20.6 mm hole filled in (plate and spout solid), for cutting the hole in the slicer with a negative part. The hole's centre is at the part's x = 0, y = 0 as the file opens, and it runs the full 14.1 mm height. Made by closing the hole in the STL, not by the build script.
+
 `alt/h01_stand_usb_coupler.stl` is a second version of the stand, not a replacement. Its rear port is a 90 degree USB-C female-to-female coupler (11.5 mm wide, 14.1 mm short leg, 19.9 mm long leg). The short leg points out of the back and the long leg points up the column.
 
 The coupler comes up through the opening under the column, slides back between two spring arms and snaps in. Build it with `build_housing.py --usb-coupler`. The coupler's leg thickness is drawn as 7 mm and has not been measured. Not printed.
