@@ -1,0 +1,43 @@
+{
+    "$schema": "https://schemas.kicad.org/erc.v1.json",
+    "coordinate_units": "mm",
+    "date": "2026-12-01T15:03:09-0800",
+    "included_severities": [
+        "error",
+        "warning",
+        "exclusion"
+    ],
+    "kicad_version": "9.0.9",
+    "sheets": [
+        {
+            "path": "/",
+            "uuid_path": "/edfafa27-444d-5899-8b08-52693bb98b78",
+            "violations": [
+                {
+                    "description": "Pins of type Bidirectional and Power output are connected",
+                    "items": [
+                        {
+                            "description": "Symbol U3 Pin 3 [CLKIN/XTAL1, Bidirectional, Line]",
+                            "pos": {
+                                "x": 0.7366,
+                                "y": 3.3655
+                            },
+                            "uuid": "b6438b97-203a-51ae-92ed-7932f63d5e55"
+                        },
+                        {
+                            "description": "Symbol #FLG01 Pin 1 [Power output, Line]",
+                            "pos": {
+                                "x": 0.2794,
+                                "y": 4.953
+                            },
+                            "uuid": "08183358-2139-59e0-8de5-fda75586270c"
+                        }
+                    ],
+                    "severity": "warning",
+                    "type": "pin_to_pin"
+                }
+            ]
+        }
+    ],
+    "source": "doso-main-board.kicad_sch"
+}

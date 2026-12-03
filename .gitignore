@@ -4,3 +4,17 @@ Thumbs.db
 
 # PlatformIO build output
 .pio/
+
+# Python cache
+__pycache__/
+
+# KiCad local and generated files
+*.kicad_prl
+*-backups/
+fp-info-cache
+hardware/**/*.net
+
+# Specctra exchange files written by freeroute.py
+hardware/**/*.dsn
+hardware/**/*.ses
+hardware/**/logs/

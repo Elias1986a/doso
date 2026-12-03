@@ -1,0 +1,61 @@
+Item,Designator,Qty,Manufacturer,Mfg Part #,Description / Value,Package / Footprint,Type,US source
+1,BT1,1,Keystone,1043,"18650 holder, through-hole, 77.1 x 20.7 x 18 mm",BatteryHolder_Keystone_1043_1x18650,THT,"Mouser, in stock 2026-12-01"
+2,C1 C8 C9 C29,4,Murata,GCJ188R71E105KA01D,Cap 1uF 25V X7R 0603,C_0603_1608Metric,SMD,"Mouser, in stock 2026-12-01"
+3,C2 C3,2,Taiyo Yuden,LMK107BJ475KAHT,Cap 4.7uF 10V X5R 0603,C_0603_1608Metric,SMD,"Mouser, in stock 2026-12-01"
+4,C4 C5 C11 C13 C20 C23 C25 C26 C31 C35,10,Murata,GRM155R71C104KA88D,Cap 100nF 16V X7R 0402,C_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+5,C6 C10,2,Murata,GRM188R61C106MA73D,Cap 10uF 16V X5R 0603 20%,C_0603_1608Metric,SMD,"Mouser, in stock 2026-12-01"
+6,C7 C30,2,Samsung,CL21A226KQCLRNC,Cap 22uF 6.3V X5R 0805,C_0805_2012Metric,SMD,"Mouser, in stock 2026-12-01"
+7,C12,1,Murata,GRM155R71C473KA01J,Cap 47nF 16V X7R 0402,C_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+8,C14,1,Murata,GRM1555C1H121JA01D,Cap 120pF 50V C0G 0402,C_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+9,C15 C16 C17,3,Murata,GRM32ER71H475KA88K,Cap 4.7uF 50V X7R 1210,C_1210_3225Metric,SMD,"Mouser, in stock 2026-12-01"
+10,C18,1,Panasonic,EEE-FK1E101XP,"Cap 100uF 25V aluminium electrolytic, 6.3 x 7.7 mm, ESR 0.34 ohm",CP_Elec_6.3x7.7,SMD,"Mouser, in stock 2026-12-01"
+11,C19,1,Murata,GCM188R71H104KA57D,Cap 100nF 50V X7R 0603,C_0603_1608Metric,SMD,"Mouser, in stock 2026-12-01"
+12,C21,1,Murata,GRM155R71H223KA12J,Cap 22nF 50V X7R 0402,C_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+13,C22,1,Murata,GRM188R61H225KE11D,Cap 2.2uF 50V X5R 0603,C_0603_1608Metric,SMD,"Mouser, in stock 2026-12-01"
+14,C24 C27 C28,3,Kyocera AVX,08055C104KAT2A,Cap 100nF 50V X7R 0805,C_0805_2012Metric,SMD,"Mouser, in stock 2026-12-01"
+15,C32 C33 C34,3,Murata,GRM155R71H103KA88D,Cap 10nF 50V X7R 0402,C_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+16,D1,1,STMicroelectronics,SMAJ5.0A-TR,"TVS 5.0 V standoff, unidirectional, 6.40 to 7.00 V breakdown, 9.2 V clamp at 43.5 A, SMA (SMAJ5.0A)",D_SMA,SMD,"Mouser, in stock 2026-12-01"
+17,D2,1,Diodes Incorporated,B340A-13-F,"Schottky 40 V 3 A, VF 0.50 V max at 3 A, SMA (B340A)",D_SMA,SMD,"Mouser, in stock 2026-12-01"
+18,D3,1,Lite-On,LTST-C191KFKT,"LED 0603 orange 605 nm, charging (LED amber)",LED_0603_1608Metric,SMD,"Mouser, in stock 2026-12-01"
+19,D4,1,Lite-On,LTST-C191KGKT,"LED 0603 green 571 nm, USB power present (LED green)",LED_0603_1608Metric,SMD,"Mouser, in stock 2026-12-01"
+20,F1,1,Bourns,MF-MSMF200/16X-2,"Resettable fuse 2.0 A hold, 3.5 A trip, 16 V, 0.020 to 0.070 ohm, 1812 (PTC 2A)",Fuse_1812_4532Metric,SMD,"Mouser, in stock 2026-12-01"
+21,J1,1,GCT,USB4105-GF-A-120 (orientation TBD with housing),"USB-C receptacle, USB 2.0, 16 pin (USB4105-GF-A)",USB_C_Receptacle_GCT_USB4105-xx-A_16P_TopMnt_Horizontal,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+22,J2,1,JST,B4B-XH-A,"motor, JST XH 4 (MOTOR)",JST_XH_B4B-XH-A_1x04_P2.50mm_Vertical,THT,see design.py PARTS (stock snapshot 2026-12-01)
+23,J3,1,JST,B4B-PH-K-S,load cell 1 (jar) (LOADCELL1),JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,THT,see design.py PARTS (stock snapshot 2026-12-01)
+24,J4,1,JST,B4B-PH-K-S,load cell 2 (optional) (LOADCELL2),JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,THT,see design.py PARTS (stock snapshot 2026-12-01)
+25,J5,1,Molex,53047-0710,"screen cable, 7 pin (OLED)",Molex_PicoBlade_53047-0710_1x07_P1.25mm_Vertical,THT,see design.py PARTS (stock snapshot 2026-12-01)
+26,J6,1,JST,B5B-PH-K-S,spare internal USB plug for a rear USB-C socket (USB_REAR),JST_PH_B5B-PH-K_1x05_P2.00mm_Vertical,THT,see design.py PARTS (stock snapshot 2026-12-01)
+27,J7,1,JST,B4B-PH-K-S,"load cell adapter, cable to CELL 1",JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical,THT,see design.py PARTS (stock snapshot 2026-12-01)
+28,L1,1,Bourns,SRP4020TA-R47M,"Inductor 0.47 uH 20%, 11.2 typ / 14 max mOhm, Isat 12 A, Irms 8 A, 4.45 x 4.06 x 1.8 mm (0.47uH)",L_Bourns_SRP4020TA,SMD,"Mouser, in stock 2026-12-01"
+29,L2,1,Bourns,SRP1038A-100M,"Inductor 10 uH 20%, 27 typ / 30 max mOhm, Isat 12 A, Irms 7.5 A, 11 x 10 x 3.8 mm (10uH)",L_Bourns_SRP1038A,SMD,"Mouser, in stock 2026-12-01"
+30,Q1,1,Fortune Semiconductor,FS8205A,"dual N-MOSFET, common drain, 20 V",TSSOP-8_4.4x3mm_P0.65mm,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+31,Q2 Q4,2,Diodes Incorporated,DMP2021UFDF-7,"P-MOSFET -20 V, 22 mOhm max at -2.5 V, U-DFN2020-6 (DMP2021UFDF)",Diodes_UDFN2020-6_Type-F,SMD,"Mouser, in stock 2026-12-01"
+32,Q3 Q5,2,onsemi,BSS138,"N-MOSFET 50 V, logic level, SOT-23",SOT-23,SMD,"Mouser, in stock 2026-12-01"
+33,R1 R2,2,Yageo,RC0402FR-075K1L,Resistor 5.1k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+34,R3,1,Yageo,RC0402FR-071K78L,Resistor 1.78k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+35,R4,1,Yageo,RC0402FR-071K24L,Resistor 1.24k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+36,R5 R7 R8 R18 R25 R32 R33 R36 R37 R38 R39 R40 R41 R48,14,Yageo,RC0402FR-0710KL,Resistor 10k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+37,R6,1,Yageo,RC0402FR-0768KL,Resistor 68k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+38,R9 R10 R12 R24,4,Yageo,RC0402FR-071KL,Resistor 1k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+39,R11 R26 R27 R28 R29,5,Yageo,RC0402FR-07100RL,Resistor 100R 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+40,R13 R14,2,Yageo,RC0402FR-071M2L,Resistor 1.2M 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+41,R15,1,Yageo,RC0402FR-07511KL,Resistor 511k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+42,R16,1,Yageo,RC0402FR-0791KL,Resistor 91k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+43,R17,1,Yageo,RC0402FR-0786K6L,Resistor 86.6k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+44,R19,1,Walsin,WR04X7872FTL,Resistor 78.7k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+45,R20,1,Yageo,RC0402FR-073K16L,Resistor 3.16k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+46,R21 R30 R31 R43 R44 R47,6,Yageo,RC0402FR-07100KL,Resistor 100k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+47,R22 R23,2,Panasonic,ERJ-8BQFR22V,"Resistor 0.22 ohm 1% 1206 0.5 W, current sense (0R22)",R_1206_3216Metric,SMD,"Mouser, in stock 2026-12-01"
+48,R42,1,Yageo,RC0402FR-07150KL,Resistor 150k 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+49,R45 R46,2,Yageo,RC0402FR-074M7L,Resistor 4.7M 1% 0402,R_0402_1005Metric,SMD,"Mouser, in stock 2026-12-01"
+50,SW1,1,Bourns,PEC11R-4215F-S0024,rotary encoder with push switch,RotaryEncoder_Bourns_Vertical_PEC12R-3x17F-Sxxxx,THT,see design.py PARTS (stock snapshot 2026-12-01)
+51,U1,1,Espressif,ESP32-S3-MINI-1-N8,"controller, Wi-Fi/BLE, native USB",ESP32-S2-MINI-1,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+52,U2,1,Analog Devices,TMC2209-LA-T,"stepper driver, STEP/DIR + UART (TMC2209-LA)",VQFN-28-1EP_5x5mm_P0.5mm_EP3.7x3.7mm_ThermalVias,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+53,U3,1,Texas Instruments,ADS1232IPWR,"24-bit load cell ADC, 2 inputs, 10/80 SPS (ADS1232IPW)",TSSOP-24_4.4x7.8mm_P0.65mm,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+54,U4,1,Texas Instruments,BQ24074RGTR,Li-ion charger with power path (BQ24074RGT),VQFN-16-1EP_3x3mm_P0.5mm_EP1.6x1.6mm_ThermalVias,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+55,U5,1,Texas Instruments,TPS55340RTER,12 V boost for the motor (TPS55340RTE),VQFN-16-1EP_3x3mm_P0.5mm_EP1.68x1.68mm_ThermalVias,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+56,U6,1,Texas Instruments,TPS63802DLAR,3.3 V buck-boost (TPS63802DLA),TI_DLA0010A_VSON-HR-10_3x2mm,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+57,U7,1,Texas Instruments,LP5907MFX-3.0/NOPB,quiet 3.0 V for the ADC and load cell (LP5907MFX-3.0),SOT-23-5,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+58,U8,1,STMicroelectronics,USBLC6-2SC6,USB ESD protection,SOT-23-6,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+59,U9,1,Fortune Semiconductor,DW01A,one-cell Li-ion protection,SOT-23-6,SMD,see design.py PARTS (stock snapshot 2026-12-01)
+60,(not on the board) Load cell,1,SparkFun,SEN-14728,"TAL221 mini straight bar load cell, 500 g, four flying leads. Mouser stock 2026-12-01: 69. Leads are soldered to W1 to W4 on the snap-off tab. Wire colours and the 1 kg sibling were NOT confirmed from a datasheet (the usual bar-cell colours are red E+, black E-, white A-, green A+): confirm before the order",loose part,off-board,Mouser
